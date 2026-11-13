@@ -273,12 +273,15 @@ def resolve_safe_game_video(game_slug):
 def compute_collab_stats(feedback_data):
     cals = feedback_data.get("collab_calibrations") or {}
     verified_cals = 0
+    verified_misses = 0
     if isinstance(cals, dict):
         for g_map in cals.values():
             if isinstance(g_map, dict):
                 for item in g_map.values():
                     if isinstance(item, dict) and item.get("status", "verified") not in ("pending", "unverified"):
                         verified_cals += 1
+                        if str(item.get("verified_shot_result") or "").upper() == "MISS":
+                            verified_misses += 1
     anchors = feedback_data.get("collab_game_anchors") or {}
     anchored_cnt = len(anchors) if isinstance(anchors, dict) else 0
     live_tags = feedback_data.get("collab_live_tags") or {}
@@ -294,6 +297,7 @@ def compute_collab_stats(feedback_data):
                     verified_votes += 1
     return {
         "verified_calibrations_count": verified_cals,
+        "verified_misses_count": verified_misses,
         "anchored_games_count": anchored_cnt,
         "live_tags_count": live_cnt,
         "peer_notes_count": notes_cnt,
@@ -462,6 +466,8 @@ def build_collab_queue(feedback_data, limit=60, game_filter="", include_verified
                     continue
 
                 c_status = str(ev.get("collab_status") or "")
+                attr_tier = str(ev.get("attribution_tier") or "")
+                is_cv_miss = bool(ev.get("is_cv_recovered_miss"))
                 tags = ev.get("tags") or []
                 g_clk = str(ev.get("game_clock") or "").strip()
                 ev_entropy = ev.get("entropy", ev.get("uncertainty_score"))
@@ -469,13 +475,16 @@ def build_collab_queue(feedback_data, limit=60, game_filter="", include_verified
 
                 reason = None
                 base_entropy = 0.0
-                if c_status in ("needs_video_sync", "COLLAB_NEEDS_VERIFY", "uncertain", "unverified", "pending") or "COLLAB_NEEDS_VERIFY" in tags:
+                if is_cv_miss and attr_tier == "NEEDS_COLLAB_VERIFY":
+                    reason = "NEEDS_COLLAB_VERIFY"
+                    base_entropy = float(ev_entropy) if ev_entropy is not None else 1.85
+                elif c_status in ("needs_video_sync", "COLLAB_NEEDS_VERIFY", "NEEDS_COLLAB_VERIFY", "uncertain", "unverified", "pending") or "COLLAB_NEEDS_VERIFY" in tags:
                     reason = c_status or "needs_video_sync"
                     base_entropy = float(ev_entropy) if ev_entropy is not None else 1.65
                 elif ev_entropy is not None and float(ev_entropy) >= 0.75:
                     reason = "high_viterbi_entropy"
                     base_entropy = float(ev_entropy)
-                elif g_clk in ("0:00", "00:00") and c_status not in ("verified_1080p", "verified"):
+                elif g_clk in ("0:00", "00:00") and c_status not in ("verified_1080p", "verified") and not is_cv_miss:
                     reason = "zero_clock_overrun_or_paper"
                     base_entropy = 1.35 if "REGIME_D" in regime else 1.15
                 elif int(ev.get("pts_added") or 0) > 0 and rim_e < 2.0 and not ev.get("isMajesticVerified"):
@@ -504,7 +513,7 @@ def build_collab_queue(feedback_data, limit=60, game_filter="", include_verified
                 cu_sc = int(ev.get("cu_score") or 0)
                 op_sc = int(ev.get("opp_score") or 0)
                 margin_bonus = max(0.0, 12.0 - abs(cu_sc - op_sc)) * 1.2 if (cu_sc + op_sc) > 0 else 4.0
-                play_bonus = (pts_added * 5.5) + (6.0 if ev.get("assist_player") else 0.0)
+                play_bonus = (pts_added * 5.5) + (6.0 if ev.get("assist_player") else 0.0) + (14.0 if is_cv_miss else 0.0)
                 film_bonus = 30.0 if has_local_vid else (22.0 if has_yt else 0.0)
                 anchor_discount = -10.0 if is_anchored and reason == "needs_video_sync" else 0.0
                 lev = base_entropy * 35.0 + film_bonus + play_bonus + margin_bonus + anchor_discount
@@ -512,6 +521,13 @@ def build_collab_queue(feedback_data, limit=60, game_filter="", include_verified
                 mm = int(adj_s or 0) // 60
                 ss = int(adj_s or 0) % 60
                 candidates.append({
+                    "item_type": "miss_verify" if is_cv_miss else "play_verify",
+                    "is_cv_recovered_miss": is_cv_miss,
+                    "attribution_tier": attr_tier or None,
+                    "candidate_players": ev.get("candidate_players") or [],
+                    "shot_value": ev.get("shot_value"),
+                    "contact_sheet": ev.get("contact_sheet"),
+                    "video_s": ev.get("video_s", orig_s_f),
                     "game_slug": g_slug,
                     "game_id": cfg.get("majestic_game_id") or cfg.get("id"),
                     "season": cfg.get("season", ""),
@@ -798,6 +814,7 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
             roster = load_cached_json(os.path.join("data", "cu_franchise_roster.json"), default_val={})
             opponents = load_cached_json(os.path.join("data", "cu_opponents_history.json"), default_val={})
             benchmark = load_cached_json(os.path.join("data", "pbp_v2_benchmark_results.json"), default_val={})
+            miss_rec = load_cached_json(os.path.join("data", "pbp_v2_miss_recovery_10g.json"), default_val={})
             fb = load_feedback()
             part = (qs.get("part") or [""])[0].strip().lower()
             if part == "summary":
@@ -806,6 +823,8 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                 resp_obj = roster
             elif part == "opponents":
                 resp_obj = opponents
+            elif part == "miss_recovery":
+                resp_obj = miss_rec
             else:
                 seasons_list = (
                     summary.get("seasons")
@@ -827,6 +846,17 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                     if isinstance(roster, dict) and roster.get("franchise_records")
                     else (summary.get("franchise_records") if isinstance(summary, dict) else {})
                 )
+                if isinstance(miss_rec, dict) and (miss_rec.get("summary") or miss_rec.get("holdout_benchmark")):
+                    miss_recovery_summary = {
+                        "summary": miss_rec.get("summary") or {},
+                        "holdout_benchmark": miss_rec.get("holdout_benchmark") or {},
+                        "lessons_learned": miss_rec.get("lessons_learned") or [],
+                        "all_in_readiness": miss_rec.get("all_in_readiness") or {},
+                    }
+                elif isinstance(summary, dict) and isinstance(summary.get("miss_recovery_benchmark"), dict):
+                    miss_recovery_summary = summary.get("miss_recovery_benchmark") or {}
+                else:
+                    miss_recovery_summary = {}
                 q_obj = build_collab_queue(fb, limit=60)
                 resp_obj = {
                     "ok": True,
@@ -839,10 +869,40 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                     "franchise_records": records_obj or {},
                     "collab_queue": q_obj.get("items", []),
                     "benchmark": benchmark,
+                    "miss_recovery_summary": miss_recovery_summary,
                     "collab_game_anchors": fb.get("collab_game_anchors") or {},
                     "collab_stats": q_obj.get("collab_stats") or compute_collab_stats(fb),
                 }
             payload = json.dumps(resp_obj).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+
+        if parsed.path == "/api/miss_recovery":
+            miss_rec = load_cached_json(
+                os.path.join("data", "pbp_v2_miss_recovery_10g.json"),
+                default_val={
+                    "ok": False,
+                    "status": "pending",
+                    "summary": {},
+                    "holdout_benchmark": {},
+                    "lessons_learned": [],
+                    "all_in_readiness": {},
+                    "games": {},
+                    "player_rollups_10g": {},
+                },
+            )
+            if isinstance(miss_rec, dict):
+                resp_miss = dict(miss_rec)
+                if "ok" not in resp_miss:
+                    resp_miss["ok"] = bool(resp_miss.get("summary") or resp_miss.get("games"))
+            else:
+                resp_miss = {"ok": False, "status": "invalid", "summary": {}, "games": {}}
+            payload = json.dumps(resp_miss).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-cache")
@@ -1232,6 +1292,30 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                         if body.get("splash_s") is not None
                         else body.get("calibrated_s", prev_cal.get("splash_s", prev_cal.get("calibrated_s")))
                     )
+                    raw_shot_res = (
+                        body.get("verified_shot_result")
+                        if body.get("verified_shot_result") is not None
+                        else body.get("shot_result", prev_cal.get("verified_shot_result"))
+                    )
+                    v_shot_res = None
+                    if raw_shot_res is not None and str(raw_shot_res).strip() != "":
+                        cand_res = str(raw_shot_res).strip().upper()
+                        v_shot_res = cand_res if cand_res in ("MISS", "MAKE") else prev_cal.get("verified_shot_result")
+                    raw_shot_val = (
+                        body.get("verified_shot_value")
+                        if body.get("verified_shot_value") is not None
+                        else body.get("shot_value", prev_cal.get("verified_shot_value"))
+                    )
+                    v_shot_val = prev_cal.get("verified_shot_value")
+                    if raw_shot_val is not None and str(raw_shot_val).strip() != "":
+                        try:
+                            cand_val = int(raw_shot_val)
+                            if cand_val in (1, 2, 3):
+                                v_shot_val = cand_val
+                        except Exception:
+                            pass
+                    if not v_action and v_shot_res in ("MISS", "MAKE") and v_shot_val in (2, 3):
+                        v_action = f"{v_shot_val}-pt FG {'Missed' if v_shot_res == 'MISS' else 'Made'}"
                     new_cal = {
                         "play_key": pkey,
                         "status": body.get("status", prev_cal.get("status", "verified")),
@@ -1240,6 +1324,8 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                         "verified_assist": v_assist,
                         "assist_player": v_assist,
                         "verified_action": v_action,
+                        "verified_shot_result": v_shot_res,
+                        "verified_shot_value": v_shot_val,
                         "start_s": body.get("start_s", prev_cal.get("start_s")),
                         "splash_s": v_splash,
                         "calibrated_s": v_splash,
@@ -1271,6 +1357,10 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                         "action": action,
                         "game_slug": session_id,
                         "play_key": pkey,
+                        "verified_player": v_player,
+                        "verified_shot_result": v_shot_res,
+                        "verified_shot_value": v_shot_val,
+                        "splash_s": v_splash,
                         "drift_delta_s": drift_s,
                     }
 
@@ -1525,6 +1615,12 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                 path = reel_path
             else:
                 path = os.path.join("majestic_games", fname)
+        elif parsed.path.startswith("/data/vlm_miss_sheets/"):
+            fname = os.path.basename(parsed.path)
+            if not re.fullmatch(r"[A-Za-z0-9._\-]+\.(?:jpg|jpeg|png|webp)", fname, re.IGNORECASE):
+                self.send_error(400, "Invalid contact sheet filename")
+                return None
+            path = os.path.join("data", "vlm_miss_sheets", fname)
         elif parsed.path.endswith("20261031_full_game.mp4"):
             if IS_CLOUD_RUN:
                 # Redirect video streaming & download requests on Cloud Run directly to Google Cloud Storage Edge CDN
