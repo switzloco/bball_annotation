@@ -2229,7 +2229,8 @@
     .roster-table th:hover {
       color: #fde68a;
     }
-    .roster-table th.sorted-col {
+    .roster-table th.sorted-col,
+    .roster-table th.sorted {
       color: #fbbf24;
       background: #1d263f;
     }
@@ -2248,12 +2249,338 @@
       background: #0f1422;
       font-weight: 700;
     }
-    .roster-table tr.roster-player-row {
-      cursor: pointer;
+    .roster-table td.sticky-player-col,
+    .roster-table th.sticky-player-hdr {
+      text-align: left;
     }
-    .roster-table tr.roster-player-row:hover td {
+    .roster-table tr.roster-player-row,
+    .roster-table tr.roster-row {
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .roster-table tr.roster-player-row:hover td,
+    .roster-table tr.roster-row:hover td {
       background: #172036;
     }
+    .jersey-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%);
+      border: 1px solid rgba(252, 165, 165, 0.45);
+      color: #fff;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.78rem;
+      letter-spacing: 0.03em;
+    }
+    .roster-tier-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .roster-tier-pill.core {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      border: 1px solid rgba(74, 222, 128, 0.4);
+    }
+    .roster-tier-pill.alumni {
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .roster-tier-pill.guest {
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+    }
+    .ring-badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.28) 0%, rgba(180, 83, 9, 0.24) 100%);
+      border: 1px solid rgba(251, 191, 36, 0.68);
+      color: #fde047;
+      font-size: 0.65rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .honor-crown-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      color: #e9d5ff;
+      font-size: 0.63rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .honor-crown-pill.gold {
+      background: rgba(234, 179, 8, 0.16);
+      border-color: rgba(250, 204, 21, 0.5);
+      color: #fef08a;
+    }
+    .sample-tag-pill {
+      display: inline-block;
+      margin-left: 3px;
+      font-size: 0.63rem;
+      font-weight: 700;
+      color: #7dd3fc;
+      opacity: 0.9;
+    }
+    .synergy-deck-card {
+      background: linear-gradient(135deg, #111827 0%, #0d1322 100%);
+      border: 1px solid #26324b;
+      border-radius: 11px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .synergy-duos-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .synergy-duo-btn {
+      background: #161f33;
+      border: 1px solid #2d3b59;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      color: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .synergy-duo-btn:hover {
+      border-color: #38bdf8;
+      background: #1d2842;
+    }
+
+    /* Full-Page Player Focus View (#playerFocusContainer) */
+    .pf-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #111726;
+      border: 1px solid #263149;
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+    .pf-hero-card {
+      background: radial-gradient(circle at top left, #241422 0%, #131a2c 55%, #0d121f 100%);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      border-radius: 13px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .pf-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+    .pf-kpi-box {
+      background: rgba(11, 16, 28, 0.85);
+      border: 1px solid #27334d;
+      border-radius: 9px;
+      padding: 9px 11px;
+      min-width: 0;
+    }
+    .pf-kpi-box .val {
+      font-family: var(--font-display);
+      font-size: 1.32rem;
+      font-weight: 900;
+      color: #f8fafc;
+      line-height: 1.05;
+    }
+    .pf-kpi-box .sub {
+      font-size: 0.68rem;
+      color: #94a3b8;
+      margin-top: 2px;
+      font-weight: 600;
+    }
+    .pf-kpi-box .lbl {
+      font-size: 0.64rem;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+    .pf-section-card {
+      background: #111726;
+      border: 1px solid #253047;
+      border-radius: 12px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .pf-section-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pf-section-title {
+      font-family: var(--font-display);
+      font-size: 1.18rem;
+      font-weight: 900;
+      color: #f8fafc;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .pf-trophy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 10px;
+    }
+    .pf-badge-card {
+      background: #151d30;
+      border: 1px solid #2d3a56;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+    .pf-badge-card.gold {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, #141b2d 85%);
+      border-color: rgba(251, 191, 36, 0.6);
+    }
+    .pf-badge-card.silver {
+      background: linear-gradient(135deg, rgba(148, 163, 184, 0.16) 0%, #141b2d 85%);
+      border-color: rgba(203, 213, 225, 0.5);
+    }
+    .pf-badge-card.emerald {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, #141b2d 85%);
+      border-color: rgba(52, 211, 153, 0.5);
+    }
+    .pf-badge-card.blue {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16) 0%, #141b2d 85%);
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+    .pf-highlights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+      gap: 10px;
+    }
+    .pf-highlight-card {
+      background: #0d1322;
+      border: 1px solid #26324b;
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+    .pf-highlight-card:hover {
+      border-color: #38bdf8;
+    }
+    .pf-best-games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 10px;
+    }
+    .pf-best-game-card {
+      background: linear-gradient(180deg, #151d30 0%, #0e1422 100%);
+      border: 1px solid #283552;
+      border-radius: 10px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+    .pf-best-game-card.champ {
+      border-color: rgba(251, 191, 36, 0.6);
+    }
+    .pf-adv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .pf-subcard {
+      background: #0c1220;
+      border: 1px solid #222d45;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .shot-diet-bar {
+      display: flex;
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+
+    /* Opponents Hub (#opponentsHubContainer) */
+    .opp-defense-strip {
+      background: linear-gradient(135deg, #101e2b 0%, #111726 70%);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      border-radius: 11px;
+      padding: 12px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .opp-h2h-expand-cell {
+      background: #0b101c !important;
+      padding: 12px 14px !important;
+      text-align: left !important;
+      white-space: normal !important;
+    }
+    .opp-h2h-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      gap: 8px;
+    }
+    .opp-h2h-card {
+      background: #131b2e;
+      border: 1px solid #273452;
+      border-radius: 8px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
     .player-modal-backdrop {
       display: none;
       position: fixed;
@@ -2282,7 +2609,8 @@
       flex-direction: column;
       gap: 14px;
     }
-    .career-high-pills {
+    .career-high-pills,
+    .career-highs-strip {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
@@ -2302,6 +2630,23 @@
     .career-high-pill:hover {
       border-color: #fbbf24;
       background: #1e293b;
+    }
+    .career-high-pill .ch-val {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #fde047;
+      line-height: 1;
+    }
+    .career-high-pill .ch-lbl {
+      font-size: 0.66rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      text-transform: uppercase;
+    }
+    .career-high-pill .ch-meta {
+      font-size: 0.65rem;
+      color: #94a3b8;
     }
 
     /* Collab & ML Lab Grid */
@@ -2359,22 +2704,56 @@
     }
     @media (max-width: 768px) {
       header {
-        padding: 7px 10px;
+        padding: 6px 8px;
       }
       .header-main-bar {
-        gap: 6px;
-      }
-      #primaryModeTabs {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
         gap: 5px;
         width: 100%;
       }
-      #primaryModeTabs .nav-mode-btn {
+      .header-left-group,
+      .header-right-group {
+        display: contents;
+      }
+      .espn-logo-badge {
+        order: 1;
+        font-size: 0.88rem;
+        padding: 4px 9px 4px 7px;
+      }
+      #headerShareBtn {
+        order: 2;
+        margin-left: auto;
+        padding: 4px 8px;
+        font-size: 0.72rem;
+        white-space: nowrap;
+      }
+      #secondarySwitcherWrap {
+        order: 3;
+      }
+      #secondarySwitcherBtn {
+        font-size: 0.75rem;
+        padding: 4px 8px;
+      }
+      #primaryModeTabs {
+        order: 4;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
         width: 100%;
+        flex: 0 0 100%;
+        overflow: hidden;
+        padding: 3px;
+      }
+      #primaryModeTabs .nav-mode-btn {
+        flex: 1 1 calc(33.333% - 4px);
+        min-width: 0;
         justify-content: center;
-        padding: 6px 6px;
-        font-size: 0.78rem;
+        text-align: center;
+        padding: 5px 4px;
+        font-size: 0.72rem;
+        letter-spacing: 0.01em;
         white-space: nowrap;
       }
       .cu-season-strip-select {
@@ -2389,6 +2768,9 @@
       .hub-view-container {
         padding: 10px;
       }
+      .pf-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
       .secondary-switcher-menu {
         right: 0;
         left: auto;
@@ -2401,20 +2783,21 @@
   <header>
     <div class="header-main-bar">
       <div class="header-left-group">
-        <div class="espn-logo-badge" onclick="setPrimaryHubTab('film')" style="cursor:pointer;" title="Campbell United × Campbell Park Sports Network — Return to Film Room">
+        <div class="espn-logo-badge" onclick="switchPrimaryCuTab('film_room')" style="cursor:pointer;" title="Campbell United × Campbell Park Sports Network — Return to Film Room">
           <span class="live-dot"></span>
           <span>CPSN<span class="plus">+</span><span class="brand-full-name"> CAMPBELL UNITED</span></span>
         </div>
         <div class="nav-mode-tabs" id="primaryModeTabs" role="tablist" aria-label="Campbell United Primary Navigation">
-          <button class="nav-mode-btn active" id="navTabFilm" onclick="setPrimaryHubTab('film')" title="Watch Synced Game Film, Play-by-Play &amp; Box Scores">🎬 Film Room</button>
-          <button class="nav-mode-btn" id="navTabSeasons" onclick="setPrimaryHubTab('seasons')" title="All 13 Seasons • 96 Games • 59–37 All-Time Franchise Hub">🏆 Seasons</button>
-          <button class="nav-mode-btn" id="navTabRoster" onclick="setPrimaryHubTab('roster')" title="All-Time Campbell United &amp; Campbell Divided Lifetime Roster">👟 Lifetime Roster</button>
-          <button class="nav-mode-btn" id="navTabCollab" onclick="setPrimaryHubTab('collab')" title="4-Game Blind Re-Run Benchmark &amp; 1-Tap Active-Learning Verify Queue">🤝 Collab &amp; ML Lab</button>
+          <button class="nav-mode-btn active" id="navTabFilm" data-cu-tab="film_room" onclick="switchPrimaryCuTab('film_room')" title="Watch Synced Game Film, Play-by-Play &amp; Box Scores">🎬 Film Room</button>
+          <button class="nav-mode-btn" id="navTabSeasons" data-cu-tab="seasons" onclick="switchPrimaryCuTab('seasons')" title="All 13 Seasons • 96 Games • 59–37 All-Time Franchise Hub">🏆 Seasons</button>
+          <button class="nav-mode-btn" id="navTabOpponents" data-cu-tab="opponents" onclick="switchPrimaryCuTab('opponents')" title="All-Time Opponent Franchises, Rivalries &amp; Top Scorers Against Campbell United">⚔️ Opponents</button>
+          <button class="nav-mode-btn" id="navTabRoster" data-cu-tab="roster" onclick="switchPrimaryCuTab('roster')" title="All-Time Campbell United Roster, Advanced Analytics &amp; Player Focus Profiles">👟 Roster &amp; Stats</button>
+          <button class="nav-mode-btn" id="navTabCollab" data-cu-tab="collab" onclick="switchPrimaryCuTab('collab')" title="4-Game Blind Re-Run Benchmark &amp; 1-Tap Active-Learning Verify Queue">🤝 Collab &amp; ML Lab</button>
         </div>
       </div>
 
       <div class="header-right-group">
-        <button class="green-btn" onclick="shareToWhatsApp()" title="Share current game, highlight, or scouting report to WhatsApp">📲 Share</button>
+        <button class="green-btn" id="headerShareBtn" onclick="shareToWhatsApp()" title="Share current game, highlight, player profile, or scouting report to WhatsApp">📲 Share</button>
         <div class="secondary-switcher-wrap" id="secondarySwitcherWrap">
           <button type="button" class="secondary-switcher-btn" id="secondarySwitcherBtn" onclick="toggleSecondarySwitcher(event)" aria-expanded="false" aria-haspopup="true">
             📋 Scouting &amp; Other Film ▾
@@ -2566,10 +2949,16 @@
   <!-- TAB 2: 🏆 SEASONS HUB (13 Seasons • 96 Games • 59–37 All-Time) -->
   <div class="hub-view-container" id="seasonsHubContainer"></div>
 
-  <!-- TAB 3: 👟 LIFETIME ROSTER HUB (~30 All-Time Campbell United / Campbell Divided Players) -->
+  <!-- TAB 3: ⚔️ OPPONENTS HUB (All-Time Opponent Franchises, Rivalries & Individual Scorers vs CU) -->
+  <div class="hub-view-container" id="opponentsHubContainer"></div>
+
+  <!-- TAB 4: 👟 ROSTER & STATS HUB (28 All-Time Campbell United / Campbell Divided Players) -->
   <div class="hub-view-container" id="lifetimeRosterContainer"></div>
 
-  <!-- TAB 4: 🤝 COLLAB & ML LAB HUB (4-Game Blind Re-Run Scorecard + 1-Tap Verify Queue) -->
+  <!-- SUB-VIEW OF ROSTER: 👤 FULL-PAGE PLAYER FOCUS PROFILE -->
+  <div class="hub-view-container" id="playerFocusContainer"></div>
+
+  <!-- TAB 5: 🤝 COLLAB & ML LAB HUB (4-Game Blind Re-Run Scorecard + 1-Tap Verify Queue) -->
   <div class="hub-view-container" id="collabMlLabContainer"></div>
 
   <!-- PLAYER CAREER DRAWER / MODAL -->
@@ -5358,7 +5747,9 @@
       ]
     };
 
-    let activePrimaryTab = 'film'; // 'film' | 'seasons' | 'roster' | 'collab'
+    let activePrimaryTab = 'film'; // 'film' | 'seasons' | 'opponents' | 'roster' | 'player_focus' | 'collab'
+    let activeFocusPlayerId = '';
+    let filmSessionLoaded = false;
     let activeCuSeasonFilter = 'Holiday 2026';
     let activeTeamGroup = 'cu';
     let cuArchivesExpanded = false;
@@ -5374,6 +5765,9 @@
       upcomingGames: [],
       gamesBySlug: {},
       players: [],
+      teamAdvancedSummary: null,
+      hygieneContext: null,
+      opponents: null,
       franchiseRecords: null,
       benchmark: null,
       collabQueue: []
@@ -5552,12 +5946,15 @@
       });
     }
 
-    async function setPrimaryHubTab(tabKey, skipUrlSync) {
+    async function switchPrimaryCuTab(tabKey, skipUrlSync) {
       closeSecondarySwitcher();
-      const targetTab = ['film', 'seasons', 'roster', 'collab'].includes(tabKey) ? tabKey : 'film';
+      closePlayerCareerModal();
+      const rawKey = String(tabKey || 'film').toLowerCase();
+      const normalized = (rawKey === 'film_room' || rawKey === 'film') ? 'film' : rawKey;
+      const targetTab = ['film', 'seasons', 'opponents', 'roster', 'player_focus', 'collab'].includes(normalized) ? normalized : 'film';
       activePrimaryTab = targetTab;
 
-      if (targetTab === 'film' && isNonFilmModeSession(activeSessionId)) {
+      if (targetTab === 'film' && (!filmSessionLoaded || isNonFilmModeSession(activeSessionId))) {
         await switchGameSession(lastFilmSessionId || '2026-11-08_CU_vs_Ricecookers_G4', skipUrlSync);
         return;
       }
@@ -5573,11 +5970,15 @@
       const mainWorkspace = document.getElementById('mainFilmWorkspace');
       const lowerSection = document.getElementById('lowerStatsSection');
       const seasonsEl = document.getElementById('seasonsHubContainer');
+      const opponentsEl = document.getElementById('opponentsHubContainer');
       const rosterEl = document.getElementById('lifetimeRosterContainer');
+      const playerFocusEl = document.getElementById('playerFocusContainer');
       const collabEl = document.getElementById('collabMlLabContainer');
 
       if (seasonsEl) seasonsEl.classList.toggle('active', targetTab === 'seasons');
+      if (opponentsEl) opponentsEl.classList.toggle('active', targetTab === 'opponents');
       if (rosterEl) rosterEl.classList.toggle('active', targetTab === 'roster');
+      if (playerFocusEl) playerFocusEl.classList.toggle('active', targetTab === 'player_focus');
       if (collabEl) collabEl.classList.toggle('active', targetTab === 'collab');
 
       if (targetTab === 'film') {
@@ -5592,22 +5993,39 @@
 
       if (!skipUrlSync && window.history && window.history.replaceState) {
         const u = new URL(window.location.href);
-        if (targetTab === 'film') u.searchParams.delete('tab');
-        else u.searchParams.set('tab', targetTab);
+        if (targetTab === 'player_focus' && activeFocusPlayerId) {
+          u.searchParams.delete('tab');
+          u.searchParams.set('player', activeFocusPlayerId);
+        } else {
+          u.searchParams.delete('player');
+          if (targetTab === 'film') u.searchParams.delete('tab');
+          else u.searchParams.set('tab', targetTab);
+        }
         window.history.replaceState({}, '', u.toString());
       }
 
       if (targetTab === 'seasons') {
         await ensureCuFranchiseLoaded();
         renderSeasonsHub();
+      } else if (targetTab === 'opponents') {
+        await ensureCuFranchiseLoaded();
+        await ensureCuOpponentsLoaded();
+        renderOpponentsHub();
       } else if (targetTab === 'roster') {
         await ensureCuFranchiseLoaded();
         renderLifetimeRosterHub();
+      } else if (targetTab === 'player_focus') {
+        await ensureCuFranchiseLoaded();
+        renderPlayerFocusView(activeFocusPlayerId);
       } else if (targetTab === 'collab') {
         await ensureCuFranchiseLoaded();
         await refreshCollabQueueData();
         renderCollabMlLabHub();
       }
+    }
+
+    async function setPrimaryHubTab(tabKey, skipUrlSync) {
+      return switchPrimaryCuTab(tabKey, skipUrlSync);
     }
 
     function syncNavigationChrome() {
@@ -5619,11 +6037,13 @@
 
       const tabFilm = document.getElementById('navTabFilm');
       const tabSeasons = document.getElementById('navTabSeasons');
+      const tabOpponents = document.getElementById('navTabOpponents');
       const tabRoster = document.getElementById('navTabRoster');
       const tabCollab = document.getElementById('navTabCollab');
       if (tabFilm) tabFilm.classList.toggle('active', activePrimaryTab === 'film' && !isSecondaryView);
       if (tabSeasons) tabSeasons.classList.toggle('active', activePrimaryTab === 'seasons');
-      if (tabRoster) tabRoster.classList.toggle('active', activePrimaryTab === 'roster');
+      if (tabOpponents) tabOpponents.classList.toggle('active', activePrimaryTab === 'opponents');
+      if (tabRoster) tabRoster.classList.toggle('active', activePrimaryTab === 'roster' || activePrimaryTab === 'player_focus');
       if (tabCollab) tabCollab.classList.toggle('active', activePrimaryTab === 'collab');
 
       const secBtn = document.getElementById('secondarySwitcherBtn');
@@ -6135,6 +6555,7 @@
     }
 
     async function switchGameSession(sessionId, skipUrlSync) {
+      filmSessionLoaded = true;
       activeReelCardKey = '';
       activePrimaryTab = 'film';
       activeYtPart = 'P1';
@@ -6144,10 +6565,14 @@
       if (sv && !sv.paused) sv.pause();
 
       const seasonsEl = document.getElementById('seasonsHubContainer');
+      const opponentsEl = document.getElementById('opponentsHubContainer');
       const rosterEl = document.getElementById('lifetimeRosterContainer');
+      const playerFocusEl = document.getElementById('playerFocusContainer');
       const collabEl = document.getElementById('collabMlLabContainer');
       if (seasonsEl) seasonsEl.classList.remove('active');
+      if (opponentsEl) opponentsEl.classList.remove('active');
       if (rosterEl) rosterEl.classList.remove('active');
+      if (playerFocusEl) playerFocusEl.classList.remove('active');
       if (collabEl) collabEl.classList.remove('active');
 
       if (sessionId === 'scouting_nov15_evan') {
@@ -6181,6 +6606,7 @@
       if (!skipUrlSync && window.history && window.history.replaceState) {
         const u = new URL(window.location.href);
         u.searchParams.delete('tab');
+        u.searchParams.delete('player');
         if (activeSessionId === '2026-11-08_CU_vs_Ricecookers_G4') u.searchParams.delete('game');
         else u.searchParams.set('game', activeSessionId);
         if (activeSessionId === 'scouting_nov15' && activeScoutingViewMode === 'evan') u.searchParams.set('view', 'evan');
@@ -6597,7 +7023,8 @@
 
       cuFranchiseState.loadingPromise = (async () => {
         let apiData = await fetchJsonSafe('/api/cu_franchise');
-        let rosterFile = (!apiData || !(apiData.players && apiData.players.length))
+        const needRosterFallback = !apiData || !(apiData.players && apiData.players.length) || (!apiData.team_advanced_summary && !(apiData.roster && apiData.roster.team_advanced_summary));
+        let rosterFile = needRosterFallback
           ? await fetchJsonSafe('data/cu_franchise_roster.json')
           : null;
         let summaryFile = (!apiData || !(apiData.games && apiData.games.length))
@@ -6649,7 +7076,8 @@
           };
         }).sort((a, b) => Number(b.season_idx || 0) - Number(a.season_idx || 0));
 
-        let rawPlayers = (apiData && Array.isArray(apiData.players) && apiData.players.length ? apiData.players : null) ||
+        let rawPlayers = (rosterFile && Array.isArray(rosterFile.players) && rosterFile.players.length && rosterFile.players[0].advanced_analytics ? rosterFile.players : null) ||
+          (apiData && Array.isArray(apiData.players) && apiData.players.length ? apiData.players : null) ||
           (apiData && apiData.roster && Array.isArray(apiData.roster.players) ? apiData.roster.players : null) ||
           (rosterFile && Array.isArray(rosterFile.players) ? rosterFile.players : []);
 
@@ -6677,7 +7105,14 @@
         cuFranchiseState.games = rawGames;
         cuFranchiseState.gamesBySlug = gamesBySlug;
         cuFranchiseState.players = normPlayers;
-        cuFranchiseState.franchiseRecords = (apiData && apiData.franchise_records) || (rosterFile && rosterFile.franchise_records) || null;
+        cuFranchiseState.teamAdvancedSummary = (apiData && (apiData.team_advanced_summary || (apiData.roster && apiData.roster.team_advanced_summary))) ||
+          (rosterFile && rosterFile.team_advanced_summary) || null;
+        cuFranchiseState.hygieneContext = (apiData && (apiData.majestic_hygiene_shooting_context || (apiData.roster && apiData.roster.majestic_hygiene_shooting_context))) ||
+          (rosterFile && rosterFile.majestic_hygiene_shooting_context) || null;
+        if (apiData && apiData.opponents && Array.isArray(apiData.opponents.opponent_teams)) {
+          cuFranchiseState.opponents = apiData.opponents;
+        }
+        cuFranchiseState.franchiseRecords = (apiData && (apiData.franchise_records || (apiData.roster && apiData.roster.franchise_records))) || (rosterFile && rosterFile.franchise_records) || null;
         cuFranchiseState.benchmark = benchFile;
         cuFranchiseState.collabQueue = (apiData && Array.isArray(apiData.collab_queue) ? apiData.collab_queue : []);
         cuFranchiseState.loaded = true;
@@ -6901,15 +7336,15 @@
             </div>
 
             <div class="season-leaders-row">
-              <div class="season-leader-cell">
+              <div class="season-leader-cell" ${ldrs.pts && ldrs.pts.player_id ? `style="cursor:pointer;" onclick="openPlayerFocusPage('${escapeHtml(ldrs.pts.player_id)}')"` : ''}>
                 <div class="k">🏀 Top Scorer</div>
                 <div class="v" title="${escapeHtml(fmtLeader(ldrs.pts, 'PPG'))}">${escapeHtml(fmtLeader(ldrs.pts, 'PPG'))}</div>
               </div>
-              <div class="season-leader-cell">
+              <div class="season-leader-cell" ${ldrs.reb && ldrs.reb.player_id ? `style="cursor:pointer;" onclick="openPlayerFocusPage('${escapeHtml(ldrs.reb.player_id)}')"` : ''}>
                 <div class="k">💪 Rebounds</div>
                 <div class="v" title="${escapeHtml(fmtLeader(ldrs.reb, 'RPG'))}">${escapeHtml(fmtLeader(ldrs.reb, 'RPG'))}</div>
               </div>
-              <div class="season-leader-cell">
+              <div class="season-leader-cell" ${ldrs.ast && ldrs.ast.player_id ? `style="cursor:pointer;" onclick="openPlayerFocusPage('${escapeHtml(ldrs.ast.player_id)}')"` : ''}>
                 <div class="k">🤝 Playmaker</div>
                 <div class="v" title="${escapeHtml(fmtLeader(ldrs.ast, 'APG'))}">${escapeHtml(fmtLeader(ldrs.ast, 'APG'))}</div>
               </div>
@@ -6964,9 +7399,17 @@
 
     let rosterTierFilter = 'ALL';
     let rosterStatMode = 'totals'; // 'totals' | 'per_game'
+    let rosterViewMode = 'box'; // 'box' | 'advanced'
     let rosterSortCol = 'gp';
     let rosterSortDir = 'desc';
     let rosterSearchQuery = '';
+    let playerFocusGameLogExpanded = true;
+
+    const CU_CHAMPIONSHIP_SEASONS_META = {
+      'Holiday 2024': { season: 'Holiday 2024', season_short: "Holiday '24", division: 'Sunday D3', finals_game_id: 1591, finals_slug: '2024-12-15_CU_vs_GTBB_1591' },
+      'Summer 2025': { season: 'Summer 2025', season_short: "Summer '25", division: 'Sunday D3', finals_game_id: 1353, finals_slug: '2025-08-24_CU_vs_Treez_1353' },
+      'Fall 2026': { season: 'Fall 2026', season_short: "Fall '26", division: 'Sunday D2/D3', finals_game_id: 5211, finals_slug: '2026-10-04_CU_vs_Mustangs_Champ' }
+    };
 
     function normalizeFranchisePlayer(p) {
       const gp = Math.max(0, Number(p.gp || 0));
@@ -6979,9 +7422,94 @@
       const ast = Number(p.ast || 0);
       const stl = Number(p.stl || 0);
       const blk = Number(p.blk || 0);
+      const pf = Number(p.pf || 0);
+      const tov = Number(p.tov || 0);
+      const tovReliableGp = Number(p.tov_reliable_gp || 0);
+      const tovInReliable = Number(p.tov_in_reliable_games || 0);
+      const topgReliable = (p.topg_reliable != null && tovReliableGp > 0)
+        ? Number(p.topg_reliable)
+        : (tovReliableGp > 0 ? +(tovInReliable / tovReliableGp).toFixed(1) : null);
+      const astInReliable = p.ast_in_reliable_tov_games != null ? Number(p.ast_in_reliable_tov_games) : null;
+      const astToTovReliable = p.ast_to_tov_reliable != null
+        ? Number(p.ast_to_tov_reliable)
+        : (astInReliable != null && tovInReliable > 0 ? +(astInReliable / tovInReliable).toFixed(2) : null);
+
       const wins = Number(p.wins_in_gp ?? p.wins ?? 0);
       const losses = Number(p.losses_in_gp ?? p.losses ?? 0);
       const pprTotal = Number(p.ppr_total ?? (pts + reb + 1.5 * ast + 2 * stl + 2 * blk));
+
+      // STRICT Regime A Partial-FG gate for TS% & eFG% (NEVER compute across makes-only games!)
+      const tsObj = p.tracked_shot_regime_stats || null;
+      const hasTracked = Boolean(tsObj && tsObj.has_tracked_attempts && Number(tsObj.clean_fga || 0) > 0);
+      const tsTrackedGp = Number(p.ts_tracked_gp ?? (hasTracked ? Number(tsObj.gp || 0) : 0));
+      const tsDenom = hasTracked ? (2 * (Number(tsObj.clean_fga || 0) + 0.44 * Number(tsObj.fta || 0))) : 0;
+      const computedTs = (hasTracked && tsDenom > 0) ? +((100 * Number(tsObj.pts || 0)) / tsDenom).toFixed(1) : null;
+      const tsPctTracked = tsTrackedGp > 0
+        ? (p.ts_pct_tracked != null ? Number(p.ts_pct_tracked) : (tsObj && tsObj.ts_pct_tracked != null ? Number(tsObj.ts_pct_tracked) : computedTs))
+        : null;
+      const efgPctTracked = tsTrackedGp > 0
+        ? (p.efg_pct_tracked != null ? Number(p.efg_pct_tracked) : (tsObj && (tsObj.efg_pct_tracked ?? tsObj.logged_efg_pct) != null ? Number(tsObj.efg_pct_tracked ?? tsObj.logged_efg_pct) : null))
+        : null;
+      const tsTrackedSummary = tsTrackedGp > 0
+        ? (p.ts_tracked_summary || (tsObj && tsObj.ts_tracked_summary) || (hasTracked ? `${tsObj.logged_fg_str || '0/0'} FG, ${tsObj.logged_three_str || '0/0'} 3P, ${tsObj.logged_ft_str || '0/0'} FT in ${tsObj.games_scope || "Holiday '26 G3–G4"}` : null))
+        : null;
+
+      const threePtRateFgm = p.three_point_rate_of_fgm != null
+        ? Number(p.three_point_rate_of_fgm)
+        : (fgm > 0 ? +((threepm * 100) / fgm).toFixed(1) : null);
+      const ftPtsSharePct = p.ft_pts_share_pct != null
+        ? Number(p.ft_pts_share_pct)
+        : (pts > 0 ? +((ftm * 100) / pts).toFixed(1) : 0);
+
+      const sStats = Array.isArray(p.season_stats) ? p.season_stats : [];
+      let champsWon = Array.isArray(p.championships_won) ? p.championships_won : null;
+      if (!champsWon) {
+        champsWon = [];
+        ['Holiday 2024', 'Summer 2025', 'Fall 2026'].forEach(cSeason => {
+          const found = sStats.find(s => s && s.season === cSeason && Number(s.gp || 0) >= 1);
+          if (found) {
+            const meta = CU_CHAMPIONSHIP_SEASONS_META[cSeason];
+            champsWon.push({
+              ...meta,
+              division: found.division || meta.division,
+              played_in_finals: true,
+              finals_statline: null
+            });
+          }
+        });
+      }
+      const ringsCount = p.championship_rings_count != null ? Number(p.championship_rings_count) : champsWon.length;
+
+      const rawAdv = p.advanced_analytics || {};
+      const stocksTotal = Number(rawAdv.stocks_total ?? (stl + blk));
+      const stocksPg = Number(rawAdv.stocks_pg ?? (gp > 0 ? +(stocksTotal / gp).toFixed(1) : 0));
+      const gmScTotal = Number(rawAdv.game_score_total ?? +(pts + 0.7 * reb + 0.7 * ast + stl + 0.7 * blk - 0.4 * pf - tovInReliable).toFixed(1));
+      const gmScPg = Number(rawAdv.game_score_pg ?? (gp > 0 ? +(gmScTotal / gp).toFixed(1) : 0));
+      const adv = {
+        ...rawAdv,
+        game_score_total: gmScTotal,
+        game_score_pg: gmScPg,
+        ppr_total: Number(rawAdv.ppr_total ?? +pprTotal.toFixed(1)),
+        ppr_pg: Number(rawAdv.ppr_pg ?? (gp > 0 ? +(pprTotal / gp).toFixed(1) : 0)),
+        stocks_total: stocksTotal,
+        stocks_pg: stocksPg,
+        team_pts_share_in_gp_pct: rawAdv.team_pts_share_in_gp_pct != null ? Number(rawAdv.team_pts_share_in_gp_pct) : null,
+        team_reb_share_in_gp_pct: rawAdv.team_reb_share_in_gp_pct != null ? Number(rawAdv.team_reb_share_in_gp_pct) : null,
+        team_ast_share_in_gp_pct: rawAdv.team_ast_share_in_gp_pct != null ? Number(rawAdv.team_ast_share_in_gp_pct) : null,
+        on_roster_net_diff_total: rawAdv.on_roster_net_diff_total != null ? Number(rawAdv.on_roster_net_diff_total) : null,
+        on_roster_net_diff_pg: rawAdv.on_roster_net_diff_pg != null ? Number(rawAdv.on_roster_net_diff_pg) : null,
+        close_grinder_record_str: rawAdv.close_grinder_record_str || null,
+        close_grinder_win_pct: rawAdv.close_grinder_win_pct != null ? Number(rawAdv.close_grinder_win_pct) : null,
+        double_digit_pts_gp: Number(rawAdv.double_digit_pts_gp ?? 0),
+        twenty_pt_games: Number(rawAdv.twenty_pt_games ?? p.twenty_pt_games ?? 0),
+        thirty_pt_games: Number(rawAdv.thirty_pt_games ?? p.thirty_pt_games ?? 0),
+        double_doubles: Number(rawAdv.double_doubles ?? p.double_doubles ?? 0),
+        synergy_partners: {
+          assisted_by: Array.isArray(rawAdv.synergy_partners && rawAdv.synergy_partners.assisted_by) ? rawAdv.synergy_partners.assisted_by : [],
+          assists_to: Array.isArray(rawAdv.synergy_partners && rawAdv.synergy_partners.assists_to) ? rawAdv.synergy_partners.assists_to : []
+        }
+      };
+
       return {
         ...p,
         player_id: p.player_id || String(p.display_name || p.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '_'),
@@ -6991,7 +7519,7 @@
         all_jerseys: Array.isArray(p.all_jerseys) ? p.all_jerseys : (p.primary_jersey ? [String(p.primary_jersey)] : []),
         roster_tier: p.roster_tier || (gp >= 20 ? 'full_time_core' : gp >= 5 ? 'franchise_alumni' : 'guest_callup'),
         roster_tier_label: p.roster_tier_label || (p.roster_tier === 'full_time_core' ? 'Full-Time & Active Core' : p.roster_tier === 'franchise_alumni' ? 'Multi-Season Alumni' : 'Guest / 1-Season Club'),
-        seasons_played: Number(p.seasons_played || (Array.isArray(p.season_stats) ? p.season_stats.length : 1)),
+        seasons_played: Number(p.seasons_played || (sStats.length || 1)),
         gp,
         wins_in_gp: wins,
         losses_in_gp: losses,
@@ -7011,15 +7539,70 @@
         spg: Number(p.spg ?? (gp > 0 ? +(stl / gp).toFixed(1) : 0)),
         blk,
         bpg: Number(p.bpg ?? (gp > 0 ? +(blk / gp).toFixed(1) : 0)),
+        pf,
+        tov,
+        tov_pg_all: p.tov_pg_all != null ? Number(p.tov_pg_all) : (gp > 0 ? +(tov / gp).toFixed(1) : 0),
+        tov_reliable_gp: tovReliableGp,
+        tov_in_reliable_games: tovInReliable,
+        topg_reliable: topgReliable,
+        ast_in_reliable_tov_games: astInReliable,
+        ast_to_tov_reliable: astToTovReliable,
+        ts_pct_tracked: tsPctTracked,
+        efg_pct_tracked: efgPctTracked,
+        ts_tracked_gp: tsTrackedGp,
+        ts_tracked_summary: tsTrackedSummary,
+        three_point_rate_of_fgm: threePtRateFgm,
+        ft_pts_share_pct: ftPtsSharePct,
         ppr_total: +pprTotal.toFixed(1),
         ppr_pg: Number(p.ppr_pg ?? (gp > 0 ? +(pprTotal / gp).toFixed(1) : 0)),
         pts_per_fgm: p.pts_per_fgm != null ? Number(p.pts_per_fgm) : (fgm > 0 ? +(((2 * twopm) + (3 * threepm)) / fgm).toFixed(2) : null),
-        season_stats: Array.isArray(p.season_stats) ? p.season_stats : [],
+        advanced_analytics: adv,
+        championship_rings_count: ringsCount,
+        championships_won: champsWon,
+        finals_appearances_count: Number(p.finals_appearances_count ?? ringsCount),
+        badges: Array.isArray(p.badges) ? p.badges : [],
+        best_games: Array.isArray(p.best_games) ? p.best_games : [],
+        game_log: Array.isArray(p.game_log) ? p.game_log : [],
+        top_highlights: Array.isArray(p.top_highlights) ? p.top_highlights : [],
+        season_stats: sStats,
         career_highs: p.career_highs || {},
-        tracked_shot_regime_stats: p.tracked_shot_regime_stats || null,
+        tracked_shot_regime_stats: tsObj,
         permanent_traits: p.permanent_traits || '',
         biometric_anchors: p.biometric_anchors || null
       };
+    }
+
+    function resolveCuPlayer(playerKey) {
+      if (!playerKey) return null;
+      const list = cuFranchiseState.players || [];
+      if (!list.length) return null;
+      const raw = String(playerKey).trim();
+      const low = raw.toLowerCase();
+      let hit = list.find(x => String(x.player_id).toLowerCase() === low || String(x.display_name).toLowerCase() === low || String(x.label || '').toLowerCase() === low);
+      if (hit) return hit;
+      const stripped = raw.replace(/^#\d+\s*/, '').trim().toLowerCase();
+      if (stripped) {
+        hit = list.find(x => String(x.display_name).toLowerCase() === stripped);
+        if (hit) return hit;
+        const jMatch = raw.match(/^#(\d+)\s+(.+)$/);
+        if (jMatch) {
+          const jNum = jMatch[1];
+          const pSub = jMatch[2].trim().toLowerCase();
+          hit = list.find(x => (x.primary_jersey === jNum || (x.all_jerseys || []).includes(jNum)) && String(x.display_name).toLowerCase().startsWith(pSub));
+          if (hit) return hit;
+        }
+        const firstMatches = list.filter(x => String(x.display_name).toLowerCase().split(/\s+/)[0] === stripped);
+        if (firstMatches.length === 1) return firstMatches[0];
+      }
+      return null;
+    }
+
+    function getPlayersSortedDeterministic(playersArr) {
+      return [...(playersArr || [])].sort((a, b) => {
+        if (b.gp !== a.gp) return b.gp - a.gp;
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        return String(a.display_name).localeCompare(String(b.display_name));
+      });
     }
 
     function deriveFallbackPlayersFromBundle(bundle) {
@@ -7062,6 +7645,11 @@
       renderLifetimeRosterHub();
     }
 
+    function setRosterViewMode(vMode) {
+      rosterViewMode = vMode === 'advanced' ? 'advanced' : 'box';
+      renderLifetimeRosterHub();
+    }
+
     function sortLifetimeRosterBy(col) {
       if (rosterSortCol === col) {
         rosterSortDir = rosterSortDir === 'desc' ? 'asc' : 'desc';
@@ -7078,6 +7666,7 @@
     }
 
     function getRosterMetricVal(p, col, isPg) {
+      const adv = p.advanced_analytics || {};
       if (col === 'display_name') return String(p.display_name || '').toLowerCase();
       if (col === 'gp') return p.gp;
       if (col === 'win_pct') return p.win_pct;
@@ -7088,11 +7677,101 @@
       if (col === 'ftm') return isPg && p.gp > 0 ? (p.ftm / p.gp) : p.ftm;
       if (col === 'reb') return isPg ? p.rpg : p.reb;
       if (col === 'ast') return isPg ? p.apg : p.ast;
+      if (col === 'tov') return isPg ? (p.topg_reliable != null ? p.topg_reliable : null) : p.tov;
+      if (col === 'topg_reliable') return p.topg_reliable != null ? p.topg_reliable : null;
+      if (col === 'ast_to_tov') return p.ast_to_tov_reliable != null ? p.ast_to_tov_reliable : null;
       if (col === 'stl') return isPg ? p.spg : p.stl;
       if (col === 'blk') return isPg ? p.bpg : p.blk;
+      if (col === 'stocks') return isPg ? adv.stocks_pg : adv.stocks_total;
       if (col === 'ppr') return isPg ? p.ppr_pg : p.ppr_total;
-      if (col === 'pts_per_fgm') return p.pts_per_fgm != null ? p.pts_per_fgm : -1;
+      if (col === 'game_score') return isPg ? adv.game_score_pg : adv.game_score_total;
+      if (col === 'ts_pct') return p.ts_pct_tracked != null ? p.ts_pct_tracked : null;
+      if (col === 'efg_pct') return p.efg_pct_tracked != null ? p.efg_pct_tracked : null;
+      if (col === 'pts_per_fgm') return p.pts_per_fgm != null ? p.pts_per_fgm : null;
+      if (col === 'three_par') return p.three_point_rate_of_fgm != null ? p.three_point_rate_of_fgm : null;
+      if (col === 'team_pts_share') return adv.team_pts_share_in_gp_pct != null ? adv.team_pts_share_in_gp_pct : null;
+      if (col === 'net_diff') return isPg ? (adv.on_roster_net_diff_pg != null ? adv.on_roster_net_diff_pg : null) : (adv.on_roster_net_diff_total != null ? adv.on_roster_net_diff_total : null);
+      if (col === 'clutch_wl') return adv.close_grinder_win_pct != null ? adv.close_grinder_win_pct : null;
+      if (col === 'rings') return p.championship_rings_count || 0;
       return p.gp;
+    }
+
+    function renderPlayerInlineHonorsHtml(p) {
+      const parts = [];
+      const rings = Number(p.championship_rings_count || 0);
+      if (rings > 0) {
+        const ringLabel = rings >= 2 ? `🏆×${rings}` : '🏆';
+        const seasonsList = (p.championships_won || []).map(c => c.season_short || c.season).filter(Boolean).join(', ');
+        const tip = `Championship Rings (${rings}): ${seasonsList || 'Campbell United Champion'}`;
+        parts.push(`<span class="ring-badge-pill" title="${escapeHtml(tip)}">${ringLabel}</span>`);
+      }
+      const nonRingBadges = (p.badges || []).filter(b => b && !/champion/i.test(String(b.id || '')) && !/×\s*champion|^champion$/i.test(String(b.label || '')));
+      nonRingBadges.slice(0, 2).forEach(b => {
+        const isGold = b.tier === 'gold' || /finals|leader|#1\b/i.test(String(b.label || ''));
+        const shortLbl = String(b.label || '').replace(/^All-Time Franchise Leader:\s*/i, '').replace(/All-Time\s+/i, '');
+        parts.push(`<span class="honor-crown-pill ${isGold ? 'gold' : ''}" title="${escapeHtml((b.label || '') + (b.detail ? ' — ' + b.detail : ''))}">${escapeHtml((b.icon ? b.icon + ' ' : '') + shortLbl)}</span>`);
+      });
+      return parts.join('');
+    }
+
+    function renderTeamSynergyDeckHtml() {
+      const tas = cuFranchiseState.teamAdvancedSummary || {};
+      const hyg = cuFranchiseState.hygieneContext || {};
+      const frec = cuFranchiseState.franchiseRecords || {};
+      const regA = hyg.regime_a_holiday_2026_g3_g4 || {};
+
+      const teamTs = tas.ts_pct_tracked ?? regA.team_logged_ts_pct ?? null;
+      const teamEfg = tas.efg_pct_tracked ?? regA.team_logged_efg_pct ?? 54.5;
+      const impEfg = tas.imputed_true_efg_pct ?? regA.team_imputed_true_efg_pct ?? 48.2;
+      const teamAstTo = tas.ast_to_tov_reliable ?? null;
+
+      let duos = Array.isArray(tas.top_synergy_duos) && tas.top_synergy_duos.length
+        ? tas.top_synergy_duos
+        : (Array.isArray(frec.assist_synergy) ? frec.assist_synergy : []);
+
+      const duoPills = duos.slice(0, 8).map(d => {
+        const passer = d.passer || d.assist_player || d.from || '';
+        const scorer = d.scorer || d.target_player || d.to || '';
+        const cnt = Number(d.count ?? d.assists ?? 0);
+        if (!passer || !scorer || !(cnt > 0)) return '';
+        const pObj = resolveCuPlayer(passer);
+        const sObj = resolveCuPlayer(scorer);
+        const clickTarget = d.scorer_id || d.passer_id || (sObj && sObj.player_id) || (pObj && pObj.player_id) || '';
+        return `
+          <button type="button" class="synergy-duo-btn" ${clickTarget ? `onclick="openPlayerFocusPage('${escapeHtml(clickTarget)}')"` : ''} title="Click to inspect player profile &amp; 2-man assist chemistry">
+            <span style="color:#93c5fd;font-weight:700;">${escapeHtml(passer)}</span>
+            <span style="color:#64748b;">→</span>
+            <span style="color:#fde68a;font-weight:800;">${escapeHtml(scorer)}</span>
+            <span class="regime-badge regime-a" style="font-size:0.62rem;padding:1px 6px;">${cnt} AST</span>
+          </button>
+        `;
+      }).filter(Boolean).join('');
+
+      return `
+        <div class="synergy-deck-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div>
+              <div style="font-family:var(--font-display);font-size:1.05rem;font-weight:900;color:#f8fafc;letter-spacing:0.03em;text-transform:uppercase;">
+                🧠 Team Tracked Shooting &amp; Top 2-Man Assist Synergy
+              </div>
+              <div style="font-size:0.74rem;color:#94a3b8;">
+                True Shooting &amp; eFG% gated to tracked Partial-FG film (<strong style="color:#cbd5e1;">Holiday '26 G3–G4</strong>); AST:TO gated to <strong style="color:#cbd5e1;">44</strong> reliable-TOV games.
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${teamTs != null ? `<div class="hub-kpi-pill" style="padding:6px 10px;min-width:92px;"><div class="val" style="font-size:1.08rem;color:#38bdf8;">${Number(teamTs).toFixed(1)}%</div><div class="lbl">Team TS% (2G)</div></div>` : ''}
+              <div class="hub-kpi-pill" style="padding:6px 10px;min-width:128px;"><div class="val" style="font-size:1.08rem;color:#86efac;">${Number(teamEfg).toFixed(1)}% <span style="font-size:0.8rem;color:#fde68a;">/ ~${Number(impEfg).toFixed(1)}%</span></div><div class="lbl">Box / Imputed eFG%</div></div>
+              ${teamAstTo != null ? `<div class="hub-kpi-pill" style="padding:6px 10px;min-width:92px;"><div class="val" style="font-size:1.08rem;color:#c084fc;">${Number(teamAstTo).toFixed(2)}</div><div class="lbl">Team AST:TO</div></div>` : ''}
+            </div>
+          </div>
+          ${duoPills ? `
+            <div>
+              <div style="font-size:0.68rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:5px;">🤝 Franchise Top Assist → Scorer Duos (Click Any Duo For Player Focus)</div>
+              <div class="synergy-duos-strip">${duoPills}</div>
+            </div>
+          ` : ''}
+        </div>
+      `;
     }
 
     function renderLifetimeRosterHub() {
@@ -7101,6 +7780,7 @@
       const allPlayers = cuFranchiseState.players || [];
       const ov = cuFranchiseState.overview || { seasons_count: 13, finished_games_count: 96, record: '59-37' };
       const isPg = rosterStatMode === 'per_game';
+      const isAdv = rosterViewMode === 'advanced';
 
       const cntCore = allPlayers.filter(p => p.roster_tier === 'full_time_core').length;
       const cntAlumni = allPlayers.filter(p => p.roster_tier === 'franchise_alumni').length;
@@ -7110,29 +7790,36 @@
       const filtered = allPlayers.filter(p => {
         if (rosterTierFilter !== 'ALL' && p.roster_tier !== rosterTierFilter) return false;
         if (q) {
-          const hay = `${p.display_name} #${p.primary_jersey} ${(p.all_jerseys || []).join(' ')} ${p.role || ''}`.toLowerCase();
+          const badgeTxt = (p.badges || []).map(b => b.label || '').join(' ');
+          const hay = `${p.display_name} #${p.primary_jersey} ${(p.all_jerseys || []).join(' ')} ${p.role || ''} ${badgeTxt}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
 
-      // Strictly deterministic sort (Rule D1: GP DESC, tie-break PTS DESC, then Name ASC)
+      // Strictly deterministic sort (Rule D1: GP DESC, tie-break PTS DESC, then Name ASC; nulls sink to bottom)
       filtered.sort((a, b) => {
         const va = getRosterMetricVal(a, rosterSortCol, isPg);
         const vb = getRosterMetricVal(b, rosterSortCol, isPg);
-        let cmp = 0;
-        if (typeof va === 'string' && typeof vb === 'string') cmp = va.localeCompare(vb);
-        else cmp = (Number(va) || 0) - (Number(vb) || 0);
-        if (cmp !== 0) return rosterSortDir === 'asc' ? cmp : -cmp;
+        const aNull = va === null || va === undefined || (typeof va === 'number' && isNaN(va));
+        const bNull = vb === null || vb === undefined || (typeof vb === 'number' && isNaN(vb));
+        if (aNull !== bNull) return aNull ? 1 : -1;
+        if (!aNull && !bNull) {
+          let cmp = 0;
+          if (typeof va === 'string' && typeof vb === 'string') cmp = va.localeCompare(vb);
+          else cmp = Number(va) - Number(vb);
+          if (cmp !== 0) return rosterSortDir === 'asc' ? cmp : -cmp;
+        }
         if (b.gp !== a.gp) return b.gp - a.gp;
         if (b.pts !== a.pts) return b.pts - a.pts;
         return String(a.display_name).localeCompare(String(b.display_name));
       });
 
-      const sortHdr = (col, label, titleTxt) => {
+      const sortHdr = (col, label, titleTxt, extraCls = '') => {
         const active = rosterSortCol === col;
         const arrow = active ? (rosterSortDir === 'asc' ? ' ▲' : ' ▼') : '';
-        return `<th class="${active ? 'sorted' : ''}" onclick="sortLifetimeRosterBy('${col}')" title="${escapeHtml(titleTxt || ('Sort by ' + label))}">${label}${arrow}</th>`;
+        const cls = [active ? 'sorted' : '', extraCls].filter(Boolean).join(' ');
+        return `<th class="${cls}" onclick="sortLifetimeRosterBy('${col}')" title="${escapeHtml(titleTxt || ('Sort by ' + label))}">${label}${arrow}</th>`;
       };
 
       const fmtVal = (total, gp, dec = 1) => {
@@ -7140,31 +7827,84 @@
         return gp > 0 ? (total / gp).toFixed(dec) : '0.0';
       };
 
+      const fmtTrackedPctCell = (pctVal, gpCnt, summaryTxt) => {
+        if (pctVal == null || !(gpCnt > 0)) return '<span style="color:#64748b;">—</span>';
+        return `<span title="${escapeHtml(summaryTxt || ("Tracked Holiday '26 Partial-FG sample (" + gpCnt + 'G)'))}" style="color:#7dd3fc;font-weight:800;">${Number(pctVal).toFixed(1)}%<span class="sample-tag-pill">(${gpCnt}g)</span></span>`;
+      };
+
       const rowsHtml = filtered.map((p, idx) => {
+        const adv = p.advanced_analytics || {};
         const tierBadge = p.roster_tier === 'full_time_core'
           ? `<span class="roster-tier-pill core">Core</span>`
           : p.roster_tier === 'franchise_alumni'
             ? `<span class="roster-tier-pill alumni">Alumni</span>`
-            : `<span class="roster-tier-pill guest">1-Season / Guest</span>`;
+            : `<span class="roster-tier-pill guest">1-Season</span>`;
         const jerseyStr = p.primary_jersey !== '' ? `#${p.primary_jersey}` : '—';
-        const multiJersey = (p.all_jerseys && p.all_jerseys.length > 1) ? ` <span style="color:#64748b;font-size:0.66rem;">(#${p.all_jerseys.join('/#')})</span>` : '';
-        const trackedPill = (p.tracked_shot_regime_stats && p.tracked_shot_regime_stats.has_tracked_attempts)
-          ? `<span class="regime-badge regime-a" style="font-size:0.6rem;padding:1px 5px;" title="Tracked FG sample (${p.tracked_shot_regime_stats.gp} G): ${p.tracked_shot_regime_stats.logged_fg_str} (${p.tracked_shot_regime_stats.logged_fg_pct}%)">🎯 ${p.tracked_shot_regime_stats.gp}G FG%</span>`
-          : '';
+        const multiJersey = (p.all_jerseys && p.all_jerseys.length > 1) ? ` <span style="color:#64748b;font-size:0.65rem;">(#${p.all_jerseys.join('/#')})</span>` : '';
+        const honorsHtml = renderPlayerInlineHonorsHtml(p);
+
+        const tovTip = p.tov_reliable_gp > 0
+          ? `${p.tov_in_reliable_games} TOV across ${p.tov_reliable_gp} tracked-TOV games (${p.tov} logged career TOV)`
+          : '0 reliable-TOV games tracked (combined_logged_tov >= 10 gate)';
+        const tovCell = isPg
+          ? (p.topg_reliable != null ? `<span title="${escapeHtml(tovTip)}">${p.topg_reliable.toFixed(1)}</span>` : `<span style="color:#64748b;" title="${escapeHtml(tovTip)}">—</span>`)
+          : `<span title="${escapeHtml(tovTip)}">${p.tov}</span>`;
+
+        const astToTip = p.tov_reliable_gp > 0
+          ? `${p.ast_in_reliable_tov_games ?? p.ast} AST / ${p.tov_in_reliable_games} TOV in ${p.tov_reliable_gp} tracked-TOV games`
+          : 'Untracked in reliable-TOV games';
+        const astToCell = p.ast_to_tov_reliable != null
+          ? `<span style="color:#cbd5e1;font-weight:700;" title="${escapeHtml(astToTip)}">${p.ast_to_tov_reliable.toFixed(2)}</span>`
+          : `<span style="color:#64748b;" title="${escapeHtml(astToTip)}">—</span>`;
+
+        const playerCellHtml = `
+          <td class="sticky-player-col">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="jersey-chip">${escapeHtml(jerseyStr)}</span>
+              <strong style="color:#f8fafc;">${escapeHtml(p.display_name)}</strong>${multiJersey}
+              ${tierBadge}
+              ${honorsHtml}
+            </div>
+            <div style="font-size:0.67rem;color:#94a3b8;margin-top:2px;">
+              ${p.seasons_played} Season${p.seasons_played === 1 ? '' : 's'} (${escapeHtml(p.first_season || '')}${p.last_season && p.last_season !== p.first_season ? ' – ' + escapeHtml(p.last_season) : ''}) • <span style="color:#93c5fd;">Open Player Focus →</span>
+            </div>
+          </td>
+        `;
+
+        if (isAdv) {
+          const netVal = isPg ? adv.on_roster_net_diff_pg : adv.on_roster_net_diff_total;
+          const netStr = netVal != null
+            ? `<span style="color:${netVal >= 0 ? '#4ade80' : '#fca5a5'};font-weight:800;">${netVal >= 0 ? '+' : ''}${isPg ? Number(netVal).toFixed(1) : Math.round(Number(netVal))}</span>`
+            : '<span style="color:#64748b;">—</span>';
+          const clutchCell = adv.close_grinder_record_str
+            ? `<span style="color:#fde68a;font-weight:700;">${escapeHtml(adv.close_grinder_record_str)}</span>${adv.close_grinder_win_pct != null ? ` <span style="color:#94a3b8;font-size:0.68rem;">(${Number(adv.close_grinder_win_pct).toFixed(0)}%)</span>` : ''}`
+            : '<span style="color:#64748b;">—</span>';
+
+          return `
+            <tr class="roster-row" onclick="openPlayerFocusPage('${escapeHtml(p.player_id)}')">
+              <td style="color:#94a3b8;font-weight:700;">${idx + 1}</td>
+              ${playerCellHtml}
+              <td style="font-weight:800;color:#fff;">${p.gp}</td>
+              <td style="color:#fde68a;font-weight:900;">${isPg ? Number(adv.game_score_pg || 0).toFixed(1) : Number(adv.game_score_total || 0).toFixed(1)}</td>
+              <td style="color:#c084fc;font-weight:800;">${isPg ? p.ppr_pg.toFixed(1) : p.ppr_total.toFixed(1)}</td>
+              <td>${fmtTrackedPctCell(p.ts_pct_tracked, p.ts_tracked_gp, p.ts_tracked_summary)}</td>
+              <td>${fmtTrackedPctCell(p.efg_pct_tracked, p.ts_tracked_gp, p.ts_tracked_summary)}</td>
+              <td>${p.pts_per_fgm != null ? p.pts_per_fgm.toFixed(2) : '—'}</td>
+              <td>${p.three_point_rate_of_fgm != null ? p.three_point_rate_of_fgm.toFixed(1) + '%' : '—'}</td>
+              <td>${p.topg_reliable != null ? `<span title="${escapeHtml(tovTip)}">${p.topg_reliable.toFixed(1)}</span>` : '<span style="color:#64748b;">—</span>'}</td>
+              <td>${astToCell}</td>
+              <td style="color:#86efac;font-weight:700;">${isPg ? Number(adv.stocks_pg || 0).toFixed(1) : Number(adv.stocks_total || 0)}</td>
+              <td>${adv.team_pts_share_in_gp_pct != null ? Number(adv.team_pts_share_in_gp_pct).toFixed(1) + '%' : '—'}</td>
+              <td>${netStr}</td>
+              <td>${clutchCell}</td>
+            </tr>
+          `;
+        }
+
         return `
-          <tr class="roster-row" onclick="openPlayerCareerModal('${escapeHtml(p.player_id)}')">
+          <tr class="roster-row" onclick="openPlayerFocusPage('${escapeHtml(p.player_id)}')">
             <td style="color:#94a3b8;font-weight:700;">${idx + 1}</td>
-            <td class="sticky-player-col">
-              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-                <span class="jersey-chip">${escapeHtml(jerseyStr)}</span>
-                <strong style="color:#f8fafc;">${escapeHtml(p.display_name)}</strong>${multiJersey}
-                ${tierBadge}
-                ${trackedPill}
-              </div>
-              <div style="font-size:0.68rem;color:#94a3b8;margin-top:2px;">
-                ${p.seasons_played} Season${p.seasons_played === 1 ? '' : 's'} (${escapeHtml(p.first_season || '')}${p.last_season && p.last_season !== p.first_season ? ' – ' + escapeHtml(p.last_season) : ''})
-              </div>
-            </td>
+            ${playerCellHtml}
             <td style="font-weight:800;color:#fff;">${p.gp}</td>
             <td><span style="color:#4ade80;font-weight:700;">${escapeHtml(p.record_str)}</span> <span style="color:#94a3b8;font-size:0.7rem;">(${p.win_pct.toFixed(0)}%)</span></td>
             <td style="font-weight:900;color:#fde68a;">${isPg ? p.ppg.toFixed(1) : p.pts}</td>
@@ -7174,83 +7914,220 @@
             <td>${fmtVal(p.ftm, p.gp)}</td>
             <td>${isPg ? p.rpg.toFixed(1) : p.reb}</td>
             <td>${isPg ? p.apg.toFixed(1) : p.ast}</td>
+            <td>${tovCell}</td>
+            <td>${astToCell}</td>
             <td>${isPg ? p.spg.toFixed(1) : p.stl}</td>
             <td>${isPg ? p.bpg.toFixed(1) : p.blk}</td>
-            <td style="color:#c084fc;font-weight:800;">${isPg ? p.ppr_pg.toFixed(1) : p.ppr_total.toFixed(1)}</td>
+            <td>${fmtTrackedPctCell(p.ts_pct_tracked, p.ts_tracked_gp, p.ts_tracked_summary)}</td>
             <td style="color:#cbd5e1;">${p.pts_per_fgm != null ? p.pts_per_fgm.toFixed(2) : '—'}</td>
+            <td>${p.three_point_rate_of_fgm != null ? p.three_point_rate_of_fgm.toFixed(1) + '%' : '—'}</td>
           </tr>
         `;
       }).join('');
+
+      const theadRowHtml = isAdv ? `
+        <tr>
+          <th style="width:36px;">#</th>
+          ${sortHdr('display_name', 'Player', 'Sort alphabetically by player name', 'sticky-player-hdr')}
+          ${sortHdr('gp', 'GP', 'Games Played')}
+          ${sortHdr('game_score', isPg ? 'GmSc/G' : 'Game Score', 'Adapted Hollinger Game Score')}
+          ${sortHdr('ppr', isPg ? 'PPR/G' : 'PPR', 'Player Production Rating')}
+          ${sortHdr('ts_pct', 'TS% (Tracked)', "True Shooting % in tracked Holiday '26 Partial-FG games (never fake makes-only TS%)")}
+          ${sortHdr('efg_pct', 'eFG% (Tracked)', "Effective FG% in tracked Holiday '26 Partial-FG games")}
+          ${sortHdr('pts_per_fgm', 'PTS/FGM', 'Points per Field Goal Made (2.00 = all 2s, 3.00 = all 3s)')}
+          ${sortHdr('three_par', '3PT Share%', '% of Made Field Goals from 3-Point Range')}
+          ${sortHdr('topg_reliable', 'TOPG (Tracked)', 'Turnovers Per Game in reliable-TOV games (combined_logged_tov >= 10)')}
+          ${sortHdr('ast_to_tov', 'AST/TO', 'Assist-to-Turnover Ratio in reliable-TOV games')}
+          ${sortHdr('stocks', isPg ? 'STOCKS/G' : 'STOCKS', 'Combined Steals + Blocks')}
+          ${sortHdr('team_pts_share', 'Team PTS%', "% of Campbell United's points scored in games this player played")}
+          ${sortHdr('net_diff', isPg ? '+/- PG' : 'On-Roster +/-', 'Point differential in games this player suited up')}
+          ${sortHdr('clutch_wl', 'Clutch W-L', 'Record in close grinder games decided by <= 6 points')}
+        </tr>
+      ` : `
+        <tr>
+          <th style="width:36px;">#</th>
+          ${sortHdr('display_name', 'Player', 'Sort alphabetically by player name', 'sticky-player-hdr')}
+          ${sortHdr('gp', 'GP', 'Games Played')}
+          ${sortHdr('win_pct', 'W-L (Win%)', 'Team record & Win% in games played')}
+          ${sortHdr('pts', isPg ? 'PPG' : 'PTS', isPg ? 'Points Per Game' : 'Career Points')}
+          ${sortHdr('ppg', 'PPG', 'Career Points Per Game')}
+          ${sortHdr('threepm', isPg ? '3PM/G' : '3PM', '3-Pointers Made')}
+          ${sortHdr('twopm', isPg ? '2PM/G' : '2PM', '2-Point Field Goals Made')}
+          ${sortHdr('ftm', isPg ? 'FTM/G' : 'FTM', 'Free Throws Made')}
+          ${sortHdr('reb', isPg ? 'RPG' : 'REB', 'Rebounds')}
+          ${sortHdr('ast', isPg ? 'APG' : 'AST', 'Assists')}
+          ${sortHdr('tov', isPg ? 'TOPG' : 'TOV', isPg ? 'Turnovers Per Game across reliable-TOV games' : 'Logged Turnovers')}
+          ${sortHdr('ast_to_tov', 'AST/TO', 'Assist-to-Turnover Ratio across reliable-TOV games')}
+          ${sortHdr('stl', isPg ? 'SPG' : 'STL', 'Steals')}
+          ${sortHdr('blk', isPg ? 'BPG' : 'BLK', 'Blocks')}
+          ${sortHdr('ts_pct', 'TS%', "True Shooting % on tracked Holiday '26 Partial-FG games (— if 0 tracked attempts)")}
+          ${sortHdr('pts_per_fgm', 'PTS/FGM', 'Points per Field Goal Made (2.00 = all 2s, 3.00 = all 3s)')}
+          ${sortHdr('three_par', '3PAr', '% of Field Goals Made from 3PT')}
+        </tr>
+      `;
+
+      const colCount = isAdv ? 15 : 18;
 
       mount.innerHTML = `
         <div class="hub-hero-card">
           <div>
             <div style="font-family:var(--font-display);font-size:1.65rem;font-weight:900;color:#fff;letter-spacing:0.02em;">
-              👟 CAMPBELL UNITED ALL-TIME LIFETIME ROSTER (${allPlayers.length} PLAYERS)
+              👟 CAMPBELL UNITED ROSTER, HONORS &amp; ADVANCED STATS (${allPlayers.length} PLAYERS)
             </div>
-            <div style="font-size:0.82rem;color:#cbd5e1;margin-top:4px;max-width:780px;line-height:1.45;">
-              Every teammate who suited up across all <strong>${ov.seasons_count} seasons (${ov.finished_games_count} games)</strong> of Campbell United &amp; Campbell Divided. Sorted deterministically by Games Played; click any player for their 13-season career log &amp; clickable Career High film links.
-              <span style="color:#94a3b8;">(Makes-only league seasons report verified <strong>2PM / 3PM / FTM / PTS per FGM</strong> — never fake 100% FG%.)</span>
+            <div style="font-size:0.82rem;color:#cbd5e1;margin-top:4px;max-width:800px;line-height:1.45;">
+              Every teammate across all <strong>${ov.seasons_count} seasons (${ov.finished_games_count} games)</strong>, ordered deterministically by Games Played &amp; Points. Click any player row to open their full-page <strong>👤 Player Focus</strong> profile with Trophy Case, Playable Video Highlights, Signature Games &amp; 2-Man Synergy.
             </div>
           </div>
           <div class="hub-hero-kpis">
             <div class="hub-kpi-pill"><div class="val">${allPlayers.length}</div><div class="lbl">All-Time Players</div></div>
             <div class="hub-kpi-pill"><div class="val" style="color:#4ade80;">${cntCore}</div><div class="lbl">Active &amp; Core</div></div>
             <div class="hub-kpi-pill"><div class="val" style="color:#38bdf8;">${cntAlumni}</div><div class="lbl">Multi-Season</div></div>
-            <div class="hub-kpi-pill"><div class="val" style="color:#fbbf24;">${cntGuest}</div><div class="lbl">1-Season / Sub</div></div>
+            <div class="hub-kpi-pill"><div class="val" style="color:#fbbf24;">3× 🏆</div><div class="lbl">League Titles</div></div>
           </div>
         </div>
 
         <div class="hub-filter-bar">
           <div class="hub-pill-group">
-            <button type="button" class="hub-pill-btn ${rosterTierFilter === 'ALL' ? 'active' : ''}" onclick="setRosterTierFilter('ALL')">All Players (${allPlayers.length})</button>
-            <button type="button" class="hub-pill-btn ${rosterTierFilter === 'full_time_core' ? 'active' : ''}" onclick="setRosterTierFilter('full_time_core')">Full-Time &amp; Active Core (${cntCore})</button>
-            <button type="button" class="hub-pill-btn ${rosterTierFilter === 'franchise_alumni' ? 'active' : ''}" onclick="setRosterTierFilter('franchise_alumni')">Multi-Season Alumni (${cntAlumni})</button>
-            <button type="button" class="hub-pill-btn ${rosterTierFilter === 'guest_callup' ? 'active' : ''}" onclick="setRosterTierFilter('guest_callup')">Guest / 1-Season Club (${cntGuest})</button>
+            <button type="button" class="hub-pill-btn ${!isAdv ? 'active' : ''}" id="rosterToggleBoxBtn" onclick="setRosterViewMode('box')">📊 Box &amp; Shooting</button>
+            <button type="button" class="hub-pill-btn ${isAdv ? 'active' : ''}" id="rosterToggleAdvBtn" onclick="setRosterViewMode('advanced')">🧠 Advanced Analytics</button>
+            <span style="width:1px;height:20px;background:#2c3854;margin:0 2px;"></span>
+            <button type="button" class="hub-pill-btn ${rosterTierFilter === 'ALL' ? 'active' : ''}" onclick="setRosterTierFilter('ALL')">All (${allPlayers.length})</button>
+            <button type="button" class="hub-pill-btn ${rosterTierFilter === 'full_time_core' ? 'active' : ''}" onclick="setRosterTierFilter('full_time_core')">Core (${cntCore})</button>
+            <button type="button" class="hub-pill-btn ${rosterTierFilter === 'franchise_alumni' ? 'active' : ''}" onclick="setRosterTierFilter('franchise_alumni')">Alumni (${cntAlumni})</button>
+            <button type="button" class="hub-pill-btn ${rosterTierFilter === 'guest_callup' ? 'active' : ''}" onclick="setRosterTierFilter('guest_callup')">1-Season (${cntGuest})</button>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <div class="hub-pill-group">
               <button type="button" class="hub-pill-btn ${!isPg ? 'active' : ''}" onclick="setRosterStatMode('totals')">Σ Career Totals</button>
               <button type="button" class="hub-pill-btn ${isPg ? 'active' : ''}" onclick="setRosterStatMode('per_game')">÷ Per-Game Avg</button>
             </div>
-            <input type="search" id="lifetimeRosterSearchInput" value="${escapeHtml(rosterSearchQuery)}" oninput="handleRosterSearchInput(this.value)" placeholder="Search player or #jersey..." aria-label="Search lifetime roster" style="padding:6px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:0.78rem;min-width:185px;" />
+            <input type="search" id="lifetimeRosterSearchInput" value="${escapeHtml(rosterSearchQuery)}" oninput="handleRosterSearchInput(this.value)" placeholder="Search player, #jersey, badge..." aria-label="Search lifetime roster" style="padding:6px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:0.78rem;min-width:190px;" />
           </div>
         </div>
 
         <div class="roster-table-scroll">
           <table class="roster-table">
-            <thead>
-              <tr>
-                <th style="width:36px;">#</th>
-                ${sortHdr('display_name', 'Player', 'Sort alphabetically by player name')}
-                ${sortHdr('gp', 'GP', 'Games Played')}
-                ${sortHdr('win_pct', 'W-L (Win%)', 'Team record & Win% in games played')}
-                ${sortHdr('pts', isPg ? 'PPG' : 'PTS', isPg ? 'Points Per Game' : 'Career Points')}
-                ${sortHdr('ppg', 'PPG', 'Career Points Per Game')}
-                ${sortHdr('threepm', isPg ? '3PM/G' : '3PM', '3-Pointers Made')}
-                ${sortHdr('twopm', isPg ? '2PM/G' : '2PM', '2-Point Field Goals Made')}
-                ${sortHdr('ftm', isPg ? 'FTM/G' : 'FTM', 'Free Throws Made')}
-                ${sortHdr('reb', isPg ? 'RPG' : 'REB', 'Rebounds')}
-                ${sortHdr('ast', isPg ? 'APG' : 'AST', 'Assists')}
-                ${sortHdr('stl', isPg ? 'SPG' : 'STL', 'Steals')}
-                ${sortHdr('blk', isPg ? 'BPG' : 'BLK', 'Blocks')}
-                ${sortHdr('ppr', isPg ? 'PPR/G' : 'PPR', 'Player Production Rating (PTS + REB + 1.5×AST + 2×STL + 2×BLK)')}
-                ${sortHdr('pts_per_fgm', 'PTS/FGM', 'Points per Field Goal Made (2.00 = all 2s, 3.00 = all 3s)')}
-              </tr>
-            </thead>
-            <tbody>${rowsHtml || `<tr><td colspan="15" style="text-align:center;padding:24px;color:#94a3b8;">No players match this filter.</td></tr>`}</tbody>
+            <thead>${theadRowHtml}</thead>
+            <tbody>${rowsHtml || `<tr><td colspan="${colCount}" style="text-align:center;padding:24px;color:#94a3b8;">No players match this filter.</td></tr>`}</tbody>
           </table>
         </div>
+
+        ${renderTeamSynergyDeckHtml()}
       `;
     }
 
-    async function openPlayerCareerModal(playerId) {
+    async function openPlayerFocusPage(playerIdOrName, skipUrlSync) {
       await ensureCuFranchiseLoaded();
-      const modal = document.getElementById('playerCareerModal');
-      const body = document.getElementById('playerCareerModalBody');
-      if (!modal || !body) return;
-      const p = (cuFranchiseState.players || []).find(x => x.player_id === playerId || x.display_name === playerId);
-      if (!p) return;
+      const sorted = getPlayersSortedDeterministic(cuFranchiseState.players || []);
+      const resolved = resolveCuPlayer(playerIdOrName) || sorted[0] || null;
+      if (!resolved) return;
+      activeFocusPlayerId = resolved.player_id;
+      await switchPrimaryCuTab('player_focus', skipUrlSync);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function togglePlayerFocusGameLog() {
+      playerFocusGameLogExpanded = !playerFocusGameLogExpanded;
+      renderPlayerFocusView(activeFocusPlayerId);
+    }
+
+    async function copyCurrentPlayerFocusLink(playerId) {
+      try {
+        const u = new URL(window.location.href);
+        u.search = '';
+        u.searchParams.set('player', playerId);
+        await navigator.clipboard.writeText(u.toString());
+        const btn = document.getElementById('copyPlayerFocusLinkBtn');
+        if (btn) {
+          const prev = btn.textContent;
+          btn.textContent = '✅ Link Copied!';
+          setTimeout(() => { btn.textContent = prev; }, 2000);
+        }
+      } catch (_) {}
+    }
+
+    async function watchPlayerHighlightInFilmRoom(gameSlug, videoSec, seasonHint) {
+      if (!gameSlug) return;
+      const targetSec = Math.max(0, Number(videoSec) || 0);
+      if (seasonHint && activeCuSeasonFilter !== 'ALL') {
+        const matchedS = (cuFranchiseState.seasons || []).find(s => s.season === seasonHint || s.season_short === seasonHint);
+        if (matchedS) activeCuSeasonFilter = matchedS.season;
+      }
+      await switchPrimaryCuTab('film_room', true);
+      await switchGameSession(gameSlug, false);
+      if (window.history && window.history.replaceState) {
+        const u = new URL(window.location.href);
+        u.searchParams.set('play', String(Math.round(targetSec)));
+        window.history.replaceState({}, '', u.toString());
+      }
+      const applySeek = () => {
+        seekTo(targetSec, true);
+        if (mode === 'yt' && (!ytPlayer || typeof ytPlayer.seekTo !== 'function') && activeMajesticGame) {
+          const prEl = document.getElementById('prerollToggle');
+          const preRoll = (prEl && prEl.checked) ? PREROLL_SECONDS : 0;
+          const effStart = targetSec <= 2 ? 0.5 : Math.max(0, targetSec - preRoll);
+          const cfg = activeMajesticGame.config || {};
+          const hasP2 = Boolean(cfg.yt_part2_id || activeMajesticGame.yt_part2_id);
+          const h2Offset = Number(cfg.p2_game_sec_offset || 1200);
+          const adjStart = (hasP2 && activeYtPart === 'P2' && effStart >= h2Offset) ? Math.max(0, effStart - h2Offset) : effStart;
+          activateYoutubePlaybackMode(activeMajesticGame, adjStart);
+        }
+      };
+      applySeek();
+      setTimeout(() => seekTo(targetSec, true), 220);
+    }
+
+    function renderPlayerFocusView(playerId) {
+      const mount = document.getElementById('playerFocusContainer');
+      if (!mount) return;
+      const sortedPlayers = getPlayersSortedDeterministic(cuFranchiseState.players || []);
+      const p = resolveCuPlayer(playerId) || sortedPlayers[0];
+      if (!p) {
+        mount.innerHTML = `<div class="pf-section-card">Loading player profile...</div>`;
+        return;
+      }
+      activeFocusPlayerId = p.player_id;
+      const adv = p.advanced_analytics || {};
+      const bio = p.biometric_anchors || null;
+      const ts = p.tracked_shot_regime_stats || null;
+
+      // Switch Player <select> ordered strictly by GP DESC, PTS DESC (Rule D1)
+      const selectOptsHtml = sortedPlayers.map((sp, i) => {
+        const j = sp.primary_jersey !== '' ? `#${sp.primary_jersey} ` : '';
+        return `<option value="${escapeHtml(sp.player_id)}" ${sp.player_id === p.player_id ? 'selected' : ''}>${i + 1}. ${escapeHtml(j + sp.display_name)} (${sp.gp} GP • ${sp.pts} PTS)</option>`;
+      }).join('');
+
+      const rings = p.championships_won || [];
+      const ringCardsHtml = rings.map(r => {
+        const fSlug = r.finals_slug || '';
+        return `
+          <div class="pf-badge-card gold">
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <span style="font-weight:900;color:#fde047;font-size:0.9rem;">🏆 ${escapeHtml(r.season || r.season_short || 'League Champion')}</span>
+                <span class="strip-card-badge gold">RING</span>
+              </div>
+              <div style="font-size:0.72rem;color:#cbd5e1;margin-top:3px;">Division: <strong>${escapeHtml(r.division || 'League')}</strong></div>
+              ${r.finals_statline ? `<div style="font-size:0.72rem;color:#fde68a;margin-top:3px;font-weight:700;">Finals: ${escapeHtml(r.finals_statline)}</div>` : `<div style="font-size:0.7rem;color:#94a3b8;margin-top:3px;">Active Championship Roster Contributor</div>`}
+            </div>
+            ${fSlug ? `<button type="button" class="mini-btn" style="margin-top:4px;justify-content:center;border-color:rgba(251,191,36,0.5);color:#fde68a;font-weight:800;" onclick="openSeasonGameInFilmRoom('${escapeJsAttr(fSlug)}', '${escapeJsAttr(r.season || '')}')">🎬 Watch / View Finals Game →</button>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const badgeCardsHtml = (p.badges || [])
+        .filter(b => b && !/×\s*champion|^champion$/i.test(String(b.label || '')))
+        .map(b => {
+          const tier = ['gold', 'silver', 'emerald', 'blue'].includes(b.tier) ? b.tier : 'blue';
+          return `
+            <div class="pf-badge-card ${tier}">
+              <div>
+                <div style="font-weight:800;color:#f8fafc;font-size:0.86rem;">${escapeHtml((b.icon ? b.icon + ' ' : '') + (b.label || 'Franchise Honor'))}</div>
+                ${b.detail ? `<div style="font-size:0.72rem;color:#94a3b8;margin-top:3px;line-height:1.35;">${escapeHtml(b.detail)}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
 
       const chDefs = [
         { key: 'pts', lbl: 'Career High PTS' },
@@ -7266,7 +8143,7 @@
         if (!ch || !(Number(ch.val) > 0)) return '';
         const slug = ch.game_slug || '';
         return `
-          <button type="button" class="career-high-pill" onclick="jumpFromCareerHigh('${escapeHtml(slug)}', '${escapeHtml(ch.season || '')}')" title="Click to open ${escapeHtml(ch.date || '')} vs ${escapeHtml(ch.opponent || '')} in the Film Room">
+          <button type="button" class="career-high-pill" onclick="jumpFromCareerHigh('${escapeJsAttr(slug)}', '${escapeJsAttr(ch.season || '')}')" title="Open ${escapeHtml(ch.date || '')} vs ${escapeHtml(ch.opponent || '')} in Film Room">
             <span class="ch-val">${ch.val}</span>
             <span class="ch-lbl">${escapeHtml(d.lbl)}</span>
             <span class="ch-meta">🎬 vs ${escapeHtml(ch.opponent || 'OPP')} (${escapeHtml(ch.season_short || ch.date || '')})</span>
@@ -7274,36 +8151,124 @@
         `;
       }).filter(Boolean).join('');
 
-      const ts = p.tracked_shot_regime_stats;
-      const trackedBanner = (ts && ts.has_tracked_attempts) ? `
-        <div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(14,165,233,0.1);border:1px solid rgba(56,189,248,0.35);font-size:0.78rem;color:#e2e8f0;">
-          <strong style="color:#38bdf8;">🎯 Tracked Shooting Split (${ts.gp} Holiday '26 Partial-FG Game${ts.gp === 1 ? '' : 's'} — Explicit Sample):</strong>
-          <span style="margin-left:6px;">FG: <strong>${escapeHtml(ts.logged_fg_str || '—')}</strong> (${ts.logged_fg_pct != null ? ts.logged_fg_pct + '%' : '—'})</span>
-          <span style="margin-left:10px;">3PT: <strong>${escapeHtml(ts.logged_three_str || '—')}</strong> (${ts.logged_three_pct != null ? ts.logged_three_pct + '%' : '—'})</span>
-          <span style="margin-left:10px;">eFG%: <strong>${ts.logged_efg_pct != null ? ts.logged_efg_pct + '%' : '—'}</strong></span>
-          <span style="margin-left:10px;">FT: <strong>${escapeHtml(ts.logged_ft_str || '—')}</strong></span>
+      // Top Video Highlights
+      const highlights = p.top_highlights || [];
+      const catColorMap = {
+        GAME_WINNER: { bg: 'rgba(239,68,68,0.25)', bd: '#f87171', fg: '#fecaca', icon: '🚨' },
+        CLUTCH: { bg: 'rgba(245,158,11,0.22)', bd: '#fbbf24', fg: '#fde68a', icon: '🔥' },
+        DUNK: { bg: 'rgba(236,72,153,0.22)', bd: '#f472b6', fg: '#fbcfe8', icon: '💥' },
+        '3PT': { bg: 'rgba(56,189,248,0.2)', bd: '#38bdf8', fg: '#bae6fd', icon: '🎯' },
+        BLOCK: { bg: 'rgba(168,85,247,0.2)', bd: '#c084fc', fg: '#e9d5ff', icon: '🛡️' },
+        STEAL: { bg: 'rgba(34,197,94,0.2)', bd: '#4ade80', fg: '#bbf7d0', icon: '⚡' },
+        ASSIST: { bg: 'rgba(99,102,241,0.2)', bd: '#818cf8', fg: '#e0e7ff', icon: '🤝' },
+        BUCKET: { bg: 'rgba(148,163,184,0.18)', bd: '#94a3b8', fg: '#e2e8f0', icon: '🏀' }
+      };
+      const highlightsHtml = highlights.length ? `
+        <div class="pf-highlights-grid">
+          ${highlights.map(h => {
+            const cat = String(h.category || 'BUCKET').toUpperCase();
+            const st = catColorMap[cat] || catColorMap.BUCKET;
+            const vSec = Number(h.video_s || 0);
+            const mmss = fmtSecMmSs(Math.floor(vSec));
+            const modeTag = h.playback_mode === 'local' ? '🎬 1080p MP4' : '📺 Synced YT';
+            return `
+              <div class="pf-highlight-card">
+                <div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                    <span style="font-size:0.64rem;font-weight:900;padding:2px 7px;border-radius:999px;background:${st.bg};border:1px solid ${st.bd};color:${st.fg};">${st.icon} ${escapeHtml(cat.replace(/_/g, ' '))}</span>
+                    <span style="font-size:0.68rem;color:#94a3b8;font-weight:700;">${escapeHtml(modeTag)} • @ ${mmss}</span>
+                  </div>
+                  <div style="font-size:0.8rem;font-weight:800;color:#f8fafc;margin-top:6px;line-height:1.35;">${escapeHtml(h.desc || 'Synced Game Highlight')}</div>
+                  <div style="font-size:0.69rem;color:#94a3b8;margin-top:3px;">
+                    ${escapeHtml(h.season_short || h.date || '')} vs. <strong style="color:#cbd5e1;">${escapeHtml(h.opponent || 'Opponent')}</strong>${h.period_label || h.clock_str ? ` • ${escapeHtml([h.period_label, h.clock_str].filter(Boolean).join(' '))}` : ''}
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="primary" style="flex:1;justify-content:center;font-size:0.74rem;padding:6px 10px;" onclick="watchPlayerHighlightInFilmRoom('${escapeJsAttr(h.game_slug || '')}', ${vSec}, '${escapeJsAttr(h.season || h.season_short || '')}')">▶ Watch Highlight in Film Room</button>
+                  ${h.clip_url ? `<a class="btn-link blue-btn" href="${escapeHtml(h.clip_url)}" download target="_blank" rel="noopener" style="font-size:0.72rem;padding:6px 9px;">⬇ Clip MP4</a>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
         </div>
-      ` : '';
-
-      const bio = p.biometric_anchors;
-      const bioCard = (bio || p.permanent_traits) ? `
-        <div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(15,23,42,0.8);border:1px solid #334155;font-size:0.76rem;color:#cbd5e1;">
-          <div style="font-weight:800;color:#fbbf24;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.04em;">👟 Film ID &amp; Gear Card</div>
-          ${bio ? `
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px;">
-              ${bio.height_build ? `<div><strong style="color:#94a3b8;">Build:</strong> ${escapeHtml(bio.height_build)}</div>` : ''}
-              ${bio.footwear_and_gear ? `<div><strong style="color:#94a3b8;">Footwear/Gear:</strong> ${escapeHtml(bio.footwear_and_gear)}</div>` : ''}
-              ${bio.court_signature ? `<div><strong style="color:#94a3b8;">Court Role:</strong> ${escapeHtml(bio.court_signature)}</div>` : ''}
-            </div>
-          ` : `<div>${escapeHtml(p.permanent_traits)}</div>`}
+      ` : `
+        <div style="font-size:0.8rem;color:#94a3b8;padding:8px 10px;background:#0c1220;border:1px dashed #2b3854;border-radius:8px;">
+          No individual timestamp-calibrated clip tags logged yet for <strong>${escapeHtml(p.display_name)}</strong> — click any of their <strong>${p.gp}</strong> YouTube or Scorebook games in the Career Game Log below to watch full game tape.
         </div>
-      ` : '';
+      `;
 
+      // Signature Career Games (Top 8 best_games[])
+      const bestGames = p.best_games || [];
+      const bestGamesHtml = bestGames.length ? `
+        <div class="pf-best-games-grid">
+          ${bestGames.slice(0, 8).map((g, idx) => {
+            const modeLbl = g.playback_mode === 'local' ? '🎬 1080p' : (g.playback_mode === 'yt' ? '📺 YT Film' : '📖 Box');
+            const statParts = [`${g.pts} PTS`, `${g.reb} REB`, `${g.ast} AST`];
+            if (Number(g.threepm) > 0) statParts.push(`${g.threepm} 3PM`);
+            if (Number(g.stl) > 0) statParts.push(`${g.stl} STL`);
+            if (Number(g.blk) > 0) statParts.push(`${g.blk} BLK`);
+            if (g.tov != null) statParts.push(`${g.tov} TOV`);
+            return `
+              <div class="pf-best-game-card ${g.is_championship ? 'champ' : ''}">
+                <div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                    <span style="font-size:0.68rem;font-weight:900;color:#fbbf24;">#${idx + 1} • GmSc ${Number(g.game_score ?? g.ppr ?? 0).toFixed(1)}</span>
+                    <div style="display:flex;gap:4px;align-items:center;">
+                      ${g.is_championship ? `<span class="strip-card-badge gold">🏆 FINALS</span>` : ''}
+                      <span style="font-size:0.66rem;color:#94a3b8;font-weight:700;">${modeLbl}</span>
+                    </div>
+                  </div>
+                  <div style="font-family:var(--font-display);font-size:1.15rem;font-weight:900;color:#fff;margin-top:4px;">
+                    ${escapeHtml(statParts.slice(0, 4).join(' • '))}
+                  </div>
+                  <div style="font-size:0.71rem;color:#cbd5e1;margin-top:2px;">
+                    ${escapeHtml(statParts.slice(4).join(' • '))}${g.ts_pct != null ? ` • <strong style="color:#7dd3fc;">${Number(g.ts_pct).toFixed(1)}% TS</strong>` : ''} • PPR ${Number(g.ppr || 0).toFixed(1)}
+                  </div>
+                  <div style="font-size:0.7rem;color:#94a3b8;margin-top:4px;">
+                    <strong style="color:${g.won ? '#4ade80' : '#fca5a5'};">${escapeHtml(/^[WL]\b/i.test(String(g.score_str || '').trim()) ? String(g.score_str).trim() : ((g.won ? 'W ' : 'L ') + String(g.score_str || '')).trim())}</strong> vs. ${escapeHtml(g.opponent || 'OPP')} (${escapeHtml(g.season_short || '')} • ${escapeHtml(g.date || '')})
+                  </div>
+                </div>
+                <button type="button" class="mini-btn" style="width:100%;justify-content:center;font-weight:800;color:#e2e8f0;" onclick="openSeasonGameInFilmRoom('${escapeJsAttr(g.game_slug || '')}', '${escapeJsAttr(g.season || g.season_short || '')}')">🎬 Open Game in Film Room →</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      ` : `<div style="font-size:0.78rem;color:#94a3b8;">Single-game performance breakdown loading...</div>`;
+
+      // Shot Diet Bar (2PT pts vs 3PT pts vs FT pts)
+      const pts2 = Math.max(0, p.twopm * 2);
+      const pts3 = Math.max(0, p.threepm * 3);
+      const ptsFt = Math.max(0, p.ftm);
+      const ptsSum = Math.max(1, pts2 + pts3 + ptsFt);
+      const pct2 = ((pts2 * 100) / ptsSum).toFixed(1);
+      const pct3 = ((pts3 * 100) / ptsSum).toFixed(1);
+      const pctFt = ((ptsFt * 100) / ptsSum).toFixed(1);
+
+      const synBy = (adv.synergy_partners && adv.synergy_partners.assisted_by) || [];
+      const synTo = (adv.synergy_partners && adv.synergy_partners.assists_to) || [];
+      const renderPartnerList = (arr, emptyMsg) => {
+        if (!arr.length) return `<div style="font-size:0.73rem;color:#64748b;">${emptyMsg}</div>`;
+        return `<div style="display:flex;flex-wrap:wrap;gap:6px;">` + arr.slice(0, 6).map(item => {
+          const partnerObj = resolveCuPlayer(item.player);
+          const pid = item.player_id || (partnerObj ? partnerObj.player_id : '');
+          return `<button type="button" class="synergy-duo-btn" style="padding:4px 8px;font-size:0.72rem;" ${pid ? `onclick="openPlayerFocusPage('${escapeHtml(pid)}')"` : ''}>
+            <strong style="color:#f8fafc;">${escapeHtml(item.player || '')}</strong>
+            <span class="regime-badge regime-b" style="font-size:0.6rem;padding:1px 5px;">${Number(item.count || 0)} AST</span>
+          </button>`;
+        }).join('') + `</div>`;
+      };
+
+      // Season-by-season table
       const sRows = [...(p.season_stats || [])].sort((a, b) => Number(b.season_idx || 0) - Number(a.season_idx || 0)).map(s => {
         const isDiv = s.team_name === 'Campbell Divided';
+        const isChamp = Boolean(CU_CHAMPIONSHIP_SEASONS_META[s.season] && Number(s.gp || 0) >= 1);
         return `
           <tr>
-            <td style="font-weight:800;color:#f8fafc;">${escapeHtml(s.season_short || s.season)} ${isDiv ? '<span class="regime-badge regime-c" style="font-size:0.6rem;">Divided</span>' : ''}</td>
+            <td style="font-weight:800;color:#f8fafc;text-align:left;">
+              ${escapeHtml(s.season_short || s.season)}
+              ${isChamp ? '<span class="ring-badge-pill" style="margin-left:4px;">🏆</span>' : ''}
+              ${isDiv ? '<span class="regime-badge regime-c" style="font-size:0.58rem;margin-left:4px;">Divided</span>' : ''}
+            </td>
             <td style="color:#94a3b8;">${escapeHtml(s.division || '—')}</td>
             <td>#${escapeHtml((s.jerseys_worn || [p.primary_jersey]).join('/#'))}</td>
             <td style="font-weight:800;">${s.gp}</td>
@@ -7315,6 +8280,7 @@
             <td>${s.ftm ?? 0}</td>
             <td>${s.reb ?? 0}</td>
             <td>${s.ast ?? 0}</td>
+            <td>${s.tov ?? 0}</td>
             <td>${s.stl ?? 0}</td>
             <td>${s.blk ?? 0}</td>
             <td style="color:#c084fc;font-weight:700;">${Number(s.ppr_pg || 0).toFixed(1)}</td>
@@ -7322,46 +8288,677 @@
         `;
       }).join('');
 
-      body.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;border-bottom:1px solid #334155;padding-bottom:12px;">
-          <div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span class="jersey-chip" style="font-size:0.95rem;padding:3px 9px;">#${escapeHtml(p.primary_jersey || '—')}</span>
-              <span style="font-family:var(--font-display);font-size:1.65rem;font-weight:900;color:#fff;">${escapeHtml(p.display_name)}</span>
-              <span class="roster-tier-pill ${p.roster_tier === 'full_time_core' ? 'core' : p.roster_tier === 'franchise_alumni' ? 'alumni' : 'guest'}">${escapeHtml(p.roster_tier_label)}</span>
-            </div>
-            <div style="font-size:0.8rem;color:#94a3b8;margin-top:4px;">
-              ${escapeHtml(p.role || 'Campbell United Roster')} • ${p.seasons_played} Season${p.seasons_played === 1 ? '' : 's'} (${escapeHtml(p.first_season || '')} – ${escapeHtml(p.last_season || '')}) • All Jerseys: #${escapeHtml((p.all_jerseys || [p.primary_jersey]).join(', #'))}
+      // Full Career Game Log
+      const gameLog = p.game_log || [];
+      const gameLogRowsHtml = gameLog.map((g, idx) => {
+        const modeIcon = g.playback_mode === 'local' ? '🎬' : (g.playback_mode === 'yt' ? '📺' : '📖');
+        const resScore = /^[WL]\b/i.test(String(g.score_str || '').trim()) ? String(g.score_str).trim() : ((g.won ? 'W ' : 'L ') + String(g.score_str || '')).trim();
+        return `
+          <tr class="roster-row" onclick="openSeasonGameInFilmRoom('${escapeJsAttr(g.game_slug || '')}', '${escapeJsAttr(g.season || g.season_short || '')}')">
+            <td style="color:#94a3b8;">${gameLog.length - idx}</td>
+            <td style="text-align:left;font-weight:700;color:#f8fafc;">
+              ${escapeHtml(g.date || '')} <span style="color:#94a3b8;font-weight:500;">(${escapeHtml(g.season_short || '')})</span>
+              ${g.is_championship ? '<span class="ring-badge-pill" style="margin-left:4px;">🏆 Finals</span>' : ''}
+            </td>
+            <td style="text-align:left;color:#e2e8f0;">vs. <strong>${escapeHtml(g.opponent || 'Opponent')}</strong></td>
+            <td><span style="color:${g.won ? '#4ade80' : '#fca5a5'};font-weight:800;">${escapeHtml(resScore)}</span></td>
+            <td style="font-weight:900;color:#fde68a;">${g.pts ?? 0}</td>
+            <td>${g.reb ?? 0}</td>
+            <td>${g.ast ?? 0}</td>
+            <td style="color:#38bdf8;">${g.threepm ?? 0}</td>
+            <td>${g.twopm ?? 0}</td>
+            <td>${g.ftm ?? 0}</td>
+            <td>${g.stl ?? 0}</td>
+            <td>${g.blk ?? 0}</td>
+            <td>${g.tov ?? 0}</td>
+            <td>${g.ts_pct != null ? `<span style="color:#7dd3fc;font-weight:700;">${Number(g.ts_pct).toFixed(1)}%</span>` : '<span style="color:#64748b;">—</span>'}</td>
+            <td style="color:#c084fc;font-weight:700;">${Number(g.game_score ?? g.ppr ?? 0).toFixed(1)}</td>
+            <td style="color:#93c5fd;font-weight:700;">${modeIcon} Open →</td>
+          </tr>
+        `;
+      }).join('');
+
+      const netTotal = adv.on_roster_net_diff_total;
+      const netPg = adv.on_roster_net_diff_pg;
+      const bioLineParts = [];
+      if (p.role) bioLineParts.push(p.role);
+      if (bio && bio.height_build) bioLineParts.push(bio.height_build);
+      if (bio && bio.court_signature) bioLineParts.push(bio.court_signature);
+      else if (p.permanent_traits) bioLineParts.push(p.permanent_traits);
+
+      mount.innerHTML = `
+        <div class="pf-topbar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="mini-btn" id="backToAllPlayersBtn" onclick="switchPrimaryCuTab('roster')" style="font-weight:800;padding:6px 12px;">← All ${sortedPlayers.length} Players</button>
+            <span style="font-size:0.75rem;color:#94a3b8;font-weight:700;">👤 Switch Player:</span>
+            <select id="playerFocusSelect" aria-label="Switch Player Focus Profile" onchange="openPlayerFocusPage(this.value)" style="font-weight:700;background:#0f172a;border-color:#334155;color:#f8fafc;min-width:220px;">
+              ${selectOptsHtml}
+            </select>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="mini-btn" id="copyPlayerFocusLinkBtn" onclick="copyCurrentPlayerFocusLink('${escapeHtml(p.player_id)}')">🔗 Copy Player Link</button>
+          </div>
+        </div>
+
+        <!-- 1. HERO PROFILE HEADER & CORE KPI STRIP -->
+        <div class="pf-hero-card">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
+                <span class="jersey-chip" style="font-size:1.25rem;padding:4px 11px;">#${escapeHtml(p.primary_jersey || '—')}</span>
+                <h1 style="font-family:var(--font-display);font-size:2rem;font-weight:900;color:#fff;letter-spacing:0.02em;line-height:1;">${escapeHtml(p.display_name)}</h1>
+                <span class="roster-tier-pill ${p.roster_tier === 'full_time_core' ? 'core' : p.roster_tier === 'franchise_alumni' ? 'alumni' : 'guest'}">${escapeHtml(p.roster_tier_label)}</span>
+                ${p.championship_rings_count > 0 ? `<span class="ring-badge-pill" style="font-size:0.74rem;padding:2px 8px;">🏆 ${p.championship_rings_count}× Champion</span>` : ''}
+              </div>
+              <div style="font-size:0.82rem;color:#cbd5e1;margin-top:6px;line-height:1.45;">
+                ${escapeHtml(bioLineParts.join(' • ') || 'Campbell United Franchise Roster')}
+              </div>
+              <div style="font-size:0.74rem;color:#94a3b8;margin-top:4px;">
+                <strong>${p.seasons_played} Season${p.seasons_played === 1 ? '' : 's'}:</strong> ${escapeHtml(p.first_season || '')}${p.last_season && p.last_season !== p.first_season ? ' – ' + escapeHtml(p.last_season) : ''}
+                • <strong>Jerseys Worn:</strong> #${escapeHtml((p.all_jerseys || [p.primary_jersey]).join(', #'))}
+                • <strong>Exposure:</strong> ${p.gp} GP (${p.close_grinder_gp ?? 0} Close Grinders &le;6 pts • ${p.blowout_gp ?? 0} Blowouts)
+              </div>
             </div>
           </div>
-          <button type="button" class="mini-btn" onclick="closePlayerCareerModal()" style="font-weight:900;padding:6px 12px;">✕ Close</button>
+
+          <div class="pf-kpi-grid">
+            <div class="pf-kpi-box">
+              <div class="lbl">Games Played</div>
+              <div class="val">${p.gp}</div>
+              <div class="sub">${p.seasons_played} Season${p.seasons_played === 1 ? '' : 's'}</div>
+            </div>
+            <div class="pf-kpi-box">
+              <div class="lbl">W-L &amp; Win%</div>
+              <div class="val" style="color:#4ade80;">${escapeHtml(p.record_str)}</div>
+              <div class="sub">${p.win_pct.toFixed(1)}% Win Rate</div>
+            </div>
+            <div class="pf-kpi-box">
+              <div class="lbl">PTS / PPG</div>
+              <div class="val" style="color:#fde68a;">${p.pts}</div>
+              <div class="sub">${p.ppg.toFixed(1)} PPG Career</div>
+            </div>
+            <div class="pf-kpi-box">
+              <div class="lbl">REB / RPG</div>
+              <div class="val">${p.reb}</div>
+              <div class="sub">${p.rpg.toFixed(1)} RPG Career</div>
+            </div>
+            <div class="pf-kpi-box">
+              <div class="lbl">AST / APG</div>
+              <div class="val">${p.ast}</div>
+              <div class="sub">${p.apg.toFixed(1)} APG Career</div>
+            </div>
+            <div class="pf-kpi-box">
+              <div class="lbl">3PM &amp; Rate</div>
+              <div class="val" style="color:#38bdf8;">${p.threepm}</div>
+              <div class="sub">${(p.gp > 0 ? p.threepm / p.gp : 0).toFixed(1)}/g • ${p.three_point_rate_of_fgm != null ? p.three_point_rate_of_fgm.toFixed(1) + '% 3PAr' : '—'}</div>
+            </div>
+            <div class="pf-kpi-box">
+              <div class="lbl">STOCKS (STL+BLK)</div>
+              <div class="val" style="color:#86efac;">${adv.stocks_total ?? (p.stl + p.blk)}</div>
+              <div class="sub">${p.stl} STL • ${p.blk} BLK (${Number(adv.stocks_pg || 0).toFixed(1)}/g)</div>
+            </div>
+            <div class="pf-kpi-box">
+              <div class="lbl">TS% (Tracked) / Diet</div>
+              <div class="val" style="color:#7dd3fc;">${p.ts_pct_tracked != null ? `${p.ts_pct_tracked.toFixed(1)}%` : '—'}</div>
+              <div class="sub">${p.ts_pct_tracked != null ? `${p.ts_tracked_gp}g sample • ` : ''}${p.pts_per_fgm != null ? `${p.pts_per_fgm.toFixed(2)} PTS/FGM` : '—'}</div>
+            </div>
+            <div class="pf-kpi-box">
+              <div class="lbl">TOPG / AST:TO</div>
+              <div class="val" style="color:#c084fc;">${p.topg_reliable != null ? p.topg_reliable.toFixed(1) : '—'} <span style="font-size:0.9rem;color:#cbd5e1;">/ ${p.ast_to_tov_reliable != null ? p.ast_to_tov_reliable.toFixed(2) : '—'}</span></div>
+              <div class="sub">${p.tov_reliable_gp > 0 ? `${p.tov_reliable_gp}g tracked (${p.tov} tot TOV)` : '0 reliable-TOV games'}</div>
+            </div>
+          </div>
         </div>
 
-        <div class="hub-hero-kpis" style="margin-top:12px;">
-          <div class="hub-kpi-pill"><div class="val">${p.gp}</div><div class="lbl">Games (${escapeHtml(p.record_str)})</div></div>
-          <div class="hub-kpi-pill"><div class="val" style="color:#fde68a;">${p.pts}</div><div class="lbl">Career PTS (${p.ppg.toFixed(1)} PPG)</div></div>
-          <div class="hub-kpi-pill"><div class="val" style="color:#38bdf8;">${p.threepm}</div><div class="lbl">3PM (${p.twopm} 2PM • ${p.ftm} FT)</div></div>
-          <div class="hub-kpi-pill"><div class="val">${p.reb} / ${p.ast}</div><div class="lbl">REB (${p.rpg.toFixed(1)}) / AST (${p.apg.toFixed(1)})</div></div>
-          <div class="hub-kpi-pill"><div class="val" style="color:#c084fc;">${p.ppr_pg.toFixed(1)}</div><div class="lbl">PPR / Game</div></div>
+        <!-- 2. TROPHY CASE, CHAMPIONSHIP RINGS & VERIFIED AWARDS -->
+        <div class="pf-section-card">
+          <div class="pf-section-hdr">
+            <div class="pf-section-title">🏆 Trophy Case, Championship Rings &amp; Verified Honors</div>
+            <span style="font-size:0.72rem;color:#94a3b8;">100% deterministic boxscore &amp; film-verified franchise milestones</span>
+          </div>
+          ${(ringCardsHtml || badgeCardsHtml)
+            ? `<div class="pf-trophy-grid">${ringCardsHtml}${badgeCardsHtml}</div>`
+            : `<div style="font-size:0.78rem;color:#94a3b8;">No championship rings or franchise statistical leader honors logged yet (${p.gp} GP career sample).</div>`}
+          ${chPills ? `
+            <div style="margin-top:4px;">
+              <div style="font-size:0.7rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">🎯 Single-Game Career Highs (Click To Open Film / Box)</div>
+              <div class="career-highs-strip">${chPills}</div>
+            </div>
+          ` : ''}
         </div>
 
-        ${chPills ? `<div style="margin-top:14px;"><div style="font-size:0.74rem;font-weight:800;color:#cbd5e1;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">🎬 Click Any Career High To Jump Straight To That Game In Film Room</div><div class="career-highs-strip">${chPills}</div></div>` : ''}
-        ${trackedBanner}
-        ${bioCard}
+        <!-- 3. TOP VIDEO HIGHLIGHTS -->
+        <div class="pf-section-card">
+          <div class="pf-section-hdr">
+            <div class="pf-section-title">🎬 Synced Video Highlights (${highlights.length})</div>
+            <span style="font-size:0.72rem;color:#94a3b8;">1-click jump straight into the Film Room with pre-roll setup</span>
+          </div>
+          ${highlightsHtml}
+        </div>
 
-        <div style="margin-top:16px;">
-          <div style="font-size:0.78rem;font-weight:800;color:#cbd5e1;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">📊 Season-by-Season Franchise Log (${(p.season_stats || []).length} Seasons)</div>
+        <!-- 4. SIGNATURE CAREER GAMES (TOP 8) -->
+        <div class="pf-section-card">
+          <div class="pf-section-hdr">
+            <div class="pf-section-title">🔥 Signature Career Performances (Top ${Math.min(8, bestGames.length)})</div>
+            <span style="font-size:0.72rem;color:#94a3b8;">Ranked by Single-Game Game Score &amp; PPR</span>
+          </div>
+          ${bestGamesHtml}
+        </div>
+
+        <!-- 5. ADVANCED ANALYTICS & 2-MAN CHEMISTRY -->
+        <div class="pf-section-card">
+          <div class="pf-section-hdr">
+            <div class="pf-section-title">🧠 Advanced Analytics, Shot Diet &amp; 2-Man Chemistry</div>
+          </div>
+          <div class="pf-adv-grid">
+            <div class="pf-subcard">
+              <div style="font-size:0.74rem;font-weight:800;color:#38bdf8;text-transform:uppercase;">🎯 Tracked Shooting &amp; Career Shot Diet</div>
+              ${p.ts_tracked_gp > 0 && ts ? `
+                <div style="font-size:0.78rem;color:#e2e8f0;line-height:1.45;">
+                  <strong>Holiday '26 Partial-FG (${p.ts_tracked_gp}G):</strong>
+                  TS% <strong style="color:#7dd3fc;">${p.ts_pct_tracked != null ? p.ts_pct_tracked.toFixed(1) + '%' : '—'}</strong> •
+                  eFG% <strong style="color:#86efac;">${p.efg_pct_tracked != null ? p.efg_pct_tracked.toFixed(1) + '%' : '—'}</strong><br/>
+                  Splits: <strong>${escapeHtml(ts.logged_fg_str || '—')} FG</strong> • <strong>${escapeHtml(ts.logged_three_str || '—')} 3PT</strong> • <strong>${escapeHtml(ts.logged_ft_str || '—')} FT</strong>
+                  ${ts.film_verified_note ? `<div style="font-size:0.71rem;color:#fde68a;margin-top:2px;">Film note: ${escapeHtml(ts.film_verified_note)}</div>` : ''}
+                </div>
+              ` : `<div style="font-size:0.75rem;color:#94a3b8;">No tracked attempts in Holiday '26 G3–G4 Partial-FG window (career makes-only games never report fake FG%/TS%).</div>`}
+              <div style="margin-top:4px;">
+                <div style="display:flex;justify-content:space-between;font-size:0.69rem;color:#cbd5e1;margin-bottom:4px;">
+                  <span>2PT: <strong>${pts2}p (${pct2}%)</strong></span>
+                  <span style="color:#38bdf8;">3PT: <strong>${pts3}p (${pct3}%)</strong></span>
+                  <span style="color:#fbbf24;">FT: <strong>${ptsFt}p (${pctFt}%)</strong></span>
+                </div>
+                <div class="shot-diet-bar">
+                  <div style="width:${pct2}%;background:#22c55e;" title="2PT Points Share: ${pct2}%"></div>
+                  <div style="width:${pct3}%;background:#38bdf8;" title="3PT Points Share: ${pct3}%"></div>
+                  <div style="width:${pctFt}%;background:#f59e0b;" title="FT Points Share: ${pctFt}%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pf-subcard">
+              <div style="font-size:0.74rem;font-weight:800;color:#c084fc;text-transform:uppercase;">⚖️ Impact, Ball Security &amp; Clutch</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:0.76rem;color:#e2e8f0;">
+                <div><span style="color:#94a3b8;">Game Score/G:</span> <strong style="color:#fde68a;">${Number(adv.game_score_pg || 0).toFixed(1)}</strong></div>
+                <div><span style="color:#94a3b8;">PPR/G:</span> <strong style="color:#c084fc;">${p.ppr_pg.toFixed(1)}</strong></div>
+                <div><span style="color:#94a3b8;">Team PTS Share:</span> <strong>${adv.team_pts_share_in_gp_pct != null ? adv.team_pts_share_in_gp_pct.toFixed(1) + '%' : '—'}</strong></div>
+                <div><span style="color:#94a3b8;">On-Roster +/-:</span> <strong style="color:${(netTotal || 0) >= 0 ? '#4ade80' : '#fca5a5'};">${netTotal != null ? ((netTotal >= 0 ? '+' : '') + netTotal + ' (' + (netPg >= 0 ? '+' : '') + Number(netPg || 0).toFixed(1) + '/g)') : '—'}</strong></div>
+                <div><span style="color:#94a3b8;">Clutch (&le;6p):</span> <strong style="color:#fde68a;">${escapeHtml(adv.close_grinder_record_str || '—')}${adv.close_grinder_win_pct != null ? ` (${adv.close_grinder_win_pct.toFixed(0)}%)` : ''}</strong></div>
+                <div><span style="color:#94a3b8;">20+ PT / DD:</span> <strong>${adv.twenty_pt_games || 0} / ${adv.double_doubles || 0}</strong></div>
+              </div>
+            </div>
+
+            <div class="pf-subcard">
+              <div style="font-size:0.74rem;font-weight:800;color:#4ade80;text-transform:uppercase;">🤝 2-Man Assist Synergy Partners</div>
+              <div>
+                <div style="font-size:0.68rem;color:#94a3b8;font-weight:700;margin-bottom:3px;">🎯 Most Assisted By (Setup Playmakers):</div>
+                ${renderPartnerList(synBy, 'No paired assist tags logged in PBP sample.')}
+              </div>
+              <div style="margin-top:4px;">
+                <div style="font-size:0.68rem;color:#94a3b8;font-weight:700;margin-bottom:3px;">📬 Most Assists To (Target Finishers):</div>
+                ${renderPartnerList(synTo, 'No paired assist tags logged in PBP sample.')}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. 13-SEASON SPLITS & FULL CAREER GAME LOG -->
+        <div class="pf-section-card">
+          <div class="pf-section-hdr">
+            <div class="pf-section-title">📅 Season-by-Season Franchise Splits (${(p.season_stats || []).length} Seasons)</div>
+          </div>
           <div class="roster-table-scroll">
             <table class="roster-table">
               <thead>
-                <tr><th>Season</th><th>Div</th><th>#</th><th>GP</th><th>W-L</th><th>PTS</th><th>PPG</th><th>3PM</th><th>2PM</th><th>FTM</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>PPR/G</th></tr>
+                <tr><th>Season</th><th>Div</th><th>#</th><th>GP</th><th>W-L</th><th>PTS</th><th>PPG</th><th>3PM</th><th>2PM</th><th>FTM</th><th>REB</th><th>AST</th><th>TOV</th><th>STL</th><th>BLK</th><th>PPR/G</th></tr>
               </thead>
-              <tbody>${sRows || `<tr><td colspan="15" style="text-align:center;color:#94a3b8;padding:14px;">Season breakdown unavailable.</td></tr>`}</tbody>
+              <tbody>${sRows || `<tr><td colspan="16" style="text-align:center;color:#94a3b8;padding:14px;">Season breakdown unavailable.</td></tr>`}</tbody>
             </table>
           </div>
         </div>
+
+        <div class="pf-section-card">
+          <div class="pf-section-hdr">
+            <div class="pf-section-title">📓 Full Career Game Log (${gameLog.length} Games)</div>
+            <button type="button" class="mini-btn" onclick="togglePlayerFocusGameLog()">${playerFocusGameLogExpanded ? '▴ Collapse Game Log' : `▾ Expand All ${gameLog.length} Games`}</button>
+          </div>
+          ${playerFocusGameLogExpanded ? `
+            <div class="roster-table-scroll">
+              <table class="roster-table">
+                <thead>
+                  <tr><th>#</th><th>Date / Season</th><th style="text-align:left;">Opponent</th><th>Result</th><th>PTS</th><th>REB</th><th>AST</th><th>3PM</th><th>2PM</th><th>FTM</th><th>STL</th><th>BLK</th><th>TOV</th><th>TS%</th><th>GmSc</th><th>Film</th></tr>
+                </thead>
+                <tbody>${gameLogRowsHtml || `<tr><td colspan="16" style="text-align:center;color:#94a3b8;padding:14px;">Career game-by-game log loading...</td></tr>`}</tbody>
+              </table>
+            </div>
+          ` : `<div style="font-size:0.78rem;color:#94a3b8;">Click <strong>Expand All ${gameLog.length} Games</strong> to view every boxscore line &amp; 1-click Film Room link.</div>`}
+        </div>
       `;
-      modal.classList.add('open');
+    }
+
+    // Dedicated Opponents Hub (⚔️ Opponents)
+    let oppHubViewFilter = 'ALL'; // 'ALL' | 'TEAMS' | 'PLAYERS'
+    let oppTeamSortCol = 'gp';
+    let oppTeamSortDir = 'desc';
+    let oppPlayerSortCol = 'pts_vs_cu';
+    let oppPlayerSortDir = 'desc';
+    let oppSearchQuery = '';
+    let expandedOpponentIds = {};
+
+    async function ensureCuOpponentsLoaded() {
+      if (cuFranchiseState.opponents && Array.isArray(cuFranchiseState.opponents.opponent_teams) && cuFranchiseState.opponents.opponent_teams.length) {
+        return cuFranchiseState.opponents;
+      }
+      let oppData = await fetchJsonSafe('/api/cu_opponents') || await fetchJsonSafe('data/cu_opponents_history.json');
+      if (!oppData || !Array.isArray(oppData.opponent_teams)) {
+        // Clean deterministic fallback derived from catalog games if static JSON not yet built
+        const finGames = (cuFranchiseState.games || []).filter(g => !isUpcomingGame(g));
+        const byTeam = {};
+        finGames.forEach(g => {
+          const rawName = g.opp_team_name || 'Opponent';
+          const key = rawName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+          if (!byTeam[key]) {
+            byTeam[key] = {
+              opp_id: key,
+              opp_name: rawName,
+              raw_team_names: [rawName],
+              seasons_faced: [],
+              gp: 0, cu_wins: 0, cu_losses: 0, cu_pf: 0, opp_pa: 0,
+              opp_fgm: 0, opp_2pm: 0, opp_3pm: 0, opp_ftm: 0,
+              tracked_shooting: null,
+              top_scorer_vs_cu: null,
+              games: []
+            };
+          }
+          const t = byTeam[key];
+          t.gp += 1;
+          if (g.won) t.cu_wins += 1; else t.cu_losses += 1;
+          t.cu_pf += Number(g.cu_score || 0);
+          t.opp_pa += Number(g.opp_score || 0);
+          if (g.season_short && !t.seasons_faced.includes(g.season_short)) t.seasons_faced.push(g.season_short);
+          t.games.push({
+            game_id: g.game_id,
+            game_slug: g.slug || g.existing_bundle_slug || '',
+            date: g.date || '',
+            season_short: g.season_short || g.season || '',
+            division: g.division || '',
+            cu_score: Number(g.cu_score || 0),
+            opp_score: Number(g.opp_score || 0),
+            won: Boolean(g.won),
+            opp_3pm: 0,
+            opp_top_player: '',
+            playback_mode: (g.local_mp4_path || g.gcs_video_url || g.existing_bundle_slug) ? 'local' : (g.yt_id ? 'yt' : 'paper')
+          });
+        });
+        const teamsArr = Object.values(byTeam).map(t => ({
+          ...t,
+          cu_record_str: `${t.cu_wins}-${t.cu_losses}`,
+          cu_win_pct: t.gp > 0 ? +((t.cu_wins * 100) / t.gp).toFixed(1) : 0,
+          cu_ppg: t.gp > 0 ? +(t.cu_pf / t.gp).toFixed(1) : 0,
+          opp_ppg: t.gp > 0 ? +(t.opp_pa / t.gp).toFixed(1) : 0,
+          point_diff: t.cu_pf - t.opp_pa,
+          opp_3pm_pg: 0,
+          opp_pts_per_fgm: null
+        })).sort((a, b) => b.gp - a.gp || b.opp_pa - a.opp_pa || a.opp_name.localeCompare(b.opp_name));
+
+        oppData = {
+          summary: {
+            total_games: finGames.length || 96,
+            unique_opponents_count: teamsArr.length,
+            cu_wins: 59,
+            cu_losses: 37,
+            cu_pf: 6335,
+            opp_pa: 6023,
+            cu_ppg: 66.0,
+            opp_ppg: 62.7,
+            opp_3pm_pg: null,
+            opp_pts_per_fgm: null,
+            tracked_regime_a_defense: null
+          },
+          opponent_teams: teamsArr,
+          opponent_players: []
+        };
+      }
+      cuFranchiseState.opponents = oppData;
+      return oppData;
+    }
+
+    function setOpponentsHubFilter(fKey) {
+      oppHubViewFilter = fKey || 'ALL';
+      renderOpponentsHub();
+    }
+
+    function handleOpponentsSearchInput(val) {
+      oppSearchQuery = String(val || '');
+      renderOpponentsHub();
+    }
+
+    function toggleOpponentH2HRow(oppId) {
+      expandedOpponentIds[oppId] = !expandedOpponentIds[oppId];
+      renderOpponentsHub();
+    }
+
+    function sortOpponentTeamsBy(col) {
+      if (oppTeamSortCol === col) oppTeamSortDir = oppTeamSortDir === 'desc' ? 'asc' : 'desc';
+      else {
+        oppTeamSortCol = col;
+        oppTeamSortDir = col === 'opp_name' ? 'asc' : 'desc';
+      }
+      renderOpponentsHub();
+    }
+
+    function sortOpponentPlayersBy(col) {
+      if (oppPlayerSortCol === col) oppPlayerSortDir = oppPlayerSortDir === 'desc' ? 'asc' : 'desc';
+      else {
+        oppPlayerSortCol = col;
+        oppPlayerSortDir = col === 'player_name' ? 'asc' : 'desc';
+      }
+      renderOpponentsHub();
+    }
+
+    function renderOpponentsHub() {
+      const mount = document.getElementById('opponentsHubContainer');
+      if (!mount) return;
+      const data = cuFranchiseState.opponents || { summary: {}, opponent_teams: [], opponent_players: [] };
+      const sum = data.summary || {};
+      const allTeams = Array.isArray(data.opponent_teams) ? data.opponent_teams : [];
+      const allOppPlayers = Array.isArray(data.opponent_players) ? data.opponent_players : [];
+      const q = oppSearchQuery.trim().toLowerCase();
+
+      const totalG = Number(sum.total_games || 96);
+      const cuW = Number(sum.cu_wins ?? 59);
+      const cuL = Number(sum.cu_losses ?? 37);
+      const cuPf = Number(sum.cu_pf ?? 6335);
+      const oppPa = Number(sum.opp_pa ?? 6023);
+      const cuPpg = Number(sum.cu_ppg ?? 66.0).toFixed(1);
+      const oppPpg = Number(sum.opp_ppg ?? 62.7).toFixed(1);
+      const ptDiff = cuPf - oppPa;
+      const uniqCnt = Number(sum.unique_opponents_count || allTeams.length || 0);
+      const defRegA = sum.tracked_regime_a_defense || null;
+
+      // Filter & sort Opponent Franchises
+      const filtTeams = allTeams.filter(t => {
+        if (!q) return true;
+        const aliases = (t.raw_team_names || []).join(' ');
+        const topSc = t.top_scorer_vs_cu ? `${t.top_scorer_vs_cu.name || ''}` : '';
+        return `${t.opp_name} ${aliases} ${topSc} ${(t.seasons_faced || []).join(' ')}`.toLowerCase().includes(q);
+      });
+
+      const getTeamVal = (t, c) => {
+        if (c === 'opp_name') return String(t.opp_name || '').toLowerCase();
+        if (c === 'gp') return Number(t.gp || 0);
+        if (c === 'cu_wins') return Number(t.cu_wins || 0);
+        if (c === 'cu_win_pct') return Number(t.cu_win_pct || 0);
+        if (c === 'opp_pa') return Number(t.opp_pa || 0);
+        if (c === 'opp_ppg') return Number(t.opp_ppg || 0);
+        if (c === 'point_diff') return Number(t.point_diff || 0);
+        if (c === 'opp_3pm_pg') return t.opp_3pm_pg != null ? Number(t.opp_3pm_pg) : null;
+        if (c === 'opp_pts_per_fgm') return t.opp_pts_per_fgm != null ? Number(t.opp_pts_per_fgm) : null;
+        if (c === 'opp_ts_pct') return (t.tracked_shooting && t.tracked_shooting.ts_pct != null) ? Number(t.tracked_shooting.ts_pct) : null;
+        return Number(t.gp || 0);
+      };
+
+      filtTeams.sort((a, b) => {
+        const va = getTeamVal(a, oppTeamSortCol);
+        const vb = getTeamVal(b, oppTeamSortCol);
+        const aNull = va === null || va === undefined || (typeof va === 'number' && isNaN(va));
+        const bNull = vb === null || vb === undefined || (typeof vb === 'number' && isNaN(vb));
+        if (aNull !== bNull) return aNull ? 1 : -1;
+        if (!aNull && !bNull) {
+          const cmp = (typeof va === 'string' && typeof vb === 'string') ? va.localeCompare(vb) : (Number(va) - Number(vb));
+          if (cmp !== 0) return oppTeamSortDir === 'asc' ? cmp : -cmp;
+        }
+        if (b.gp !== a.gp) return b.gp - a.gp;
+        if (b.opp_pa !== a.opp_pa) return b.opp_pa - a.opp_pa;
+        return String(a.opp_name || '').localeCompare(String(b.opp_name || ''));
+      });
+
+      const tSortHdr = (col, lbl, tip, cls = '') => {
+        const act = oppTeamSortCol === col;
+        const arr = act ? (oppTeamSortDir === 'asc' ? ' ▲' : ' ▼') : '';
+        return `<th class="${[act ? 'sorted' : '', cls].filter(Boolean).join(' ')}" onclick="sortOpponentTeamsBy('${col}')" title="${escapeHtml(tip || ('Sort by ' + lbl))}">${lbl}${arr}</th>`;
+      };
+
+      const teamRowsHtml = filtTeams.map((t, idx) => {
+        const isExp = Boolean(expandedOpponentIds[t.opp_id]);
+        const aliasSub = (t.raw_team_names && t.raw_team_names.length > 1)
+          ? ` <span style="color:#64748b;font-size:0.65rem;">(incl. ${escapeHtml(t.raw_team_names.filter(n => n !== t.opp_name).join(', '))})</span>`
+          : '';
+        const topSc = t.top_scorer_vs_cu && t.top_scorer_vs_cu.name
+          ? `Top vs CU: #${escapeHtml(String(t.top_scorer_vs_cu.jersey || '—').replace(/^#/, ''))} ${escapeHtml(t.top_scorer_vs_cu.name)} (${t.top_scorer_vs_cu.pts_total} PTS, high ${t.top_scorer_vs_cu.max_pts})`
+          : '';
+        const tsCell = (t.tracked_shooting && t.tracked_shooting.ts_pct != null)
+          ? `<span style="color:#7dd3fc;font-weight:800;" title="Tracked Partial-FG (${t.tracked_shooting.gp}G): ${escapeHtml(t.tracked_shooting.fg_str || '')} FG, ${escapeHtml(t.tracked_shooting.three_str || '')} 3PT, ${escapeHtml(t.tracked_shooting.ft_str || '')} FT">${Number(t.tracked_shooting.ts_pct).toFixed(1)}%<span class="sample-tag-pill">(${t.tracked_shooting.gp}g)</span></span>`
+          : '<span style="color:#64748b;">—</span>';
+        const diffVal = Number(t.point_diff || 0);
+
+        const h2hCards = (t.games || []).map(g => {
+          const modeIcon = g.playback_mode === 'local' ? '🎬 1080p' : (g.playback_mode === 'yt' ? '📺 YT' : '📖 Box');
+          return `
+            <div class="opp-h2h-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span style="font-size:0.7rem;color:#94a3b8;font-weight:700;">${escapeHtml(g.date || '')} • ${escapeHtml(g.season_short || '')}</span>
+                <span style="font-size:0.66rem;color:#cbd5e1;">${modeIcon}</span>
+              </div>
+              <div style="font-family:var(--font-display);font-size:1.05rem;font-weight:900;color:#fff;">
+                <span style="color:${g.won ? '#4ade80' : '#fca5a5'};">${g.won ? 'W' : 'L'}</span> CU ${g.cu_score} – ${g.opp_score} ${escapeHtml(t.opp_name)}
+              </div>
+              ${g.opp_top_player ? `<div style="font-size:0.69rem;color:#fde68a;">Opp Leader: ${escapeHtml(g.opp_top_player)}${g.opp_3pm ? ` • Team ${g.opp_3pm}× 3PM` : ''}</div>` : ''}
+              <button type="button" class="mini-btn" style="margin-top:2px;justify-content:center;font-weight:800;" onclick="event.stopPropagation();openSeasonGameInFilmRoom('${escapeJsAttr(g.game_slug || '')}', '${escapeJsAttr(g.season || g.season_short || '')}')">🎬 Open Matchup in Film Room →</button>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <tr class="roster-row" onclick="toggleOpponentH2HRow('${escapeHtml(t.opp_id)}')">
+            <td style="color:#94a3b8;font-weight:700;">${idx + 1}</td>
+            <td class="sticky-player-col">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong style="color:#f8fafc;">⚔️ ${escapeHtml(t.opp_name)}</strong>${aliasSub}
+                <span style="font-size:0.66rem;color:#93c5fd;font-weight:700;">${isExp ? '▴ Hide' : `▾ ${t.gp} H2H`}</span>
+              </div>
+              <div style="font-size:0.67rem;color:#94a3b8;margin-top:2px;">
+                Seasons: ${escapeHtml((t.seasons_faced || []).join(', ') || '—')}${topSc ? ' • ' + topSc : ''}
+              </div>
+            </td>
+            <td style="font-weight:800;color:#fff;">${t.gp}</td>
+            <td><span style="color:${t.cu_wins >= t.cu_losses ? '#4ade80' : '#fca5a5'};font-weight:800;">${escapeHtml(t.cu_record_str)}</span></td>
+            <td>${Number(t.cu_win_pct || 0).toFixed(1)}%</td>
+            <td style="font-weight:800;color:#fde68a;">${t.opp_pa}</td>
+            <td>${Number(t.opp_ppg || 0).toFixed(1)} <span style="color:#64748b;font-size:0.68rem;">(CU ${Number(t.cu_ppg || 0).toFixed(1)})</span></td>
+            <td><span style="color:${diffVal >= 0 ? '#4ade80' : '#fca5a5'};font-weight:800;">${diffVal >= 0 ? '+' : ''}${diffVal}</span></td>
+            <td style="color:#38bdf8;">${t.opp_3pm_pg != null ? Number(t.opp_3pm_pg).toFixed(1) : '—'}</td>
+            <td>${t.opp_pts_per_fgm != null ? Number(t.opp_pts_per_fgm).toFixed(2) : '—'}</td>
+            <td>${tsCell}</td>
+          </tr>
+          ${isExp ? `
+            <tr>
+              <td colspan="11" class="opp-h2h-expand-cell">
+                <div style="font-size:0.72rem;font-weight:800;color:#fde68a;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;">
+                  🏀 Head-to-Head Matchups vs. ${escapeHtml(t.opp_name)} (${escapeHtml(t.cu_record_str)} All-Time)
+                </div>
+                <div class="opp-h2h-grid">${h2hCards}</div>
+              </td>
+            </tr>
+          ` : ''}
+        `;
+      }).join('');
+
+      // Filter & sort Top Individual Opponent Scorers vs CU
+      const filtOppPlayers = allOppPlayers.filter(op => {
+        if (!q) return true;
+        return `${op.player_name} ${(op.jerseys || []).join(' ')} ${(op.teams || []).join(' ')}`.toLowerCase().includes(q);
+      });
+
+      const getOppPlayerVal = (op, c) => {
+        if (c === 'player_name') return String(op.player_name || '').toLowerCase();
+        if (c === 'gp_vs_cu') return Number(op.gp_vs_cu || 0);
+        if (c === 'pts_vs_cu') return Number(op.pts_vs_cu || 0);
+        if (c === 'ppg_vs_cu') return Number(op.ppg_vs_cu || 0);
+        if (c === 'threepm_vs_cu') return Number(op.threepm_vs_cu || 0);
+        if (c === 'best_pts') return Number((op.best_game_vs_cu && op.best_game_vs_cu.pts) || 0);
+        return Number(op.pts_vs_cu || 0);
+      };
+
+      filtOppPlayers.sort((a, b) => {
+        const va = getOppPlayerVal(a, oppPlayerSortCol);
+        const vb = getOppPlayerVal(b, oppPlayerSortCol);
+        const cmp = (typeof va === 'string' && typeof vb === 'string') ? va.localeCompare(vb) : (Number(va) - Number(vb));
+        if (cmp !== 0) return oppPlayerSortDir === 'asc' ? cmp : -cmp;
+        if (b.pts_vs_cu !== a.pts_vs_cu) return b.pts_vs_cu - a.pts_vs_cu;
+        return Number((b.best_game_vs_cu && b.best_game_vs_cu.pts) || 0) - Number((a.best_game_vs_cu && a.best_game_vs_cu.pts) || 0);
+      });
+
+      const opSortHdr = (col, lbl, tip, cls = '') => {
+        const act = oppPlayerSortCol === col;
+        const arr = act ? (oppPlayerSortDir === 'asc' ? ' ▲' : ' ▼') : '';
+        return `<th class="${[act ? 'sorted' : '', cls].filter(Boolean).join(' ')}" onclick="sortOpponentPlayersBy('${col}')" title="${escapeHtml(tip || ('Sort by ' + lbl))}">${lbl}${arr}</th>`;
+      };
+
+      const oppPlayerRowsHtml = filtOppPlayers.map((op, idx) => {
+        const bg = op.best_game_vs_cu || {};
+        const jStr = (op.jerseys && op.jerseys.length) ? `#${op.jerseys.join('/#')} ` : '';
+        return `
+          <tr class="roster-row" ${bg.game_slug ? `onclick="openSeasonGameInFilmRoom('${escapeJsAttr(bg.game_slug)}', '${escapeJsAttr(bg.season || bg.season_short || '')}')"` : ''}>
+            <td style="color:#94a3b8;font-weight:700;">${idx + 1}</td>
+            <td class="sticky-player-col">
+              <strong style="color:#f8fafc;">${escapeHtml(jStr + (op.player_name || 'Opponent'))}</strong>
+            </td>
+            <td style="text-align:left;color:#cbd5e1;">${escapeHtml((op.teams || []).join(', ') || '—')}</td>
+            <td style="font-weight:800;color:#fff;">${op.gp_vs_cu ?? 0}</td>
+            <td><span style="color:#86efac;font-weight:700;">${escapeHtml(op.cu_record_vs_player || '—')}</span></td>
+            <td style="font-weight:900;color:#fde68a;">${op.pts_vs_cu ?? 0}</td>
+            <td>${Number(op.ppg_vs_cu || 0).toFixed(1)}</td>
+            <td style="color:#38bdf8;font-weight:700;">${op.threepm_vs_cu ?? 0}</td>
+            <td>${op.pts_per_fgm != null ? Number(op.pts_per_fgm).toFixed(2) : '—'}</td>
+            <td style="text-align:left;">
+              ${bg.pts != null ? `<span style="color:#fde047;font-weight:800;">${bg.pts} PTS</span> <span style="color:#94a3b8;font-size:0.71rem;">(${bg.threepm ? bg.threepm + ' 3P • ' : ''}${escapeHtml(bg.team || '')}, ${escapeHtml(bg.season_short || '')} ${escapeHtml(bg.score_str || '')}) 🎬</span>` : '—'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      mount.innerHTML = `
+        <div class="hub-hero-card">
+          <div>
+            <div style="font-family:var(--font-display);font-size:1.65rem;font-weight:900;color:#fff;letter-spacing:0.02em;">
+              ⚔️ CAMPBELL UNITED ALL-TIME OPPONENTS &amp; DEFENSIVE HISTORY
+            </div>
+            <div style="font-size:0.82rem;color:#cbd5e1;margin-top:4px;max-width:800px;line-height:1.45;">
+              Complete franchise scouting &amp; defensive ledger across all <strong>${totalG} games (${cuW}–${cuL})</strong>: <strong>${oppPa.toLocaleString()} Points Against (${oppPpg} PPG Allowed vs. ${cuPpg} CU PPG, ${ptDiff >= 0 ? '+' : ''}${ptDiff} Diff)</strong>. Click any opponent franchise to expand all Head-to-Head matchups &amp; Film Room links.
+            </div>
+          </div>
+          <div class="hub-hero-kpis">
+            <div class="hub-kpi-pill"><div class="val" style="color:#4ade80;">${cuW}–${cuL}</div><div class="lbl">${totalG} Games Faced</div></div>
+            <div class="hub-kpi-pill"><div class="val">${uniqCnt}</div><div class="lbl">Unique Opponents</div></div>
+            <div class="hub-kpi-pill"><div class="val" style="color:#fde68a;">${oppPa.toLocaleString()}</div><div class="lbl">PA (${oppPpg} PPG)</div></div>
+            <div class="hub-kpi-pill"><div class="val" style="color:#38bdf8;">${sum.opp_3pm_pg != null ? Number(sum.opp_3pm_pg).toFixed(1) : '—'}</div><div class="lbl">Opp 3PM/G (${sum.opp_pts_per_fgm != null ? Number(sum.opp_pts_per_fgm).toFixed(2) + ' P/FGM' : 'Diet'})</div></div>
+          </div>
+        </div>
+
+        ${defRegA ? `
+          <div class="opp-defense-strip">
+            <div>
+              <div style="font-family:var(--font-display);font-size:1.06rem;font-weight:900;color:#7dd3fc;letter-spacing:0.03em;text-transform:uppercase;">
+                🛡️ Tracked Opponent Shooting Split (${escapeHtml(defRegA.games_scope || "Holiday '26 G3 & G4")} — ${defRegA.gp || 2} Games)
+              </div>
+              <div style="font-size:0.74rem;color:#94a3b8;">
+                Logged table-scorer shooting paired with Possession-Imputed True Opponent FG% / eFG% (zero fake 100% FG% on makes-only games).
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <div class="hub-kpi-pill" style="padding:6px 10px;min-width:110px;">
+                <div class="val" style="font-size:1.05rem;">${Number(defRegA.opp_logged_fg_pct || 0).toFixed(1)}%</div>
+                <div class="lbl">Logged FG (${escapeHtml(defRegA.opp_logged_fg_str || '')})</div>
+              </div>
+              <div class="hub-kpi-pill" style="padding:6px 10px;min-width:110px;">
+                <div class="val" style="font-size:1.05rem;color:#38bdf8;">${Number(defRegA.opp_logged_3pt_pct || 0).toFixed(1)}%</div>
+                <div class="lbl">Logged 3PT (${escapeHtml(defRegA.opp_logged_3pt_str || '')})</div>
+              </div>
+              <div class="hub-kpi-pill" style="padding:6px 10px;min-width:115px;">
+                <div class="val" style="font-size:1.05rem;color:#c084fc;">${Number(defRegA.opp_logged_efg_pct || 0).toFixed(1)}% / ${Number(defRegA.opp_logged_ts_pct || 0).toFixed(1)}%</div>
+                <div class="lbl">Logged eFG% / TS%</div>
+              </div>
+              ${defRegA.opp_imputed_true_fg_pct != null ? `
+                <div class="hub-kpi-pill" style="padding:6px 10px;min-width:140px;border-color:rgba(74,222,128,0.45);">
+                  <div class="val" style="font-size:1.05rem;color:#4ade80;">~${Number(defRegA.opp_imputed_true_fg_pct).toFixed(1)}% / ~${Number(defRegA.opp_imputed_true_efg_pct || 0).toFixed(1)}%</div>
+                  <div class="lbl">Imputed True FG% / eFG%</div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="hub-filter-bar">
+          <div class="hub-pill-group">
+            <button type="button" class="hub-pill-btn ${oppHubViewFilter === 'ALL' ? 'active' : ''}" onclick="setOpponentsHubFilter('ALL')">📊 Both Tables</button>
+            <button type="button" class="hub-pill-btn ${oppHubViewFilter === 'TEAMS' ? 'active' : ''}" onclick="setOpponentsHubFilter('TEAMS')">🏀 Opponent Franchises (${allTeams.length})</button>
+            <button type="button" class="hub-pill-btn ${oppHubViewFilter === 'PLAYERS' ? 'active' : ''}" onclick="setOpponentsHubFilter('PLAYERS')">🎯 Top Scorers vs CU (${allOppPlayers.length})</button>
+          </div>
+          <input type="search" id="opponentsSearchInput" value="${escapeHtml(oppSearchQuery)}" oninput="handleOpponentsSearchInput(this.value)" placeholder="Search opponent team or scorer..." aria-label="Search opponents" style="padding:6px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:0.78rem;min-width:210px;" />
+        </div>
+
+        ${oppHubViewFilter !== 'PLAYERS' ? `
+          <div class="pf-section-card">
+            <div class="pf-section-hdr">
+              <div class="pf-section-title">🏀 All-Time Opponent Franchises &amp; Rivalries (${filtTeams.length})</div>
+              <span style="font-size:0.72rem;color:#94a3b8;">Click any opponent row to expand all Head-to-Head matchups</span>
+            </div>
+            <div class="roster-table-scroll">
+              <table class="roster-table">
+                <thead>
+                  <tr>
+                    <th style="width:36px;">#</th>
+                    ${tSortHdr('opp_name', 'Opponent Franchise', 'Sort alphabetically by opponent team', 'sticky-player-hdr')}
+                    ${tSortHdr('gp', 'GP', 'Games Played vs CU')}
+                    ${tSortHdr('cu_wins', 'CU W-L', "Campbell United's Head-to-Head Record")}
+                    ${tSortHdr('cu_win_pct', 'Win%', "Campbell United's Win% vs Opponent")}
+                    ${tSortHdr('opp_pa', 'Points Against', 'Total Points Scored Against CU')}
+                    ${tSortHdr('opp_ppg', 'Opp PPG', 'Opponent Points Per Game vs CU')}
+                    ${tSortHdr('point_diff', 'Diff', 'Campbell United Net Point Differential vs Opponent')}
+                    ${tSortHdr('opp_3pm_pg', 'Opp 3PM/G', 'Opponent 3-Pointers Made Per Game')}
+                    ${tSortHdr('opp_pts_per_fgm', 'Opp PTS/FGM', 'Opponent Points per Field Goal Made')}
+                    ${tSortHdr('opp_ts_pct', 'Opp Tracked TS%', "Opponent True Shooting % in tracked Holiday '26 Partial-FG games")}
+                  </tr>
+                </thead>
+                <tbody>${teamRowsHtml || `<tr><td colspan="11" style="text-align:center;padding:24px;color:#94a3b8;">No opponent franchises match this search.</td></tr>`}</tbody>
+              </table>
+            </div>
+          </div>
+        ` : ''}
+
+        ${oppHubViewFilter !== 'TEAMS' ? `
+          <div class="pf-section-card">
+            <div class="pf-section-hdr">
+              <div class="pf-section-title">🎯 Top Individual Scorers Against Campbell United (${filtOppPlayers.length})</div>
+              <span style="font-size:0.72rem;color:#94a3b8;">Click any row to open their highest-scoring game vs. CU in the Film Room</span>
+            </div>
+            <div class="roster-table-scroll">
+              <table class="roster-table">
+                <thead>
+                  <tr>
+                    <th style="width:36px;">#</th>
+                    ${opSortHdr('player_name', 'Player', 'Opponent Player Name', 'sticky-player-hdr')}
+                    <th style="text-align:left;">Team(s)</th>
+                    ${opSortHdr('gp_vs_cu', 'GP vs CU', 'Games Played Against Campbell United')}
+                    <th>CU Record vs Them</th>
+                    ${opSortHdr('pts_vs_cu', 'Total PTS vs CU', 'Total Points Scored Against Campbell United')}
+                    ${opSortHdr('ppg_vs_cu', 'PPG vs CU', 'Points Per Game Against Campbell United')}
+                    ${opSortHdr('threepm_vs_cu', '3PM vs CU', '3-Pointers Made Against Campbell United')}
+                    <th>PTS/FGM</th>
+                    ${opSortHdr('best_pts', 'Best Game vs CU (Click for Film)', 'Single-game high against Campbell United')}
+                  </tr>
+                </thead>
+                <tbody>${oppPlayerRowsHtml || `<tr><td colspan="10" style="text-align:center;padding:24px;color:#94a3b8;">Individual opponent boxscore leaders loading...</td></tr>`}</tbody>
+              </table>
+            </div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    async function openPlayerCareerModal(playerId) {
+      return openPlayerFocusPage(playerId);
     }
 
     function closePlayerCareerModal() {
@@ -7372,8 +8969,11 @@
     async function jumpFromCareerHigh(gameSlug, seasonName) {
       closePlayerCareerModal();
       if (!gameSlug) return;
-      if (seasonName) activeCuSeasonFilter = seasonName;
-      await setPrimaryHubTab('film', true);
+      if (seasonName) {
+        const matchedS = (cuFranchiseState.seasons || []).find(s => s.season === seasonName || s.season_short === seasonName);
+        activeCuSeasonFilter = matchedS ? matchedS.season : seasonName;
+      }
+      await switchPrimaryCuTab('film_room', true);
       await switchGameSession(gameSlug);
     }
 
@@ -8090,11 +9690,15 @@
             pprDisplay = `PPR: ${(basePpr + chgCount * 2.5).toFixed(1)} (+${(chgCount * 2.5).toFixed(1)} CHG)`;
           }
         }
+        const cuMatch = (r.isCu !== false && activeTeamGroup === 'cu') ? resolveCuPlayer(r.player) : null;
+        const careerLinkHtml = cuMatch
+          ? ` <button type="button" onclick="event.stopPropagation();openPlayerFocusPage('${escapeHtml(cuMatch.player_id)}')" style="padding:1px 6px;font-size:0.65rem;border-radius:4px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.4);color:#7dd3fc;font-weight:700;">👤 Career</button>`
+          : '';
         return `
           <tr class="player-row" onclick="filterByPlayer('${r.player.replace(/'/g, "\\'")}')">
             <td style="font-weight:700;color:#fff;">
               ${escapeHtml(displayPlayerName(r.player))}${chgBadge}
-              <span style="font-size:0.68rem;color:var(--accent);">[Audit Plays]</span>
+              <span style="font-size:0.68rem;color:var(--accent);">[Audit Plays]</span>${careerLinkHtml}
               ${traitsBadge}
             </td>
             <td style="color:var(--muted);">${r.games}</td>
@@ -8476,6 +10080,10 @@
 
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function escapeJsAttr(str) {
+      return escapeHtml(String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
 
     function exportTrainingJSON() {
@@ -8976,6 +10584,15 @@
         } else {
           waText = `🏀 *CPSN Film Room Highlight*\n${deepLink}`;
         }
+      } else if (activePrimaryTab === 'player_focus' && activeFocusPlayerId) {
+        const pfPlayer = resolveCuPlayer(activeFocusPlayerId);
+        if (pfPlayer) {
+          waText = `👤 *CAMPBELL UNITED PLAYER FOCUS — #${pfPlayer.primary_jersey} ${pfPlayer.display_name.toUpperCase()}*\n• Career: *${pfPlayer.gp} GP (${pfPlayer.record_str})* • *${pfPlayer.pts} PTS (${pfPlayer.ppg.toFixed(1)} PPG)* • *${pfPlayer.reb} REB* • *${pfPlayer.ast} AST*\n👉 *Full Career Profile, Trophy Case & Synced Film Highlights:*\n${baseOrigin}/?player=${encodeURIComponent(pfPlayer.player_id)}`;
+        }
+      } else if (activePrimaryTab === 'opponents') {
+        waText = `⚔️ *CAMPBELL UNITED ALL-TIME OPPONENTS & DEFENSIVE LEDGER*\n• *96 Games (59–37)* • *6,023 PA (62.7 PPG Allowed vs. 66.0 CU PPG)*\n👉 *Explore All Opponent Rivalries & Matchup Film:*\n${baseOrigin}/?tab=opponents`;
+      } else if (activePrimaryTab === 'roster') {
+        waText = `👟 *CAMPBELL UNITED ALL-TIME ROSTER & ADVANCED ANALYTICS*\n👉 *Explore All 28 Franchise Players & Honors:*\n${baseOrigin}/?tab=roster`;
       } else if (activeSessionId === 'scouting_nov15' && activeScoutingViewMode === 'evan') {
         waText = [
           '📝 *EVAN\'S COACH\'S BRIEF & LINEUP LAB: CU (4-0) VS. LATTO TALENT (3-1) — SUN NOV 15 @ 5PM*',
@@ -9306,14 +10923,24 @@
                 : '2026-11-08_CU_vs_Ricecookers_G4'
       );
 
+      if (playerParam && !gameParam && !playSec && !reelParam) {
+        await openPlayerFocusPage(playerParam, true);
+        return;
+      }
+      if (['seasons', 'opponents', 'roster', 'collab'].includes(tabParam) && !gameParam && !playSec && !reelParam) {
+        await switchPrimaryCuTab(tabParam, true);
+        return;
+      }
+
       await switchGameSession(targetSession, true);
 
-      if (tabParam === 'seasons' || tabParam === 'roster' || tabParam === 'collab') {
-        await setPrimaryHubTab(tabParam, true);
-      }
       if (playerParam) {
-        await setPrimaryHubTab('roster', true);
-        setTimeout(() => openPlayerCareerModal(playerParam), 120);
+        await openPlayerFocusPage(playerParam, true);
+        return;
+      }
+      if (['seasons', 'opponents', 'roster', 'collab', 'film', 'film_room'].includes(tabParam)) {
+        await switchPrimaryCuTab(tabParam, true);
+        if (tabParam !== 'film' && tabParam !== 'film_room') return;
       }
 
       if (reelParam === 'cu_g4') {
