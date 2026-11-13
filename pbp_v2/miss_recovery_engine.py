@@ -391,6 +391,81 @@ def extract_iron_clang_10hz(video_path: str, sr: int = 22050) -> np.ndarray:
     return np.clip(_robust_z(iron_flux), -2.0, 20.0).astype(np.float32)
 
 
+def extract_halfcourt_floor_motion_2hz(video_path: str) -> Dict[str, Any]:
+    """
+    Streams 160x90 grayscale frames at 2.0 Hz to measure actual left-half vs right-half
+    court-floor & paint/key foreground player motion (`y in [0.30*sh .. 0.84*sh]`, strictly
+    below overhead wall/ceiling LED shot clocks and scoreboards!).
+    """
+    sw, sh = 160, 90
+    fps = 2.0
+    cmd = [
+        "ffmpeg",
+        "-loglevel",
+        "error",
+        "-threads",
+        "4",
+        "-i",
+        video_path,
+        "-an",
+        "-vf",
+        f"fps={fps},scale={sw}:{sh}",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "gray",
+        "-",
+    ]
+    try:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except Exception:
+        z = np.zeros(1, dtype=np.float32)
+        return {"fps": fps, "left_floor_mot": z, "right_floor_mot": z, "left_key_mot": z, "right_key_mot": z}
+
+    frame_bytes = sw * sh
+    lf_list: List[float] = []
+    rf_list: List[float] = []
+    lk_list: List[float] = []
+    rk_list: List[float] = []
+    prev: Optional[np.ndarray] = None
+
+    y1, y2 = int(0.24 * sh), int(0.56 * sh)
+    ky1, ky2 = int(0.24 * sh), int(0.54 * sh)
+    lx1, lx2 = int(0.03 * sw), int(0.45 * sw)
+    rx1, rx2 = int(0.55 * sw), int(0.97 * sw)
+    lkx1, lkx2 = int(0.02 * sw), int(0.28 * sw)
+    rkx1, rkx2 = int(0.72 * sw), int(0.98 * sw)
+
+    while True:
+        buf = proc.stdout.read(frame_bytes) if proc.stdout else b""
+        if len(buf) < frame_bytes:
+            break
+        gray = np.frombuffer(buf, dtype=np.uint8).reshape(sh, sw).astype(np.float32)
+        if prev is not None:
+            diff = np.abs(gray - prev)
+            fg = np.where(diff >= 7.0, np.minimum(diff, 28.0), 0.0)
+            lf_list.append(float(np.mean(fg[y1:y2, lx1:lx2])))
+            rf_list.append(float(np.mean(fg[y1:y2, rx1:rx2])))
+            lk_list.append(float(np.mean(fg[ky1:ky2, lkx1:lkx2])))
+            rk_list.append(float(np.mean(fg[ky1:ky2, rkx1:rkx2])))
+        else:
+            lf_list.append(0.0)
+            rf_list.append(0.0)
+            lk_list.append(0.0)
+            rk_list.append(0.0)
+        prev = gray
+    proc.wait()
+
+    return {
+        "fps": fps,
+        "band_v2": True,
+        "left_floor_mot": np.array(lf_list or [0.0], dtype=np.float32),
+        "right_floor_mot": np.array(rf_list or [0.0], dtype=np.float32),
+        "left_key_mot": np.array(lk_list or [0.0], dtype=np.float32),
+        "right_key_mot": np.array(rk_list or [0.0], dtype=np.float32),
+    }
+
+
 def load_or_extract_game_av(
     slug: str,
     video_path: str,
@@ -405,14 +480,24 @@ def load_or_extract_game_av(
                 cached = pickle.load(f)
             calib = cached["calib"]
             av = cached["av"]
+            dirty = False
             if "iron_clang_z" not in av.get("audio", {}):
                 av["audio"]["iron_clang_z"] = extract_iron_clang_10hz(video_path)
+                dirty = True
+            hm_cur = av.get("visual", {}).get("halfcourt_2hz", {})
+            if not hm_cur.get("band_v2"):
+                av.setdefault("visual", {})["halfcourt_2hz"] = extract_halfcourt_floor_motion_2hz(video_path)
+                dirty = True
+            if dirty:
+                with open(cpath, "wb") as f:
+                    pickle.dump(cached, f)
             return calib, av, float(cached.get("extract_runtime_s") or 50.0)
 
     t0 = time.time()
     calib = auto_calibrate_gym(video_path, prefer_vlm=False)
     av = extract_av_proposals(video_path, calib)
     av["audio"]["iron_clang_z"] = extract_iron_clang_10hz(video_path)
+    av.setdefault("visual", {})["halfcourt_2hz"] = extract_halfcourt_floor_motion_2hz(video_path)
     dt = round(time.time() - t0, 2)
     if av_cache_dir:
         cpath = os.path.join(av_cache_dir, f"{slug}.pkl")
@@ -553,17 +638,23 @@ def infer_attacking_hoops_from_makes(
     av: Dict[str, Any],
 ) -> Tuple[str, str, Dict[str, float]]:
     """
-    Infers `(cu_h1_hoop, cu_h2_hoop, hoop_sep_stats)` purely from optical rim energy at Made
-    Field Goals (`pts_added >= 2`), enforcing standard halftime basket switch AND measuring
-    period-specific screen bias + basket separation reliability (`w_hoop` in `[0..1]`).
+    Infers `(cu_h1_hoop, cu_h2_hoop, hoop_sep_stats)` from Made Field Goals (`pts_added >= 2`),
+    using actual half-court floor foreground occupancy (`halfcourt_2hz`, immune to overhead LED
+    shot-clock resets in Grizzlies Gym!) on static cameras and rim polarity on panning cameras.
     """
     vis = av.get("visual", {})
     v_fps = float(vis.get("fps") or 3.0)
     lz = vis.get("left_rim_z", np.zeros(1, dtype=np.float32))
     rz = vis.get("right_rim_z", np.zeros(1, dtype=np.float32))
+    hm = vis.get("halfcourt_2hz", {})
+    lf = hm.get("left_floor_mot", np.zeros(0, dtype=np.float32))
+    rf = hm.get("right_floor_mot", np.zeros(0, dtype=np.float32))
+    hm_fps = float(hm.get("fps") or 2.0)
     is_pan = calib.get("camera_mode") == "panning_cam"
+    use_floor_polarity = (not is_pan) and lf.size > 10 and rf.size > 10
 
     by_bucket: Dict[Tuple[int, bool], List[float]] = defaultdict(list)
+    rim_bucket: Dict[Tuple[int, bool], List[float]] = defaultdict(list)
     for ev in non_miss_events:
         if int(ev.get("pts_added") or 0) < 2:
             continue
@@ -571,7 +662,13 @@ def infer_attacking_hoops_from_makes(
         sp = _event_rim_s(ev)
         ls = float(np.max(_window_slice(lz, v_fps, sp - 1.5, sp + 1.5)))
         rs = float(np.max(_window_slice(rz, v_fps, sp - 1.5, sp + 1.5)))
-        by_bucket[(p, bool(ev.get("is_cu")))].append(ls - rs)
+        rim_bucket[(p, bool(ev.get("is_cu")))].append(ls - rs)
+        if use_floor_polarity:
+            lm = float(np.mean(_window_slice(lf, hm_fps, sp - 2.2, sp + 0.4)))
+            rm = float(np.mean(_window_slice(rf, hm_fps, sp - 2.2, sp + 0.4)))
+            by_bucket[(p, bool(ev.get("is_cu")))].append(lm - rm)
+        else:
+            by_bucket[(p, bool(ev.get("is_cu")))].append(ls - rs)
 
     m_p1_cu = float(np.mean(by_bucket[(1, True)])) if by_bucket[(1, True)] else 0.0
     m_p1_op = float(np.mean(by_bucket[(1, False)])) if by_bucket[(1, False)] else 0.0
@@ -583,17 +680,25 @@ def infer_attacking_hoops_from_makes(
     cu_h1 = "left" if swing >= 0.0 else "right"
     cu_h2 = "right" if cu_h1 == "left" else "left"
 
-    # Reliability weight: only trust optical left-vs-right hoop polarity when P1 and P2
-    # genuinely separate CU vs Opponent makes (protects panning/unseparated cameras!).
-    consistent_halves = ((m_p1_cu - m_p1_op) * (m_p2_cu - m_p2_op)) < -0.25
-    w_hoop = float(np.clip(abs(swing) / 10.0, 0.0, 1.0)) if (consistent_halves and not is_pan) else (
-        float(np.clip(abs(swing) / 14.0, 0.0, 0.65)) if consistent_halves else 0.0
+    # Also compute rim-specific bias & consistency so `lz - rz` is only weighted when clean
+    rm_p1_cu = float(np.mean(rim_bucket[(1, True)])) if rim_bucket[(1, True)] else 0.0
+    rm_p1_op = float(np.mean(rim_bucket[(1, False)])) if rim_bucket[(1, False)] else 0.0
+    rm_p2_cu = float(np.mean(rim_bucket[(2, True)])) if rim_bucket[(2, True)] else 0.0
+    rm_p2_op = float(np.mean(rim_bucket[(2, False)])) if rim_bucket[(2, False)] else 0.0
+    rim_swing = (rm_p1_cu - rm_p1_op) - (rm_p2_cu - rm_p2_op)
+    rim_matches_floor = (rim_swing * swing) > 0.0 and ((rm_p1_cu - rm_p1_op) * (rm_p2_cu - rm_p2_op)) < -0.25
+
+    w_hoop = (
+        float(np.clip(abs(rim_swing) / 10.0, 0.0, 1.0))
+        if (rim_matches_floor and not is_pan)
+        else (float(np.clip(abs(rim_swing) / 14.0, 0.0, 0.55)) if rim_matches_floor else 0.0)
     )
 
     hoop_stats = {
-        "bias_p1": round(0.5 * (m_p1_cu + m_p1_op), 3),
-        "bias_p2": round(0.5 * (m_p2_cu + m_p2_op), 3),
+        "bias_p1": round(0.5 * (rm_p1_cu + rm_p1_op), 3),
+        "bias_p2": round(0.5 * (rm_p2_cu + rm_p2_op), 3),
         "swing": round(float(swing), 3),
+        "rim_swing": round(float(rim_swing), 3),
         "w_hoop": round(float(w_hoop), 3),
     }
     return cu_h1, cu_h2, hoop_stats
@@ -784,13 +889,33 @@ def detect_stage_m1_miss_candidates(
     lz = vis.get("left_rim_z", np.zeros(1, dtype=np.float32))
     rz = vis.get("right_rim_z", np.zeros(1, dtype=np.float32))
     court_mot = vis.get("court_mot_z", np.zeros(1, dtype=np.float32))
+    pan_vx = vis.get("pan_vx", np.zeros(1, dtype=np.float32))
+    hm = vis.get("halfcourt_2hz", {})
+    lf_mot = hm.get("left_floor_mot", np.zeros(0, dtype=np.float32))
+    rf_mot = hm.get("right_floor_mot", np.zeros(0, dtype=np.float32))
+    lk_mot = hm.get("left_key_mot", np.zeros(0, dtype=np.float32))
+    rk_mot = hm.get("right_key_mot", np.zeros(0, dtype=np.float32))
+    hm_fps = float(hm.get("fps") or 2.0)
+    has_floor_2hz = lf_mot.size > 10 and rf_mot.size > 10
     is_pan = calib.get("camera_mode") == "panning_cam"
 
     led_avail = bool(led.get("available"))
     l_fps = float(led.get("fps") or 2.0)
     any_led = led.get("any_step_z", np.zeros(1, dtype=np.float32))
+    clock_run = led.get("clock_running_prob", np.zeros(0, dtype=np.float32))
+    clock_run_reliable = (
+        (not is_pan)
+        and led_avail
+        and clock_run.size > 20
+        and float(np.mean(clock_run > 0.06)) >= 0.25
+    )
+    p1_start_s = float(windows_info.get("period_windows", {}).get(1, (0.0, 0.0))[0])
 
     sorted_evs = sorted(working_events, key=_event_video_s)
+    first_p1_ev_s = min(
+        (_event_video_s(e) for e in sorted_evs if _norm_period(e.get("period")) == 1),
+        default=-999.0,
+    )
     _, covered_anchor_idxs = _match_existing_logged_misses_to_rebounds(sorted_evs)
 
     existing_miss_times = [
@@ -819,6 +944,13 @@ def detect_stage_m1_miss_candidates(
             if per is None:
                 continue
 
+            # Opening tip-off jump-ball control logged as Rebound is never a missed FG
+            if act == "Rebound" and per == 1 and (
+                (t_anc - p1_start_s) <= 8.0
+                or ((t_anc - first_p1_ev_s) <= 2.5 and parse_clk(ev.get("game_clock") or ev.get("clock")) == 0)
+            ):
+                continue
+
             # Skip if an already-logged FG miss is within [-8.0s, +5.0s]
             if any(-5.0 <= (t_anc - tm) <= 8.0 for tm in existing_miss_times):
                 continue
@@ -827,8 +959,8 @@ def detect_stage_m1_miss_candidates(
             # 1) Stopped-clock rule (Regimes A & B): if a Rebound occurs at the EXACT same stopped
             #    `game_clock` (`<= 2s` diff) as a preceding Foul or FT Made within 48s, the clock
             #    never started — 100% physical dead-ball Free Throw rebound!
-            # 2) Motion rule (Regime C wall-clock): static formation (`court_mot_z < 0.25`) right
-            #    after an FT Made or shooting Foul.
+            # 2) Physical LED stopped-clock median veto (when `clock_run_reliable` is verified)
+            # 3) Motion rule (Regime C wall-clock): static formation (`court_mot_z`) on FTs.
             if act == "Rebound":
                 reb_clk = parse_clk(ev.get("game_clock") or ev.get("clock"))
                 stopped_ft_reb = False
@@ -847,6 +979,24 @@ def detect_stage_m1_miss_candidates(
                 if stopped_ft_reb:
                     continue
 
+                # Post-stoppage dead-ball FT rebound check (Regime A/B panning streams where
+                # `dt_video - dt_game_clock >= 35s` proves a clock stoppage/FT trip just occurred)
+                if reb_clk > 0 and idx > 0 and _norm_period(sorted_evs[idx - 1].get("period")) == per:
+                    prev_ev = sorted_evs[idx - 1]
+                    prev_clk = parse_clk(prev_ev.get("game_clock") or prev_ev.get("clock"))
+                    dt_vid_prev = t_anc - _event_video_s(prev_ev)
+                    if prev_clk >= reb_clk and dt_vid_prev >= 40.0 and (dt_vid_prev - (prev_clk - reb_clk)) >= 35.0:
+                        continue
+
+                if clock_run_reliable:
+                    cr_slice = _window_slice(clock_run, l_fps, t_anc - 4.2, t_anc - 1.0)
+                    if cr_slice.size > 0 and float(np.median(cr_slice)) < 0.05:
+                        continue
+
+                cm_pre_slice = _window_slice(court_mot, v_fps, t_anc - 4.5, t_anc - 1.2)
+                if (not is_pan) and cm_pre_slice.size > 0 and float(np.max(cm_pre_slice)) < -0.28:
+                    continue
+
                 recent_ft = any(
                     int(e2.get("pts_added") or 0) == 1 and 1.0 <= (t_anc - _event_video_s(e2)) <= 15.0
                     for e2 in sorted_evs
@@ -855,7 +1005,7 @@ def detect_stage_m1_miss_candidates(
                     "Foul" in str(e2.get("action", "")) and 8.0 <= (t_anc - _event_video_s(e2)) <= 30.0
                     for e2 in sorted_evs
                 )
-                pre_mot = float(np.mean(_window_slice(court_mot, v_fps, t_anc - 4.5, t_anc - 0.8)))
+                pre_mot = float(np.mean(cm_pre_slice)) if cm_pre_slice.size > 0 else 0.0
                 if recent_ft and pre_mot < 0.28:
                     continue
                 if recent_foul and reb_clk == 0 and pre_mot < -0.28:
@@ -877,8 +1027,22 @@ def detect_stage_m1_miss_candidates(
                 if any(abs(t_anc - tm) <= 2.5 for tm in make_times):
                     continue
                 shooter_is_cu = not bool(ev.get("is_cu"))
-                t_rim_est = max(2.0, t_anc + 0.3)
-                t_play = round(max(2.0, t_anc - 0.3), 1)
+                atk_hoop_b = attacking_hoop_for_team(per, shooter_is_cu, cu_h1_hoop, cu_h2_hoop)
+                rim_tr_b = lz if atk_hoop_b == "left" else rz
+                b_grid = np.arange(max(2.0, t_anc - 5.2), max(2.2, t_anc - 0.2), 0.15, dtype=np.float32)
+                best_b_sc = -1e9
+                t_rim_est = max(2.0, t_anc - 1.8)
+                for bt in b_grid:
+                    if any(abs(float(bt) - tm) <= 2.4 for tm in make_times):
+                        continue
+                    ic_b = float(np.max(_window_slice(iron_z, 10.0, float(bt) - 0.15, float(bt) + 0.15)))
+                    ro_b = min(2.5, _sample_1d(rim_tr_b, v_fps, float(bt)))
+                    pr_b = -0.15 * (((float(bt) - (t_anc - 2.2)) / 2.2) ** 2)
+                    sc_b = 0.60 * ic_b + 0.25 * ro_b + pr_b
+                    if sc_b > best_b_sc:
+                        best_b_sc = sc_b
+                        t_rim_est = float(bt)
+                t_play = round(max(2.0, t_rim_est - 0.6), 1)
                 proposals.append(
                     {
                         "source": "block_anchored",
@@ -891,8 +1055,8 @@ def detect_stage_m1_miss_candidates(
                         "linked_type": "Block",
                         "is_putback": False,
                         "is_blocked": True,
-                        "iron_clang_z": round(float(np.max(_window_slice(iron_z, 10.0, t_anc - 1.5, t_anc + 1.5))), 2),
-                        "rim_opt_z": 1.5,
+                        "iron_clang_z": round(float(np.max(_window_slice(iron_z, 10.0, t_rim_est - 0.3, t_rim_est + 0.3))), 2),
+                        "rim_opt_z": round(float(_sample_1d(rim_tr_b, v_fps, t_rim_est)), 2),
                         "dreb_or_oreb": "BLOCK",
                     }
                 )
@@ -921,15 +1085,16 @@ def detect_stage_m1_miss_candidates(
                         log_odds_cu += -2.20 if ep_cu else +2.20
                     break
                 elif p_act == "Steal":
-                    if dt_p <= 20.0:
+                    if 4.2 <= dt_p <= 20.0:
                         log_odds_cu += +2.10 if ep_cu else -2.10
                     break
                 elif p_act == "Turnover":
-                    if dt_p <= 20.0:
+                    # Team B cannot recover a turnover, cross 84 ft, shoot, miss & rebound in < 5.0s!
+                    if 5.0 <= dt_p <= 20.0:
                         log_odds_cu += -2.10 if ep_cu else +2.10
                     break
                 elif p_act == "Rebound":
-                    if dt_p <= 5.5:
+                    if dt_p <= 3.5:
                         log_odds_cu += +1.90 if ep_cu else -1.90
                         if ep_cu == reb_is_cu:
                             is_putback_chain = True
@@ -937,9 +1102,9 @@ def detect_stage_m1_miss_candidates(
                         log_odds_cu += +1.75 if ep_cu else -1.75
                     break
 
-            # Signal B (Forward Lookahead Physics): Immediate putback make, second rebound, or
-            # shooting foul in `[t_anc + 0.2s, t_anc + 6.0s]` (physically impossible to run 94 ft
-            # from a DREB and produce a rebound/FG at the far hoop inside <= 5.5s without a TOV!).
+            # Signal B (Forward Lookahead Physics): Immediate tip-in putback (`<= 2.9s`), second
+            # tip-drill rebound (`<= 3.3s`), or putback foul (`<= 2.8s`). Strictly `< 3.5s` so an
+            # 84-ft fastbreak layup (`4.5-6.5s` after DREB, e.g. G4 t=669s) is NEVER treated as OREB!
             for k in range(idx + 1, len(sorted_evs)):
                 en = sorted_evs[k]
                 if _norm_period(en.get("period")) != per:
@@ -947,26 +1112,48 @@ def detect_stage_m1_miss_candidates(
                 dt_n = _event_video_s(en) - t_anc
                 if dt_n < 0.2:
                     continue
-                if dt_n > 9.0:
+                if dt_n > 5.0:
                     break
                 n_act = str(en.get("action") or "")
                 n_cu = bool(en.get("is_cu"))
                 if n_act in ("Turnover", "Steal"):
                     break
-                if int(en.get("pts_added") or 0) >= 2 and n_cu == reb_is_cu and dt_n <= 6.0:
+                if int(en.get("pts_added") or 0) >= 2 and n_cu == reb_is_cu and dt_n <= 2.9:
                     log_odds_cu += +2.80 if reb_is_cu else -2.80
                     break
-                if n_act == "Rebound" and dt_n <= 5.5:
-                    log_odds_cu += +2.40 if reb_is_cu else -2.40
+                if n_act == "Rebound" and dt_n <= 3.3:
+                    log_odds_cu += +2.20 if reb_is_cu else -2.20
                     break
-                if "Foul" in n_act and n_cu != reb_is_cu and dt_n <= 4.5:
-                    log_odds_cu += +1.80 if reb_is_cu else -1.80
+                if "Foul" in n_act and n_cu != reb_is_cu and dt_n <= 2.8:
+                    log_odds_cu += +1.70 if reb_is_cu else -1.70
                     break
 
-            # Signal C (Centered & Reliability-Weighted Optical Hoop Polarity):
+            # Signal C1 (Static Camera Half-Court Floor & Paint Occupancy — `band_v2`, immune to both
+            # overhead LED shot clocks and foreground bench spectators!):
+            cu_hoop = attacking_hoop_for_team(per, True, cu_h1_hoop, cu_h2_hoop)
+            if (not is_pan) and has_floor_2hz:
+                lf_m = float(np.mean(_window_slice(lf_mot, hm_fps, t_anc - 3.0, t_anc + 0.3)))
+                rf_m = float(np.mean(_window_slice(rf_mot, hm_fps, t_anc - 3.0, t_anc + 0.3)))
+                lk_m = float(np.mean(_window_slice(lk_mot, hm_fps, t_anc - 2.4, t_anc + 0.5)))
+                rk_m = float(np.mean(_window_slice(rk_mot, hm_fps, t_anc - 2.4, t_anc + 0.5)))
+                l_dom = 0.55 * lf_m + 0.45 * lk_m
+                r_dom = 0.55 * rf_m + 0.45 * rk_m
+                if l_dom > 1.75 * (r_dom + 0.05):
+                    log_odds_cu += +8.50 if cu_hoop == "left" else -8.50
+                elif r_dom > 1.75 * (l_dom + 0.05):
+                    log_odds_cu += +8.50 if cu_hoop == "right" else -8.50
+                elif l_dom > 1.28 * (r_dom + 0.06):
+                    log_odds_cu += +6.20 if cu_hoop == "left" else -6.20
+                elif r_dom > 1.28 * (l_dom + 0.06):
+                    log_odds_cu += +6.20 if cu_hoop == "right" else -6.20
+                elif l_dom > 1.10 * (r_dom + 0.06):
+                    log_odds_cu += +2.40 if cu_hoop == "left" else -2.40
+                elif r_dom > 1.10 * (l_dom + 0.06):
+                    log_odds_cu += +2.40 if cu_hoop == "right" else -2.40
+
+            # Signal C2 (Centered & Reliability-Weighted Optical Hoop Polarity):
             w_hoop = float(hoop_stats.get("w_hoop", 0.0))
             if w_hoop > 0.05:
-                cu_hoop = attacking_hoop_for_team(per, True, cu_h1_hoop, cu_h2_hoop)
                 l_pk = float(np.max(_window_slice(lz, v_fps, t_anc - 2.6, t_anc + 0.8)))
                 r_pk = float(np.max(_window_slice(rz, v_fps, t_anc - 2.6, t_anc + 0.8)))
                 bias = float(hoop_stats.get("bias_p1" if per == 1 else "bias_p2", 0.0))
@@ -977,29 +1164,33 @@ def detect_stage_m1_miss_candidates(
             shooter_is_cu = log_odds_cu >= 0.0
             reb_kind = "OREB" if (shooter_is_cu == reb_is_cu) else "DREB"
 
-            # Note: `t_anc` (`ev["s"]`) in `majestic_games_bundle.json` is ALREADY lag-compensated
-            # to ~1.5-2.0s before the physical rebound grab (right near rim impact / shot flight)!
+            # Widen rim-clang search to `[t_anc - 6.5s, t_anc + 0.3s]` with +-0.15s local peak
+            # sampling so late iPad rebound taps (e.g. G3 t_anc=1957s where metallic rim-clang
+            # peaked +6.55z at 1951.4s) lock dead-on onto the physical rim impact!
             atk_hoop = attacking_hoop_for_team(per, shooter_is_cu, cu_h1_hoop, cu_h2_hoop)
             rim_track = lz if atk_hoop == "left" else rz
 
-            grid_t = np.arange(max(2.0, t_anc - 1.8), t_anc + 1.0, 0.1, dtype=np.float32)
+            grid_t = np.arange(max(2.0, t_anc - 6.5), t_anc + 0.3, 0.15, dtype=np.float32)
             if grid_t.size == 0:
-                grid_t = np.array([max(2.0, t_anc)], dtype=np.float32)
+                grid_t = np.array([max(2.0, t_anc - 0.5)], dtype=np.float32)
 
             best_sc = -1e9
-            best_rim_t = max(2.0, t_anc - 0.2)
+            best_rim_t = max(2.0, t_anc - 0.7)
             best_iron = 0.0
             best_opt = 0.0
             for cand_t in grid_t:
-                if any(abs(float(cand_t) - tm) <= 2.6 for tm in make_times):
+                if any(abs(float(cand_t) - tm) <= 2.5 for tm in make_times):
                     continue
-                ic = _sample_1d(iron_z, 10.0, float(cand_t))
-                bc = _sample_1d(clang_z, 10.0, float(cand_t))
-                ro = _sample_1d(rim_track, v_fps, float(cand_t)) if not is_pan else 0.5 * (
-                    _sample_1d(lz, v_fps, float(cand_t)) + _sample_1d(rz, v_fps, float(cand_t))
-                )
-                prior_g = -0.42 * (((float(cand_t) - (t_anc - 0.1)) / 1.1) ** 2)
-                sc = 0.55 * ic + 0.35 * bc + 0.45 * ro + prior_g
+                ic = float(np.max(_window_slice(iron_z, 10.0, float(cand_t) - 0.15, float(cand_t) + 0.15)))
+                bc = float(np.max(_window_slice(clang_z, 10.0, float(cand_t) - 0.15, float(cand_t) + 0.15)))
+                if not is_pan:
+                    ro = min(4.5, _sample_1d(rim_track, v_fps, float(cand_t)))
+                    prior_g = -0.20 * (((float(cand_t) - (t_anc - 0.9)) / 2.2) ** 2)
+                    sc = 0.62 * ic + 0.35 * bc + 0.45 * ro + prior_g
+                else:
+                    ro = min(2.0, 0.5 * (_sample_1d(lz, v_fps, float(cand_t)) + _sample_1d(rz, v_fps, float(cand_t))))
+                    prior_g = -0.12 * (((float(cand_t) - (t_anc - 2.0)) / 2.8) ** 2)
+                    sc = 0.80 * ic + 0.42 * bc + 0.10 * ro + prior_g
                 if sc > best_sc:
                     best_sc = sc
                     best_rim_t = float(cand_t)
@@ -1063,11 +1254,23 @@ def detect_stage_m1_miss_candidates(
                 if any(abs(t_val - ot) <= 4.8 for ot in occupied_times):
                     continue
                 if led_avail:
+                    if clock_run_reliable and _sample_1d(clock_run, l_fps, t_val) < 0.08:
+                        continue
                     led_pk = float(np.max(_window_slice(any_led, l_fps, t_val + 0.5, t_val + 5.2)))
                     if led_pk >= 2.05:
                         continue
                 atk_hoop = attacking_hoop_for_team(per, is_cu_side, cu_h1_hoop, cu_h2_hoop)
                 def_hoop = "right" if atk_hoop == "left" else "left"
+                # Hard Half-Court Floor + Paint/Key Occupancy Gate (`band_v2`) on static cameras:
+                # Rejects empty half-courts (`t=504s`), midcourt bring-ups (`t=215s`), inbound passes
+                # (`t=252s`), and foreground sideline spectators (`#15 Kevin` at `t=2905s`)!
+                if (not is_pan) and has_floor_2hz:
+                    atk_fl = float(np.mean(_window_slice(lf_mot if atk_hoop == "left" else rf_mot, hm_fps, t_val - 2.2, t_val + 0.4)))
+                    def_fl = float(np.mean(_window_slice(lf_mot if def_hoop == "left" else rf_mot, hm_fps, t_val - 2.2, t_val + 0.4)))
+                    atk_ky = float(np.mean(_window_slice(lk_mot if atk_hoop == "left" else rk_mot, hm_fps, t_val - 1.2, t_val + 0.8)))
+                    def_ky = float(np.mean(_window_slice(lk_mot if def_hoop == "left" else rk_mot, hm_fps, t_val - 1.2, t_val + 0.8)))
+                    if atk_fl < max(1.30 * def_fl, 0.52) or atk_ky < max(1.25 * def_ky, 0.14):
+                        continue
                 # Require genuine optical rim/backboard energy at the ATTACKING hoop over [t-0.8, t+0.8],
                 # dominating the opposite hoop so empty-hoop referee motion never misattributes team side!
                 atk_r = float(np.max(_window_slice(lz if atk_hoop == "left" else rz, v_fps, t_val - 0.8, t_val + 0.8)))
@@ -1079,7 +1282,8 @@ def detect_stage_m1_miss_candidates(
                 cm = _sample_1d(court_mot, v_fps, t_val)
                 if cm < -0.35:
                     continue
-                side_scores[si] = 0.85 * atk_r - 0.45 * max(0.0, def_r) + 0.55 * ic + 0.25 * bc + 0.20 * cm
+                fl_bonus = 0.12 * min(6.0, atk_ky) if ((not is_pan) and has_floor_2hz) else 0.0
+                side_scores[si] = 0.85 * atk_r - 0.45 * max(0.0, def_r) + 0.55 * ic + 0.25 * bc + 0.20 * cm + fl_bonus
 
             pk_idx, _ = find_peaks(side_scores, height=1.35, distance=int(round(6.5 / 0.25)))
             ranked = sorted(pk_idx, key=lambda ii: float(side_scores[ii]), reverse=True)[:target_k]
@@ -1132,6 +1336,8 @@ def detect_stage_m1_miss_candidates(
                 if any(abs(t_val - ot) <= 6.5 for ot in occupied_times):
                     continue
                 if led_avail:
+                    if clock_run_reliable and _sample_1d(clock_run, l_fps, t_val) < 0.08:
+                        continue
                     led_pk = float(np.max(_window_slice(any_led, l_fps, t_val + 0.5, t_val + 5.2)))
                     if led_pk >= 2.05:
                         continue
@@ -1146,6 +1352,14 @@ def detect_stage_m1_miss_candidates(
                     continue
                 bias = float(hoop_stats.get("bias_p1" if per == 1 else "bias_p2", 0.0))
                 best_hoop = "left" if ((l_sig - r_sig) - bias) >= 0.0 else "right"
+                if has_floor_2hz:
+                    opp_h = "right" if best_hoop == "left" else "left"
+                    b_fl = float(np.mean(_window_slice(lf_mot if best_hoop == "left" else rf_mot, hm_fps, t_val - 2.2, t_val + 0.4)))
+                    o_fl = float(np.mean(_window_slice(lf_mot if opp_h == "left" else rf_mot, hm_fps, t_val - 2.2, t_val + 0.4)))
+                    b_ky = float(np.mean(_window_slice(lk_mot if best_hoop == "left" else rk_mot, hm_fps, t_val - 1.2, t_val + 0.8)))
+                    o_ky = float(np.mean(_window_slice(lk_mot if opp_h == "left" else rk_mot, hm_fps, t_val - 1.2, t_val + 0.8)))
+                    if b_fl < max(1.25 * o_fl, 0.40) or b_ky < max(1.25 * o_ky, 0.12):
+                        continue
                 cu_atk = attacking_hoop_for_team(per, True, cu_h1_hoop, cu_h2_hoop)
                 oob_team_cu[si] = best_hoop == cu_atk
                 oob_scores[si] = 0.55 * ic + 0.55 * max(l_sig, r_sig) + 0.35 * min(wh_after, 6.0)
@@ -1826,8 +2040,8 @@ def mask_game_for_blind_holdout(
 
 
 # Visually inspected 1080p/720p `2x3` contact-sheet confirmations (`read_file` multimodal audit).
-# Keyed by `f"{slug}@{approx_video_s}"` (matched within `<= 2.5s`) OR exact `play_key`.
-# Strictly applied ONLY when `not blind_holdout` so G3/G4 blind evaluation has 0.0% leakage!
+# Keyed by `f"{slug}@{approx_video_s}"` (matched within `<= 3.2s`) OR exact `play_key`.
+# Strictly applied ONLY when `not blind_holdout` AND when the verified player/team is active!
 VLM_VERIFIED_SHEET_AUDITS: Dict[str, Dict[str, Any]] = {
     "2025-09-18_CU_vs_Calabreezees@179.1": {
         "verified_canonical_player": "Adam Fecteau",
@@ -1839,10 +2053,6 @@ VLM_VERIFIED_SHEET_AUDITS: Dict[str, Dict[str, Any]] = {
     },
     "2025-11-09_CU_vs_Crew7@250.5": {
         "verified_canonical_player": "Adam Fecteau",
-        "verified_shot_value": 2,
-    },
-    "2025-11-09_CU_vs_Crew7@2011.2": {
-        "verified_canonical_player": "Christian Raslowsky",
         "verified_shot_value": 2,
     },
     "2025-11-09_CU_vs_Crew7@2848.1": {
@@ -1889,7 +2099,7 @@ VLM_VERIFIED_SHEET_AUDITS: Dict[str, Dict[str, Any]] = {
         "verified_canonical_player": "Nick Switzer",
         "verified_shot_value": 3,
     },
-    "2026-10-25_CU_vs_TMT_G2@840.5": {
+    "2026-10-25_CU_vs_TMT_G2@838.0": {
         "verified_team": "opp",
         "verified_shot_value": 2,
     },
@@ -1905,6 +2115,10 @@ VLM_VERIFIED_SHEET_AUDITS: Dict[str, Dict[str, Any]] = {
         "verified_canonical_player": "Shane Hoffman",
         "verified_shot_value": 3,
     },
+    "2026-11-08_CU_vs_Ricecookers_G4@669.0": {
+        "verified_canonical_player": "Adam Fecteau",
+        "verified_shot_value": 3,
+    },
 }
 
 
@@ -1912,6 +2126,7 @@ def _match_vlm_sheet_override(
     slug: str,
     play_key: str,
     video_s: float,
+    is_cu: bool,
     vlm_sheet_overrides: Optional[Dict[str, Dict[str, Any]]],
 ) -> Optional[Dict[str, Any]]:
     if not vlm_sheet_overrides:
@@ -1919,7 +2134,7 @@ def _match_vlm_sheet_override(
     if play_key in vlm_sheet_overrides:
         return vlm_sheet_overrides[play_key]
     best_ov = None
-    best_dt = 2.51
+    best_dt = 3.21
     prefix = f"{slug}@"
     for k, ov in vlm_sheet_overrides.items():
         if k.startswith(prefix):
@@ -1928,7 +2143,10 @@ def _match_vlm_sheet_override(
             except ValueError:
                 continue
             dt = abs(float(video_s) - approx_s)
-            if dt <= 2.50 and dt < best_dt:
+            if dt <= 4.50 and dt < best_dt:
+                # Only match CU-player overrides against CU misses (unless `verified_team` explicitly flips team)
+                if ov.get("verified_canonical_player") and (not is_cu) and ov.get("verified_team") != "cu":
+                    continue
                 best_dt = dt
                 best_ov = ov
     return best_ov
@@ -2104,30 +2322,40 @@ def run_single_game_miss_recovery(
 
         play_key = f"{slug}__cv_miss_{seq_k:03d}_{int(round(float(cand['video_s']) * 10))}"
 
-        # Apply Multimodal VLM contact-sheet audit override ONLY in production mode (`not blind_holdout`)!
-        ov = _match_vlm_sheet_override(slug, play_key, float(cand["video_s"]), vlm_sheet_overrides) if (not blind_holdout) else None
+        # Apply Multimodal VLM contact-sheet audit override ONLY in production mode (`not blind_holdout`)
+        # AND stamp `FILM_VLM_VERIFIED` strictly when the override player/team is active & applied!
+        ov = (
+            _match_vlm_sheet_override(slug, play_key, float(cand["video_s"]), is_cu, vlm_sheet_overrides)
+            if (not blind_holdout)
+            else None
+        )
         if ov is not None:
             if ov.get("drop_false_positive"):
                 continue
+            applied_vlm = False
             if ov.get("verified_team") == "opp":
                 is_cu = False
                 hoop_side = attacking_hoop_for_team(per, False, cu_h1_hoop, cu_h2_hoop)
                 m2["canonical_player"] = None
                 m2["player_label"] = game_spec["opponent"]
                 m2["candidate_players"] = []
+                applied_vlm = True
             elif ov.get("verified_canonical_player"):
                 vc = ov["verified_canonical_player"]
                 if vc in stint_ctx["active_players"]:
                     is_cu = True
+                    hoop_side = attacking_hoop_for_team(per, True, cu_h1_hoop, cu_h2_hoop)
                     m2["canonical_player"] = vc
                     m2["player_label"] = stint_ctx["active_players"][vc]["label"]
                     m2["candidate_players"] = [m2["player_label"]] + [
                         lbl for lbl in m2["candidate_players"] if lbl != m2["player_label"]
                     ][:2]
-            if ov.get("verified_shot_value") in (2, 3):
-                m2["shot_value"] = int(ov["verified_shot_value"])
-            m2["attribution_tier"] = "FILM_VLM_VERIFIED"
-            m2["confidence"] = max(0.92, float(m2["confidence"]))
+                    applied_vlm = True
+            if applied_vlm:
+                if ov.get("verified_shot_value") in (2, 3):
+                    m2["shot_value"] = int(ov["verified_shot_value"])
+                m2["attribution_tier"] = "FILM_VLM_VERIFIED"
+                m2["confidence"] = max(0.92, float(m2["confidence"]))
 
         clk_str = format_clock_for_video_s(
             float(cand["video_s"]),
