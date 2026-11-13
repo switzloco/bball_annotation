@@ -1,0 +1,52 @@
+[
+  {
+    "season_idx": 13,
+    "tid": 2348,
+    "game": {
+      "id": 5812,
+      "status": "scheduled",
+      "home_score": 0,
+      "away_score": 0,
+      "period": 1,
+      "clock": "20:00",
+      "scheduled_at": "2026-11-16T01:00:00.000Z",
+      "season": "Holiday 2026",
+      "home_team_id": 2348,
+      "away_team_id": 2343,
+      "game_type": "regular",
+      "playoff_round": null,
+      "forfeit_team_id": null,
+      "home_team": "Campbell United",
+      "home_logo": "/uploads/logos/team-2348-bea8f3ee69f1-168.png",
+      "away_team": "Latto Talent",
+      "away_logo": null,
+      "division": "D2",
+      "venue": "James Lick HS"
+    }
+  },
+  {
+    "season_idx": 13,
+    "tid": 2348,
+    "game": {
+      "id": 5810,
+      "status": "scheduled",
+      "home_score": 0,
+      "away_score": 0,
+      "period": 1,
+      "clock": "20:00",
+      "scheduled_at": "2026-11-23T05:00:00.000Z",
+      "season": "Holiday 2026",
+      "home_team_id": 2348,
+      "away_team_id": 2351,
+      "game_type": "regular",
+      "playoff_round": null,
+      "forfeit_team_id": null,
+      "home_team": "Campbell United",
+      "home_logo": "/uploads/logos/team-2348-bea8f3ee69f1-168.png",
+      "away_team": "Sapa Boys",
+      "away_logo": null,
+      "division": "D2",
+      "venue": "The Grove CC"
+    }
+  }
+]

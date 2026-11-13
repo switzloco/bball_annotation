@@ -1,0 +1,55 @@
+{
+  "players": [],
+  "teams": [
+    {
+      "id": 478,
+      "name": "Campbell Divided",
+      "division": "Maroon"
+    },
+    {
+      "id": 58,
+      "name": "Campbell United",
+      "division": "Blue"
+    },
+    {
+      "id": 2348,
+      "name": "Campbell United",
+      "division": "D2"
+    },
+    {
+      "id": 510,
+      "name": "Campbell United",
+      "division": "Black"
+    },
+    {
+      "id": 532,
+      "name": "Campbell United",
+      "division": "Red East"
+    },
+    {
+      "id": 559,
+      "name": "Campbell United",
+      "division": "Red"
+    },
+    {
+      "id": 291,
+      "name": "Campbell United",
+      "division": "Sunday East"
+    },
+    {
+      "id": 1539,
+      "name": "Campbell United",
+      "division": "D3"
+    },
+    {
+      "id": 375,
+      "name": "Campbell United",
+      "division": "Black"
+    },
+    {
+      "id": 409,
+      "name": "Campbell United",
+      "division": "Black"
+    }
+  ]
+}
