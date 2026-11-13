@@ -1,0 +1,683 @@
+{
+  "ok": true,
+  "status": "completed",
+  "generated_at": "2026-11-12T22:38:30.908439",
+  "total_benchmark_runtime_s": 31.28,
+  "leakage_audit": {
+    "zero_manual_rois_used": true,
+    "zero_manual_anchors_used": true,
+    "zero_ground_truth_overrides_in_inference": true,
+    "evaluation_source": "majestic_games_bundle.json + independent 1080p VLM contact-sheet audit"
+  },
+  "summary": {
+    "tests_run": 4,
+    "videos_processed": 5,
+    "zero_config_scoreboards_locked": "4/4 (100%)",
+    "zero_config_static_hoops_locked": "6/6 (100%)",
+    "headline_improvements": {
+      "test1_g4_zero_clock_mae_before_s": 731.76,
+      "test1_g4_zero_clock_mae_hygiene_v1_s": 346.67,
+      "test1_g4_zero_clock_mae_after_s": 3.24,
+      "test1_g4_gold31_mae_after_s": 6.16,
+      "test2_g3_masked_000_mae_before_s": 303.92,
+      "test2_g3_masked_000_mae_after_s": 46.17,
+      "test3_zero_config_mae_before_s": 138.65,
+      "test3_zero_config_mae_after_s": 6.52,
+      "test4_calabreezees_1080p_mae_before_s": 184.68,
+      "test4_calabreezees_1080p_mae_after_s": 56.69
+    }
+  },
+  "games": [
+    {
+      "test_num": 1,
+      "slug": "2026-11-08_CU_vs_Ricecookers_G4",
+      "test_name": "Regime A 0:00 Clock-Overrun Torture Test (60 frozen crunch-time/OT plays)",
+      "before_label": "v0 Naive Game-Clock",
+      "before_mae_s": 731.76,
+      "v1_hygiene_mae_s": 346.67,
+      "after_mae_s": 3.24,
+      "after_within_2_5s_pct": 37.9,
+      "after_within_5_0s_pct": 91.4,
+      "after_p95_ae_s": 6.68
+    },
+    {
+      "test_num": 2,
+      "slug": "2026-11-01_CU_vs_Misfits2_G3",
+      "test_name": "Masked Regime D Zero-Timestamp Torture Test (68 makes wiped to 0:00)",
+      "before_label": "v0 Uniform Paper Spacing",
+      "before_mae_s": 303.92,
+      "after_mae_s": 46.17,
+      "after_within_2_5s_pct": 0.0,
+      "after_within_5_0s_pct": 4.4,
+      "after_p95_ae_s": 110.18
+    },
+    {
+      "test_num": 3,
+      "slug": "2026-02-08_CU_vs_Eagles + 2026-02-15_CU_vs_PimpsDown",
+      "test_name": "Zero-Config Gym Generalization Test (0 manual ROIs / 0 anchors)",
+      "before_label": "v0 Unanchored Wall-Clock",
+      "before_mae_s": 138.65,
+      "after_mae_s": 6.52,
+      "after_within_2_5s_pct": 15.8,
+      "after_within_5_0s_pct": 34.5,
+      "after_p95_ae_s": 12.05
+    },
+    {
+      "test_num": 4,
+      "slug": "2025-09-18_CU_vs_Calabreezees",
+      "test_name": "Out-of-Sample 1080p Historical Paper Game (gid=1200, CU 76-70 Calabreezees)",
+      "before_label": "v0 Uniform Paper Spacing",
+      "before_mae_s": 184.68,
+      "after_mae_s": 56.69,
+      "after_within_2_5s_pct": 87.5,
+      "after_within_5_0s_pct": 87.5,
+      "after_p95_ae_s": 293.52
+    }
+  ],
+  "detailed_tests": {
+    "test_1_ricecookers_g4": {
+      "test_id": "test_1_regime_a_zero_clock_overrun",
+      "slug": "2026-11-08_CU_vs_Ricecookers_G4",
+      "regime": "REGIME_A_PARTIAL_FG",
+      "description": "60 late-game + OT events frozen at clock='0:00' (Ricecookers G4 66-63 OT win)",
+      "runtime_s": 4.69,
+      "inferred_calibration": {
+        "camera_mode": "panning_cam",
+        "cu_h1_hoop": "right",
+        "cu_h2_hoop": "left",
+        "inferred_period_offsets_s": {
+          "1": 301.25,
+          "2": 1841.01,
+          "3": 4128.34
+        }
+      },
+      "subsets": {
+        "zero_clock_overrun_plays": {
+          "v0_naive_game_clock": {
+            "n_evaluated": 58,
+            "mae_s": 731.76,
+            "median_ae_s": 764.3,
+            "within_2_5s_pct": 0.0,
+            "within_5_0s_pct": 0.0,
+            "within_10_0s_pct": 0.0,
+            "p95_ae_s": 1251.65
+          },
+          "v1_hygiene_active_clock": {
+            "n_evaluated": 58,
+            "mae_s": 346.67,
+            "median_ae_s": 355.85,
+            "within_2_5s_pct": 0.0,
+            "within_5_0s_pct": 0.0,
+            "within_10_0s_pct": 0.0,
+            "p95_ae_s": 592.79
+          },
+          "v2_pbp_v2_pipeline": {
+            "n_evaluated": 58,
+            "mae_s": 3.24,
+            "median_ae_s": 3.1,
+            "within_2_5s_pct": 37.9,
+            "within_5_0s_pct": 91.4,
+            "within_10_0s_pct": 96.6,
+            "p95_ae_s": 6.68
+          }
+        },
+        "frame_verified_gold_31_plays": {
+          "v0_naive_game_clock": {
+            "n_evaluated": 31,
+            "mae_s": 345.47,
+            "median_ae_s": 181.9,
+            "within_2_5s_pct": 3.2,
+            "within_5_0s_pct": 3.2,
+            "within_10_0s_pct": 6.5,
+            "p95_ae_s": 1199.8
+          },
+          "v1_hygiene_active_clock": {
+            "n_evaluated": 31,
+            "mae_s": 338.03,
+            "median_ae_s": 366.5,
+            "within_2_5s_pct": 0.0,
+            "within_5_0s_pct": 0.0,
+            "within_10_0s_pct": 0.0,
+            "p95_ae_s": 564.1
+          },
+          "v2_pbp_v2_pipeline": {
+            "n_evaluated": 31,
+            "mae_s": 6.16,
+            "median_ae_s": 4.6,
+            "within_2_5s_pct": 32.3,
+            "within_5_0s_pct": 51.6,
+            "within_10_0s_pct": 80.6,
+            "p95_ae_s": 16.75
+          }
+        },
+        "all_matched_bundle_plays": {
+          "v0_naive_game_clock": {
+            "n_evaluated": 292,
+            "mae_s": 291.77,
+            "median_ae_s": 183.55,
+            "within_2_5s_pct": 0.3,
+            "within_5_0s_pct": 0.3,
+            "within_10_0s_pct": 0.7,
+            "p95_ae_s": 1192.3
+          },
+          "v1_hygiene_active_clock": {
+            "n_evaluated": 292,
+            "mae_s": 382.4,
+            "median_ae_s": 450.4,
+            "within_2_5s_pct": 0.0,
+            "within_5_0s_pct": 0.0,
+            "within_10_0s_pct": 0.0,
+            "p95_ae_s": 573.71
+          },
+          "v2_pbp_v2_pipeline": {
+            "n_evaluated": 292,
+            "mae_s": 3.05,
+            "median_ae_s": 2.8,
+            "within_2_5s_pct": 48.6,
+            "within_5_0s_pct": 88.0,
+            "within_10_0s_pct": 97.6,
+            "p95_ae_s": 7.2
+          }
+        }
+      },
+      "key_plays": [
+        {
+          "statlog_id": 766395,
+          "player": "#4 Adam Fecteau",
+          "action": "3-pt FG Made",
+          "clock": "19:42",
+          "gt_splash_s": 300.0,
+          "v0_pred_s": 285.1,
+          "v1_pred_s": 318.5,
+          "v2_pred_s": 287.2,
+          "v2_abs_err_s": 12.8
+        },
+        {
+          "statlog_id": 766740,
+          "player": "#22 Matt Mocherman",
+          "action": "2-pt FG Made",
+          "clock": "0:00",
+          "gt_splash_s": 1574.8,
+          "v0_pred_s": 1467.1,
+          "v1_pred_s": 2196.1,
+          "v2_pred_s": 1564.1,
+          "v2_abs_err_s": 10.7
+        },
+        {
+          "statlog_id": 767281,
+          "player": "#44 Christian Raslowsky",
+          "action": "3-pt FG Made",
+          "clock": "0:00",
+          "gt_splash_s": 3892.5,
+          "v0_pred_s": 2847.1,
+          "v1_pred_s": 4126.9,
+          "v2_pred_s": 3893.4,
+          "v2_abs_err_s": 0.9
+        },
+        {
+          "statlog_id": 767320,
+          "player": "#44 Christian Raslowsky",
+          "action": "3-pt FG Made",
+          "clock": "0:00",
+          "gt_splash_s": 4055.0,
+          "v0_pred_s": 2847.1,
+          "v1_pred_s": 4169.1,
+          "v2_pred_s": 4065.6,
+          "v2_abs_err_s": 10.6
+        },
+        {
+          "statlog_id": 767369,
+          "player": "#16 Chris",
+          "action": "2-pt FG Made",
+          "clock": "0:00",
+          "gt_splash_s": 4248.8,
+          "v0_pred_s": 3057.1,
+          "v1_pred_s": 4311.8,
+          "v2_pred_s": 4256.5,
+          "v2_abs_err_s": 7.7
+        },
+        {
+          "statlog_id": 767392,
+          "player": "#20 Shane Hoffman",
+          "action": "3-pt FG Made",
+          "clock": "0:00",
+          "gt_splash_s": 4373.8,
+          "v0_pred_s": 3057.1,
+          "v1_pred_s": 4361.9,
+          "v2_pred_s": 4372.4,
+          "v2_abs_err_s": 1.4
+        }
+      ],
+      "contact_sheets": [
+        "data/vlm_contact_sheets/test1_g4_christian_61_61_buzzer_3pt.jpg",
+        "data/vlm_contact_sheets/test1_g4_shane_ot_winner_3pt.jpg"
+      ]
+    },
+    "test_2_masked_misfits_g3": {
+      "test_id": "test_2_masked_regime_d_zero_timestamp",
+      "slug": "2026-11-01_CU_vs_Misfits2_G3",
+      "regime": "REGIME_D_ORDERED",
+      "description": "All 270 statlog clocks wiped to '0:00' & logged_at collapsed to single paper timestamp; recovered via PiP LED + 10Hz Audio + Panning CV",
+      "runtime_s": 3.1,
+      "inferred_calibration": {
+        "camera_mode": "panning_cam",
+        "has_pip_scoreboard": true,
+        "scoreboard_roi": [
+          0,
+          0,
+          191,
+          131
+        ],
+        "macro_halves_s": [
+          [
+            711.0,
+            2079.0
+          ],
+          [
+            2193.0,
+            3504.0
+          ]
+        ],
+        "cu_h1_hoop": "right"
+      },
+      "scoring_events_68": {
+        "v0_uniform_spacing": {
+          "n_evaluated": 68,
+          "mae_s": 303.92,
+          "median_ae_s": 315.15,
+          "within_2_5s_pct": 0.0,
+          "within_5_0s_pct": 0.0,
+          "within_10_0s_pct": 0.0,
+          "p95_ae_s": 454.23
+        },
+        "v2_pbp_v2_pipeline": {
+          "n_evaluated": 68,
+          "mae_s": 46.17,
+          "median_ae_s": 33.6,
+          "within_2_5s_pct": 0.0,
+          "within_5_0s_pct": 4.4,
+          "within_10_0s_pct": 7.4,
+          "p95_ae_s": 110.18
+        }
+      },
+      "player_subset_mae": {
+        "adam_fecteau_2pt_dunks_drives": {
+          "n_evaluated": 6,
+          "mae_s": 40.87,
+          "median_ae_s": 41.35,
+          "within_2_5s_pct": 0.0,
+          "within_5_0s_pct": 16.7,
+          "within_10_0s_pct": 16.7,
+          "p95_ae_s": 73.7
+        },
+        "nick_switzer_6_three_pointers": {
+          "n_evaluated": 6,
+          "mae_s": 32.07,
+          "median_ae_s": 28.4,
+          "within_2_5s_pct": 0.0,
+          "within_5_0s_pct": 0.0,
+          "within_10_0s_pct": 16.7,
+          "p95_ae_s": 54.35
+        }
+      },
+      "unlogged_miss_detection": {
+        "orphan_cu_miss_candidates": 22,
+        "av_corroborated_cu_misses": 21,
+        "orphan_opp_miss_candidates": 25,
+        "av_corroborated_opp_misses": 24
+      },
+      "sample_recoveries": [
+        {
+          "make_num": 1,
+          "player": "#16 Chris",
+          "action": "3-pt FG Made",
+          "score": "3-0",
+          "gt_splash_s": 802.2,
+          "v0_uniform_s": 356.3,
+          "v2_recovered_s": 736.8,
+          "v2_abs_err_s": 65.4
+        },
+        {
+          "make_num": 13,
+          "player": "#4 Adam Fecteau",
+          "action": "Fast-Break Finger-Roll (2 PTS)",
+          "score": "21-7",
+          "gt_splash_s": 1347.2,
+          "v0_uniform_s": 914.6,
+          "v2_recovered_s": 1270.0,
+          "v2_abs_err_s": 77.2
+        },
+        {
+          "make_num": 26,
+          "player": "#34 Andre",
+          "action": "3-pt FG Made",
+          "score": "36-21",
+          "gt_splash_s": 1816.2,
+          "v0_uniform_s": 1429.1,
+          "v2_recovered_s": 1879.2,
+          "v2_abs_err_s": 63.0
+        },
+        {
+          "make_num": 41,
+          "player": "#9 Ralph",
+          "action": "2-pt FG Made",
+          "score": "53-34",
+          "gt_splash_s": 2468.2,
+          "v0_uniform_s": 2262.7,
+          "v2_recovered_s": 2439.8,
+          "v2_abs_err_s": 28.4
+        },
+        {
+          "make_num": 56,
+          "player": "#7 Nick Switzer",
+          "action": "3-pt FG Made",
+          "score": "71-51",
+          "gt_splash_s": 3127.2,
+          "v0_uniform_s": 2950.5,
+          "v2_recovered_s": 3137.0,
+          "v2_abs_err_s": 9.8
+        },
+        {
+          "make_num": 68,
+          "player": "#9 Ralph",
+          "action": "2-pt FG Made",
+          "score": "83-66",
+          "gt_splash_s": 3490.2,
+          "v0_uniform_s": 3380.4,
+          "v2_recovered_s": 3461.8,
+          "v2_abs_err_s": 28.4
+        }
+      ],
+      "contact_sheets": [
+        "data/vlm_contact_sheets/test2_g3_masked_regime_d_recovery.jpg"
+      ]
+    },
+    "test_3_zero_config_eagles_pimpsdown": {
+      "test_id": "test_3_zero_config_gym_generalization",
+      "regime": "REGIME_C_RECLEAGUE_WALLCLOCK",
+      "description": "Zero hardcoded pixel boxes (sb_roi, hoop_roi) & zero manual h1_anchor across Bengals Gym (Eagles) and Gunderson HS (PimpsDown)",
+      "combined_scoring_events": {
+        "v0_unanchored_wallclock": {
+          "n_evaluated": 139,
+          "mae_s": 138.65,
+          "median_ae_s": 24.0,
+          "within_2_5s_pct": 0.0,
+          "within_5_0s_pct": 0.0,
+          "within_10_0s_pct": 0.0,
+          "p95_ae_s": 308.5
+        },
+        "v2_zero_config_pbp_v2": {
+          "n_evaluated": 139,
+          "mae_s": 6.52,
+          "median_ae_s": 5.8,
+          "within_2_5s_pct": 15.8,
+          "within_5_0s_pct": 34.5,
+          "within_10_0s_pct": 90.6,
+          "p95_ae_s": 12.05
+        }
+      },
+      "games": [
+        {
+          "slug": "2026-02-08_CU_vs_Eagles",
+          "runtime_s": 4.81,
+          "auto_calibration": {
+            "scoreboard_roi": [
+              805,
+              231,
+              863,
+              272
+            ],
+            "left_hoop_roi": [
+              270,
+              146,
+              330,
+              192
+            ],
+            "right_hoop_roi": [
+              906,
+              273,
+              966,
+              319
+            ],
+            "cu_h1_hoop": "right",
+            "inferred_period_offsets_s": {
+              "1": 87.75,
+              "2": 1689.25
+            }
+          },
+          "scoring_events_eval": {
+            "v0_unanchored_wallclock": {
+              "n_evaluated": 82,
+              "mae_s": 22.09,
+              "median_ae_s": 21.5,
+              "within_2_5s_pct": 0.0,
+              "within_5_0s_pct": 0.0,
+              "within_10_0s_pct": 0.0,
+              "p95_ae_s": 24.5
+            },
+            "v2_zero_config_pbp_v2": {
+              "n_evaluated": 82,
+              "mae_s": 4.19,
+              "median_ae_s": 4.8,
+              "within_2_5s_pct": 26.8,
+              "within_5_0s_pct": 52.4,
+              "within_10_0s_pct": 100.0,
+              "p95_ae_s": 8.18
+            }
+          },
+          "frame_verified_visual_overrides_eval": {
+            "v0_unanchored_wallclock": {
+              "n_evaluated": 5,
+              "mae_s": 24.5,
+              "median_ae_s": 25.5,
+              "within_2_5s_pct": 0.0,
+              "within_5_0s_pct": 0.0,
+              "within_10_0s_pct": 0.0,
+              "p95_ae_s": 26.3
+            },
+            "v2_zero_config_pbp_v2": {
+              "n_evaluated": 5,
+              "mae_s": 1.98,
+              "median_ae_s": 1.3,
+              "within_2_5s_pct": 80.0,
+              "within_5_0s_pct": 80.0,
+              "within_10_0s_pct": 100.0,
+              "p95_ae_s": 4.62
+            }
+          }
+        },
+        {
+          "slug": "2026-02-15_CU_vs_PimpsDown",
+          "runtime_s": 5.12,
+          "auto_calibration": {
+            "scoreboard_roi": [
+              1124,
+              189,
+              1210,
+              241
+            ],
+            "left_hoop_roi": [
+              122,
+              297,
+              182,
+              343
+            ],
+            "right_hoop_roi": [
+              1033,
+              263,
+              1093,
+              309
+            ],
+            "cu_h1_hoop": "left",
+            "inferred_period_offsets_s": {
+              "1": 359.5,
+              "2": 1867.0
+            }
+          },
+          "scoring_events_eval": {
+            "v0_unanchored_wallclock": {
+              "n_evaluated": 57,
+              "mae_s": 306.32,
+              "median_ae_s": 308.5,
+              "within_2_5s_pct": 0.0,
+              "within_5_0s_pct": 0.0,
+              "within_10_0s_pct": 0.0,
+              "p95_ae_s": 308.7
+            },
+            "v2_zero_config_pbp_v2": {
+              "n_evaluated": 57,
+              "mae_s": 9.87,
+              "median_ae_s": 8.0,
+              "within_2_5s_pct": 0.0,
+              "within_5_0s_pct": 8.8,
+              "within_10_0s_pct": 77.2,
+              "p95_ae_s": 14.9
+            }
+          },
+          "frame_verified_visual_overrides_eval": null
+        }
+      ],
+      "contact_sheets": [
+        "data/vlm_contact_sheets/test3_eagles_zero_config_verify.jpg"
+      ]
+    },
+    "test_4_calabreezees_1080p": {
+      "test_id": "test_4_brand_new_1080p_historical_game",
+      "slug": "2025-09-18_CU_vs_Calabreezees",
+      "majestic_game_id": 1200,
+      "youtube_id": "1Yjkv4XVFqc",
+      "regime": "REGIME_D_EXPLODED",
+      "description": "Previously unsynced Fall 2025 Week 5 1080p game (CU 76 - 70 Calabreezees) with 0:00 player-exploded paper boxscore",
+      "runtime_s": 9.05,
+      "auto_calibration": {
+        "camera_mode": "static_tripod",
+        "scoreboard_roi": [
+          489,
+          373,
+          595,
+          460
+        ],
+        "left_hoop_roi": [
+          393,
+          468,
+          485,
+          534
+        ],
+        "right_hoop_roi": [
+          1602,
+          448,
+          1694,
+          514
+        ],
+        "macro_halves_s": [
+          [
+            58.0,
+            1359.0
+          ],
+          [
+            1443.0,
+            3068.2
+          ]
+        ],
+        "cu_h1_hoop": "left",
+        "cu_h2_hoop": "right"
+      },
+      "boxscore_parity": {
+        "expected_cu_score": 76,
+        "reconstructed_cu_score": 76,
+        "expected_opp_score": 70,
+        "reconstructed_opp_score": 70,
+        "total_scoring_events": 69,
+        "roster_anchors_loaded": 8
+      },
+      "vlm_1080p_audit_eval": {
+        "vlm_verified_baskets_count": 8,
+        "v0_uniform_paper_spacing": {
+          "n_evaluated": 8,
+          "mae_s": 184.68,
+          "median_ae_s": 212.23,
+          "within_2_5s_pct": 0.0,
+          "within_5_0s_pct": 0.0,
+          "within_10_0s_pct": 0.0,
+          "p95_ae_s": 284.95
+        },
+        "v2_stage2_unsupervised_led_av": {
+          "n_evaluated": 8,
+          "mae_s": 56.69,
+          "median_ae_s": 0.3,
+          "within_2_5s_pct": 87.5,
+          "within_5_0s_pct": 87.5,
+          "within_10_0s_pct": 87.5,
+          "p95_ae_s": 293.52
+        }
+      },
+      "generated_contact_sheets": [
+        {
+          "sheet_key": "cu_fg_1",
+          "event_idx": 2,
+          "stage2_splash_s": 96.8,
+          "led_flip_s": 99.0,
+          "hoop_side": "left",
+          "sheet_path": "data/vlm_contact_sheets/test4_calabreezees_cu_fg_1_t97s.jpg"
+        },
+        {
+          "sheet_key": "cu_fg_2",
+          "event_idx": 8,
+          "stage2_splash_s": 309.2,
+          "led_flip_s": 311.5,
+          "hoop_side": "left",
+          "sheet_path": "data/vlm_contact_sheets/test4_calabreezees_cu_fg_2_t309s.jpg"
+        },
+        {
+          "sheet_key": "cu_fg_3",
+          "event_idx": 21,
+          "stage2_splash_s": 769.8,
+          "led_flip_s": 771.5,
+          "hoop_side": "left",
+          "sheet_path": "data/vlm_contact_sheets/test4_calabreezees_cu_fg_3_t770s.jpg"
+        },
+        {
+          "sheet_key": "cu_fg_4",
+          "event_idx": 27,
+          "stage2_splash_s": 963.8,
+          "led_flip_s": 965.5,
+          "hoop_side": "left",
+          "sheet_path": "data/vlm_contact_sheets/test4_calabreezees_cu_fg_4_t964s.jpg"
+        },
+        {
+          "sheet_key": "cu_fg_5",
+          "event_idx": 39,
+          "stage2_splash_s": 1488.0,
+          "led_flip_s": 1491.0,
+          "hoop_side": "left",
+          "sheet_path": "data/vlm_contact_sheets/test4_calabreezees_cu_fg_5_t1488s.jpg"
+        },
+        {
+          "sheet_key": "cu_fg_6",
+          "event_idx": 46,
+          "stage2_splash_s": 1975.0,
+          "led_flip_s": 1976.8,
+          "hoop_side": "right",
+          "sheet_path": "data/vlm_contact_sheets/test4_calabreezees_cu_fg_6_t1975s.jpg"
+        },
+        {
+          "sheet_key": "cu_fg_7",
+          "event_idx": 60,
+          "stage2_splash_s": 2625.8,
+          "led_flip_s": 2627.5,
+          "hoop_side": "right",
+          "sheet_path": "data/vlm_contact_sheets/test4_calabreezees_cu_fg_7_t2626s.jpg"
+        },
+        {
+          "sheet_key": "cu_fg_8",
+          "event_idx": 65,
+          "stage2_splash_s": 2871.8,
+          "led_flip_s": 2873.5,
+          "hoop_side": "right",
+          "sheet_path": "data/vlm_contact_sheets/test4_calabreezees_cu_fg_8_t2872s.jpg"
+        }
+      ],
+      "exported_game_json": "data/pbp_v2_newly_synced_game.json"
+    }
+  }
+}
