@@ -1897,15 +1897,20 @@ def build_franchise_roster(update_crew_master=False):
                     continue
                 if ev.get("is_cv_recovered_miss") or str(ev.get("type") or "").upper() == "MISS":
                     continue
-                vid_s = float(ev.get("s") or 0.0)
+                vid_s = float(ev["splash_s"]) if ev.get("splash_s") is not None else float(ev.get("s") or 0.0)
                 if vid_s <= 0.0:
                     continue
 
                 act = str(ev.get("action") or "").strip()
                 act_low = act.lower()
+                if "missed" in act_low or act_low.startswith("miss "):
+                    continue
                 desc = str(ev.get("desc") or "").strip()
                 desc_low = desc.lower()
                 pts_val = int(ev.get("pts_added") or 0)
+                hl_score = round(float(ev.get("highlight_score") or 0.0), 1)
+                is_and1_ev = bool(ev.get("is_and1"))
+                reel_end_ev = ev.get("reel_end_s")
                 per_lbl = str(ev.get("period_label") or ev.get("period") or "Game").strip()
                 clk_str = _extract_clock_from_event(ev)
                 play_id = ev.get("statlog_id") if ev.get("statlog_id") is not None else (ev.get("idx") if ev.get("idx") is not None else ev_idx)
@@ -1916,17 +1921,17 @@ def build_franchise_roster(update_crew_master=False):
                 primary_ck = _resolve_bundle_player(tid_val, ev.get("player"))
                 assist_ck = _resolve_bundle_player(tid_val, ev.get("assist_player"))
 
-                # Classify primary actor highlight
+                # Classify primary actor highlight (strictly play-based, zero player/jersey bias)
                 cat = None
                 is_clutch_kw = any(
                     kw in desc_low
-                    for kw in ("buzzer", "miracle", "dagger", "clutch", "go-ahead", "crunch-time", "overtime rejection", "game-tying")
+                    for kw in ("buzzer", "miracle", "dagger", "clutch", "go-ahead", "crunch-time", "overtime rejection", "game-tying", "at the horn")
                 )
-                if "game-winner" in desc_low or "game winner" in desc_low:
+                if "game-winner" in desc_low or "game winner" in desc_low or hl_score >= 128.0:
                     cat = "GAME_WINNER"
-                elif "dunk" in desc_low or "above-the-rim" in desc_low or (b_slug == "2026-11-01_CU_vs_Misfits2_G3" and int(round(vid_s)) == 2073):
+                elif "dunk" in desc_low or "above-the-rim" in desc_low:
                     cat = "DUNK" if "dunk" in desc_low else "CLUTCH"
-                elif is_clutch_kw and (pts_val > 0 or "block" in act_low or "steal" in act_low):
+                elif (is_clutch_kw or hl_score >= 75.0 or "charge" in act_low or is_and1_ev) and (pts_val > 0 or "block" in act_low or "steal" in act_low or "charge" in act_low):
                     cat = "CLUTCH"
                 elif pts_val == 3 or ("3-pt" in act_low and "made" in act_low):
                     cat = "3PT"
@@ -1937,39 +1942,50 @@ def build_franchise_roster(update_crew_master=False):
                 elif pts_val == 2 or ("2-pt" in act_low and "made" in act_low) or "layup" in act_low or "finger-roll" in act_low:
                     cat = "BUCKET"
 
+                vid_s_out = round(vid_s, 1)
                 if primary_ck and cat:
+                    hl_item = {
+                        "game_slug": b_slug,
+                        "date": gm["date"],
+                        "season_short": gm["season_short"],
+                        "opponent": gm["opponent"],
+                        "play_id": play_id,
+                        "video_s": vid_s_out,
+                        "splash_s": vid_s_out,
+                        "highlight_score": hl_score,
+                        "is_and1": is_and1_ev,
+                        "clock_str": clk_str,
+                        "period_label": per_lbl,
+                        "desc": desc,
+                        "category": cat,
+                        "pts_val": pts_val,
+                        "playback_mode": pb_mode,
+                        "yt_id": yt_id_val,
+                        "clip_url": clip_url,
+                    }
+                    if reel_end_ev is not None:
+                        hl_item["reel_end_s"] = round(float(reel_end_ev), 1)
                     player_highlight_candidates[primary_ck].append({
-                        "_sort": (src_tier, cat_priority[cat], -pts_val, -gm["season_idx"], -vid_s),
-                        "item": {
-                            "game_slug": b_slug,
-                            "date": gm["date"],
-                            "season_short": gm["season_short"],
-                            "opponent": gm["opponent"],
-                            "play_id": play_id,
-                            "video_s": round(vid_s, 1) if vid_s % 1 else int(vid_s),
-                            "clock_str": clk_str,
-                            "period_label": per_lbl,
-                            "desc": desc,
-                            "category": cat,
-                            "pts_val": pts_val,
-                            "playback_mode": pb_mode,
-                            "yt_id": yt_id_val,
-                            "clip_url": clip_url,
-                        },
+                        "_sort": (src_tier, -hl_score, cat_priority[cat], -pts_val, -gm["season_idx"], -vid_s),
+                        "item": hl_item,
                     })
 
                 # Also emit ASSIST highlight for the passer on synced made field goals
                 if assist_ck and assist_ck != primary_ck and pts_val >= 2:
-                    ast_cat = "GAME_WINNER" if ("game-winner" in desc_low or "game winner" in desc_low) else "ASSIST"
+                    ast_cat = "GAME_WINNER" if ("game-winner" in desc_low or "game winner" in desc_low or hl_score >= 128.0) else "ASSIST"
+                    ast_score = round(max(24.0, hl_score * 0.85), 1)
                     player_highlight_candidates[assist_ck].append({
-                        "_sort": (src_tier, cat_priority[ast_cat], -pts_val, -gm["season_idx"], -vid_s),
+                        "_sort": (src_tier, -ast_score, cat_priority[ast_cat], -pts_val, -gm["season_idx"], -vid_s),
                         "item": {
                             "game_slug": b_slug,
                             "date": gm["date"],
                             "season_short": gm["season_short"],
                             "opponent": gm["opponent"],
                             "play_id": f"{play_id}_ast",
-                            "video_s": round(vid_s, 1) if vid_s % 1 else int(vid_s),
+                            "video_s": vid_s_out,
+                            "splash_s": vid_s_out,
+                            "highlight_score": ast_score,
+                            "is_and1": is_and1_ev,
                             "clock_str": clk_str,
                             "period_label": per_lbl,
                             "desc": desc,

@@ -32,6 +32,11 @@ from collections import defaultdict
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from pbp_v2.highlight_splash_refiner import (
+    apply_global_highlight_refinement,
+    score_and_rank_game_highlights,
+)
+
 from majestic_hygiene import (
     HYGIENE_VERSION,
     REBOUND_STAT_TYPES,
@@ -297,38 +302,9 @@ def stat_action_label(s):
 
 
 def build_highlights_and_top5(events):
-    cu_hi = [
-        e for e in events
-        if e.get("is_cu") and (
-            int(e.get("pts_added") or 0) >= 2
-            or e.get("action") in ("Charge Drawn", "Block", "Steal")
-        )
-    ]
-    # Prioritize clutch/OT 3s -> Charges -> 3PTs -> Blocks/Steals -> 2PTs with diverse players
-    ot_3s = [e for e in cu_hi if e.get("period") in ("OT", "Overtime") and e.get("pts_added") == 3]
-    chgs = [e for e in cu_hi if e.get("action") == "Charge Drawn"]
-    reg_3s = [e for e in cu_hi if e.get("pts_added") == 3 and e not in ot_3s]
-    defs = [e for e in cu_hi if e.get("action") in ("Block", "Steal")]
-    twos = [e for e in cu_hi if e.get("pts_added") == 2]
-
-    top5 = []
-    seen_players = set()
-    # Pass 1: Distinct players first for balanced highlights
-    for cand in (ot_3s + chgs + reg_3s + defs + twos):
-        p = cand.get("player")
-        if cand not in top5 and p not in seen_players:
-            top5.append(cand)
-            seen_players.add(p)
-            if len(top5) == 5:
-                break
-    # Pass 2: Fill up to 5 if fewer than 5 distinct highlight players
-    if len(top5) < 5:
-        for cand in (ot_3s + chgs + reg_3s + defs + twos + cu_hi):
-            if cand not in top5:
-                top5.append(cand)
-                if len(top5) == 5:
-                    break
-    return cu_hi[:18], top5[:5]
+    tmp_entry = {"config": {}, "events": events}
+    score_and_rank_game_highlights("_inline", tmp_entry)
+    return tmp_entry.get("cu_highlight_events", [])[:15], tmp_entry.get("top5_team_events", [])[:5]
 
 
 def reconstruct_live_game(cat_row, gdata, yt_meta, hygiene, clean_logs, name_resolver, season_rec_str):
@@ -1836,13 +1812,17 @@ def inject_10g_miss_recovery_into_bundle(out_bundle, summary_games, miss_data, n
                 "collab_status": "needs_miss_shooter_verify" if attr_tier == "NEEDS_COLLAB_VERIFY" else "cv_miss_verified",
             })
 
-        # Insert each new miss immediately after the last existing event with `s <= video_s`
-        # so existing Gold event relative order and running scores remain 100% invariant!
+        # Insert each new miss immediately after the last existing event whose `splash_s <= video_s`
+        # so missed shots sit causally BEFORE their subsequent rebounds while keeping running scores 100% invariant!
         buckets_after = defaultdict(list)
         for m_ev in accepted_new_misses:
             ins_after = -1
             for k_idx, ex_ev in enumerate(existing_events):
-                if float(ex_ev.get("s") or 0.0) <= m_ev["video_s"]:
+                ex_s_raw = float(ex_ev.get("s") or 0.0)
+                ex_sp_raw = float(ex_ev["splash_s"]) if ex_ev.get("splash_s") is not None else ex_s_raw
+                if slug == "2026-11-01_CU_vs_Misfits2_G3" and (ex_s_raw - ex_sp_raw) > 500.0:
+                    ex_sp_raw += 688.0
+                if ex_sp_raw <= m_ev["video_s"] + 1e-6:
                     ins_after = k_idx
             buckets_after[ins_after].append(m_ev)
 
@@ -2565,6 +2545,25 @@ def main():
     injected_games_cnt, injected_misses_cnt, miss_collab_cards = inject_10g_miss_recovery_into_bundle(
         out_bundle, summary_games, miss_data, name_resolver, calibrated_by_slug
     )
+
+    # Apply global Wave-4 highlight splash refinement, per-video-part causal monotonicity,
+    # tight `s` sync (`|splash_s - s| <= 1.5s`), and player-neutral excitement ranking across ALL 107 games
+    highlight_audit_doc = apply_global_highlight_refinement(
+        out_bundle,
+        audit_json_path=os.path.join(WORKSPACE_ROOT, "data", "highlight_sync_audit.json"),
+        use_cached_mp4_refinements=True,
+        write_audit_json=True,
+    )
+    # Refresh miss_collab_cards `s` / `t` / `event_idx` from refined bundle events
+    for mc in miss_collab_cards:
+        b_ent = out_bundle.get(mc.get("game_slug"))
+        if isinstance(b_ent, dict):
+            for ev_m in b_ent.get("events", []):
+                if ev_m.get("play_key") == mc.get("play_key"):
+                    mc["s"] = ev_m.get("s", mc["s"])
+                    mc["t"] = ev_m.get("t", mc["t"])
+                    mc["event_idx"] = ev_m.get("idx", mc["event_idx"])
+                    break
 
     # Build Active-Learning Top-60 Uncertain Plays Queue across watchable Campbell United games
     # Enforce max 3 plays per single game so the Top-60 spans ~25-35 distinct games across the franchise!
