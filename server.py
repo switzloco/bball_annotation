@@ -1168,7 +1168,7 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
 
             last_action_result = None
 
-            if action == "collab_calibrate":
+            if action in ("collab_calibrate", "collab_calibrate_play"):
                 session_id = str(body.get("game_slug") or body.get("session_id") or "2026-10-31").strip()
                 pkey = str(body.get("play_key", "")).strip()
                 if session_id and pkey:
@@ -1177,14 +1177,37 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                     if session_id not in data["collab_calibrations"]:
                         data["collab_calibrations"][session_id] = {}
                     prev_cal = dict(data["collab_calibrations"][session_id].get(pkey) or {})
+                    v_player = (
+                        body.get("verified_player")
+                        if body.get("verified_player") is not None
+                        else body.get("player", prev_cal.get("verified_player", prev_cal.get("player", "")))
+                    )
+                    v_assist = (
+                        body.get("verified_assist")
+                        if body.get("verified_assist") is not None
+                        else body.get("assist_player", prev_cal.get("verified_assist", prev_cal.get("assist_player", "")))
+                    )
+                    v_action = (
+                        body.get("verified_action")
+                        if body.get("verified_action") is not None
+                        else body.get("action_label", prev_cal.get("verified_action", ""))
+                    )
+                    v_splash = (
+                        body.get("splash_s")
+                        if body.get("splash_s") is not None
+                        else body.get("calibrated_s", prev_cal.get("splash_s", prev_cal.get("calibrated_s")))
+                    )
                     new_cal = {
                         "play_key": pkey,
                         "status": body.get("status", prev_cal.get("status", "verified")),
-                        "verified_player": body.get("verified_player", prev_cal.get("verified_player", "")),
-                        "verified_assist": body.get("verified_assist", prev_cal.get("verified_assist", "")),
-                        "verified_action": body.get("verified_action", prev_cal.get("verified_action", "")),
+                        "verified_player": v_player,
+                        "player": v_player,
+                        "verified_assist": v_assist,
+                        "assist_player": v_assist,
+                        "verified_action": v_action,
                         "start_s": body.get("start_s", prev_cal.get("start_s")),
-                        "splash_s": body.get("splash_s", prev_cal.get("splash_s")),
+                        "splash_s": v_splash,
+                        "calibrated_s": v_splash,
                         "orig_s": body.get("orig_s", prev_cal.get("orig_s")),
                         "led_clock": body.get("led_clock", prev_cal.get("led_clock", "")),
                         "note": (body.get("note") or prev_cal.get("note") or "").strip(),
@@ -1203,14 +1226,14 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                         "session_id": session_id,
                         "game_slug": session_id,
                         "dataset_split": "collab_gold_verified",
-                        "event": "collab_calibrate",
+                        "event": action,
                         "play_key": pkey,
                         "drift_delta_s": drift_s,
                         "calibration": new_cal,
                     }
                     last_action_result = {
                         "ok": True,
-                        "action": "collab_calibrate",
+                        "action": action,
                         "game_slug": session_id,
                         "play_key": pkey,
                         "drift_delta_s": drift_s,
