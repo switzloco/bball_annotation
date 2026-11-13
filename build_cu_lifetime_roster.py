@@ -23,6 +23,7 @@ Strictly enforces:
 import json
 import os
 import re
+import sys
 import urllib.request
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -50,9 +51,69 @@ SEASON_TIDS = [
 ]
 
 CHAMPIONSHIP_SEASONS = {
-    532: {"won_championship": True, "championship_game_id": 1591, "label": "Holiday 2024 Red East Champions (7-1)"},
-    442: {"won_championship": True, "championship_game_id": 1353, "label": "Summer 2025 Maroon Champions (6-3, 6-Game Win Streak)"},
-    1767: {"won_championship": True, "championship_game_id": 5211, "label": "Fall 2026 D3 Champions (W 76-66 vs Mustangs)"},
+    532: {
+        "won_championship": True,
+        "championship_game_id": 1591,
+        "label": "Holiday 2024 Red East Champions (7-1)",
+        "season": "Holiday 2024",
+        "season_short": "Holiday '24",
+        "division": "Red East",
+        "finals_opponent": "GTBB",
+        "finals_score_str": "W 72-61",
+    },
+    442: {
+        "won_championship": True,
+        "championship_game_id": 1353,
+        "label": "Summer 2025 Maroon Champions (6-3, 6-Game Win Streak)",
+        "season": "Summer 2025",
+        "season_short": "Summer '25",
+        "division": "Maroon",
+        "finals_opponent": "Treez",
+        "finals_score_str": "W 76-53",
+    },
+    1767: {
+        "won_championship": True,
+        "championship_game_id": 5211,
+        "label": "Fall 2026 D3 Champions (W 76-66 vs Mustangs)",
+        "season": "Fall 2026",
+        "season_short": "Fall '26",
+        "division": "D3",
+        "finals_opponent": "Mustangs",
+        "finals_score_str": "W 76-66",
+    },
+}
+
+FINALS_GAME_IDS = {1591, 1353, 121, 5211}
+CHAMPIONSHIP_WIN_GAME_IDS = {1591, 1353, 5211}
+
+# Verified snapshot of Official Majestic API probe (`mh.majesticstats.com/api/games/standings` & `/api/stats/leaders`):
+# Note: `/api/awards` and `/api/champions` return HTTP 404 (Majestic stores zero subjective MVP/All-League awards).
+OFFICIAL_MAJESTIC_STANDINGS_BY_TID = {
+    291: {"division": "Sunday East", "rank": 2, "teams_in_division": 6},
+    559: {"division": "Red", "rank": 3, "teams_in_division": 7},
+    532: {"division": "Red East", "rank": 1, "teams_in_division": 5},
+    510: {"division": "Black", "rank": 1, "teams_in_division": 6},
+    478: {"division": "Maroon", "rank": 7, "teams_in_division": 7},
+    442: {"division": "Maroon", "rank": 2, "teams_in_division": 12},
+    409: {"division": "Black", "rank": 2, "teams_in_division": 8},
+    375: {"division": "Black", "rank": 6, "teams_in_division": 6},
+    13: {"division": "Maroon", "rank": 3, "teams_in_division": 8},
+    58: {"division": "Blue", "rank": 5, "teams_in_division": 6},
+    1539: {"division": "D3", "rank": 1, "teams_in_division": 6},
+    1767: {"division": "D3", "rank": 3, "teams_in_division": 6},
+    2348: {"division": "D2", "rank": 2, "teams_in_division": 6, "in_progress": True},
+}
+
+OFFICIAL_MAJESTIC_DIVISION_TITLES = {
+    "Christian Raslowsky": [
+        {"season": "Summer 2025", "season_short": "Summer '25", "division": "Maroon", "stat": "RPG", "val": 10.8, "gp": 5},
+        {"season": "Winter 2026", "season_short": "Winter '26", "division": "Maroon", "stat": "APG", "val": 5.7, "gp": 7},
+        {"season": "Spring 2026", "season_short": "Spring '26", "division": "Blue", "stat": "APG", "val": 2.8, "gp": 4},
+        {"season": "Fall 2026", "season_short": "Fall '26", "division": "D3", "stat": "APG", "val": 4.0, "gp": 4},
+    ],
+    "Adam Fecteau": [
+        {"season": "Fall 2025", "season_short": "Fall '25", "division": "Black", "stat": "BPG", "val": 1.7, "gp": 6},
+    ],
 }
 
 EXISTING_GOLD_SLUGS = {
@@ -73,9 +134,9 @@ EXISTING_GOLD_SLUGS = {
 RECLEAGUE_WALLCLOCK_GAMES = {
     "2025-11-09_CU_vs_Crew7_recleague.json": ("Holiday 2025", 375, 1093),
     "2026-02-08_CU_vs_Eagles_recleague.json": ("Winter 2026", 13, 99),
-    "2026-02-15_CU_vs_PimpsDown_recleague.json": ("Winter 2026", 13, 59),
     "2026-03-01_CU_vs_Treez_Playoffs_recleague.json": ("Winter 2026", 13, 120),
     "2026-03-01_CU_vs_LattoTalent_Champ_recleague.json": ("Winter 2026", 13, 121),
+    "2026-02-15_CU_vs_PimpsDown_recleague.json": ("Winter 2026", 13, 59),
 }
 
 # Canonical player metadata: neutral, symmetric, objective basketball descriptions (Rules D2, D4, D5)
@@ -93,7 +154,7 @@ CANONICAL_PLAYER_META = {
             "footwear_and_gear": "Campbell United #4 jersey (wore spare #9 in Summer '26 G3906), white left-leg compression sleeve, white shoes",
             "court_signature": "Transition pull-up 3-pointers, right-wing jumpers, weak-side blocks & above-the-rim finishes",
         },
-        "film_verified_note": "3x 1080p-verified dunks in Holiday '26 G3",
+        "film_verified_note": "1080p-verified 10'4.5\" above-the-rim dunk attempt vs Treez & 9'8.5\" buzzer finish vs Misfits 2",
     },
     "Matt Mocherman": {
         "player_id": "cu_22_matt",
@@ -635,6 +696,60 @@ def compute_ppr(pts, reb, ast, stl, blk, tov, pf, chg=0):
     return round(pts + 1.2 * reb + 1.5 * ast + 2.0 * stl + 2.0 * blk + 2.5 * chg - 1.0 * tov - 0.5 * pf, 1)
 
 
+def compute_game_score(pts, fgm, clean_fga, ftm, fta, reb, ast, stl, blk, pf, tov, is_partial_fg=False, tov_reliable=False):
+    """
+    Hollinger Game Score adapted for Majestic's two shot-tracking regimes:
+    - Regime A (`is_partial_fg == True`): exact shot-attempt Hollinger Game Score
+      `pts + 0.4*fgm - 0.7*clean_fga - 0.4*max(0, fta - ftm) + 0.7*reb + 0.7*ast + stl + 0.7*blk - 0.4*pf - tov_rel`
+    - Regimes B/C/D (`MAKES_ONLY`): `pts + 0.7*reb + 0.7*ast + stl + 0.7*blk - 0.4*pf - tov_rel`
+      (avoids applying fake `0.4*fgm - 0.7*fgm = -0.3*fgm` penalty where `FGA == FGM`).
+    Turnovers are subtracted strictly in games passing `tov_tracking_reliable` (`combined_logged_tov >= 10`).
+    """
+    tov_term = float(tov) if tov_reliable else 0.0
+    base = float(pts) + 0.7 * float(reb) + 0.7 * float(ast) + float(stl) + 0.7 * float(blk) - 0.4 * float(pf) - tov_term
+    if is_partial_fg:
+        base += 0.4 * float(fgm) - 0.7 * float(clean_fga) - 0.4 * float(max(0, fta - ftm))
+    return round(base, 1)
+
+
+def compute_ts_pct(pts, clean_fga, fta):
+    """True Shooting % (`100 * PTS / (2 * (FGA + 0.44 * FTA))`), strictly for `REGIME_A_PARTIAL_FG`."""
+    denom = 2.0 * (float(clean_fga) + 0.44 * float(fta))
+    if denom <= 0.0:
+        return None
+    return round(100.0 * float(pts) / denom, 1)
+
+
+def compute_efg_pct(fgm, threepm, clean_fga):
+    """Effective FG% (`100 * (FGM + 0.5 * 3PM) / FGA`), strictly for `REGIME_A_PARTIAL_FG`."""
+    if float(clean_fga) <= 0.0:
+        return None
+    return round(100.0 * (float(fgm) + 0.5 * float(threepm)) / float(clean_fga), 1)
+
+
+def normalize_opponent_name(raw_name):
+    """
+    Normalizes franchise opponent names across all 13 Majestic seasons while keeping distinct
+    sub-squads (`Misfits` vs `Misfits 2`, `Yay Area's Finest (Justus)` vs `(Rich)`) separate.
+    """
+    nm = re.sub(r"\s+", " ", (raw_name or "Opponent").strip())
+    low = nm.lower()
+    if low in ("calabreezees", "calabreezes", "calabrezees"):
+        return "Calabreezees"
+    if low in ("treez", "7 trees", "7 treez"):
+        return "Treez"
+    if low in ("wolfpack", "san jose wolfpack"):
+        return "Wolfpack"
+    if low == "out of shape":
+        return "Out Of Shape"
+    return nm
+
+
+def make_opp_id(opp_name):
+    slug = re.sub(r"[^a-z0-9]+", "_", opp_name.lower()).strip("_")
+    return f"opp_{slug}"
+
+
 def parse_wall_clock_sec(wc):
     try:
         dt = datetime.strptime((wc or "").strip(), "%I:%M:%S %p")
@@ -643,8 +758,60 @@ def parse_wall_clock_sec(wc):
         return None
 
 
-def build_franchise_roster():
+def load_catalog_and_bundle():
+    cat_by_gid = {}
+    cat_path = os.path.join(BASE_DIR, "data", "cu_games_catalog.json")
+    if os.path.exists(cat_path):
+        with open(cat_path, "r", encoding="utf-8") as f:
+            cat = json.load(f)
+        for g in cat.get("games", []):
+            if g.get("game_id") is not None:
+                cat_by_gid[int(g["game_id"])] = g
+
+    bundle_path = os.path.join(BASE_DIR, "majestic_games_bundle.json")
+    bundle = {}
+    if os.path.exists(bundle_path):
+        with open(bundle_path, "r", encoding="utf-8") as f:
+            bundle = json.load(f)
+    return cat_by_gid, bundle
+
+
+def determine_playback_info(gid, slug, cat_by_gid, bundle):
+    """Returns `(playback_mode, yt_id)` where `playback_mode` is `'local' | 'yt' | 'paper'`."""
+    c_row = cat_by_gid.get(gid) or {}
+    b_obj = bundle.get(slug) if isinstance(bundle, dict) else None
+    b_cfg = (b_obj.get("config") or {}) if isinstance(b_obj, dict) else {}
+
+    yt_id = (
+        str(b_cfg.get("yt_id") or c_row.get("yt_id") or c_row.get("mh_yt_id") or c_row.get("eugene_yt_id") or "").strip()
+        or None
+    )
+
+    has_local = False
+    if b_cfg.get("has_video") or b_cfg.get("archive_mode") == "mp4_gold":
+        has_local = True
+    elif str(b_cfg.get("video_url") or c_row.get("gcs_video_url") or "").startswith("https://storage.googleapis.com/"):
+        has_local = True
+    else:
+        for cand in (
+            c_row.get("local_mp4_path"),
+            os.path.join(BASE_DIR, "majestic_oct2026", f"{slug}.mp4"),
+            os.path.join(BASE_DIR, "majestic_games", f"{slug}.mp4"),
+        ):
+            if cand and os.path.isfile(cand):
+                has_local = True
+                break
+
+    if has_local:
+        return "local", yt_id
+    if yt_id or b_cfg.get("has_youtube"):
+        return "yt", yt_id
+    return "paper", None
+
+
+def build_franchise_roster(update_crew_master=False):
     seasons_loaded, catalog_slugs = load_team_and_games()
+    cat_by_gid, bundle = load_catalog_and_bundle()
 
     # Track global sums for mathematical verification
     raw_boxscore_totals = defaultdict(int)
@@ -654,6 +821,28 @@ def build_franchise_roster():
     total_losses = 0
     all_game_meta = {}
     season_summaries = []
+
+    # Per-game team boxscore totals (for player share-in-GP and reliable TOV rollups)
+    team_totals_by_gid = defaultdict(lambda: defaultdict(int))
+    reliable_tov_games_count = 0
+    team_tov_in_reliable_games = 0
+    team_ast_in_reliable_games = 0
+
+    # Opponent accumulators across all 96 finished games
+    opp_games_records = []
+    opp_player_game_rows = []
+    opp_regime_a_rollup = {
+        "gp": 0,
+        "fgm": 0,
+        "raw_fga": 0,
+        "clean_fga": 0,
+        "threepm": 0,
+        "clean_threepa": 0,
+        "ftm": 0,
+        "fta": 0,
+        "pts": 0,
+        "orphan_opp_misses": 0,
+    }
 
     # Per-player accumulators
     player_rostered_seasons = defaultdict(set)
@@ -666,16 +855,31 @@ def build_franchise_roster():
         "games_count": 0,
         "game_ids": [],
         "game_slugs": [],
+        "team_pts": 0,
         "team_fgm": 0,
         "team_raw_fga": 0,
         "team_clean_fga": 0,
         "team_threepm": 0,
+        "team_clean_threepa": 0,
+        "team_ftm": 0,
+        "team_fta": 0,
         "team_orphan_opp_dreb": 0,
         "team_imputed_fga": 0,
         "per_game_hygiene": [],
     }
 
-    # Chronological assist synergy accumulators
+    # Pre-index Gold / VLM-synced bundle slugs so their verified assist pairs override raw statlog without double-counting
+    gold_bundle_by_gid = {}
+    if isinstance(bundle, dict):
+        for b_slug, b_obj in bundle.items():
+            if not isinstance(b_obj, dict):
+                continue
+            b_cfg = b_obj.get("config") or {}
+            b_gid = b_cfg.get("majestic_game_id")
+            if b_gid is not None and b_cfg.get("archive_mode") in ("mp4_gold", "pbp_v2_3stage_av_led_vlm_synced"):
+                gold_bundle_by_gid[int(b_gid)] = (b_slug, b_obj)
+
+    # Chronological + Gold-film assist synergy accumulators
     assist_duos = defaultdict(lambda: {
         "assists": 0,
         "two_pt_ast": 0,
@@ -768,30 +972,49 @@ def build_franchise_roster():
                 pbp_regime = "REGIME_D_ZERO_CLOCK_PAPER"
             s_regimes.add(pbp_regime)
 
-            # Identify fat-finger dropped shot attempts per player in PARTIAL_FG games
+            # Identify fat-finger dropped shot attempts per player in PARTIAL_FG games (both CU & Opponent)
             clean_ids = {r["id"] for r in clean_logs}
             dropped_fga_by_pid = defaultdict(int)
             dropped_3pa_by_pid = defaultdict(int)
+            opp_dropped_fga_by_pid = defaultdict(int)
+            opp_dropped_3pa_by_pid = defaultdict(int)
             for r in raw_nonnull_logs:
-                if r.get("team_id") == tid and r.get("stat_type") == "shot" and r["id"] not in clean_ids:
-                    dropped_fga_by_pid[r.get("player_id")] += 1
-                    if int(r.get("value") or 0) == 3:
-                        dropped_3pa_by_pid[r.get("player_id")] += 1
+                if r.get("stat_type") == "shot" and r["id"] not in clean_ids:
+                    if r.get("team_id") == tid:
+                        dropped_fga_by_pid[r.get("player_id")] += 1
+                        if int(r.get("value") or 0) == 3:
+                            dropped_3pa_by_pid[r.get("player_id")] += 1
+                    else:
+                        opp_dropped_fga_by_pid[r.get("player_id")] += 1
+                        if int(r.get("value") or 0) == 3:
+                            opp_dropped_3pa_by_pid[r.get("player_id")] += 1
+
+            playback_mode, game_yt_id = determine_playback_info(gid, slug, cat_by_gid, bundle)
+            norm_opp_name = normalize_opponent_name(opp_name)
 
             if is_partial_fg:
                 bx_cu_active = [b for b in gd.get("boxscore", []) if b.get("team_id") == tid and not b.get("dnp")]
                 fgm_t = sum(int(b.get("fgm") or 0) for b in bx_cu_active)
                 raw_fga_t = sum(int(b.get("fga") or 0) for b in bx_cu_active)
                 tpm_t = sum(int(b.get("three_pm") or 0) for b in bx_cu_active)
-                clean_fga_t = raw_fga_t - sum(dropped_fga_by_pid.values())
+                raw_3pa_t = sum(int(b.get("three_pa") or 0) for b in bx_cu_active)
+                ftm_t = sum(int(b.get("ftm") or 0) for b in bx_cu_active)
+                fta_t = sum(int(b.get("fta") or 0) for b in bx_cu_active)
+                pts_t = sum(int(b.get("points") or 0) for b in bx_cu_active)
+                clean_fga_t = max(fgm_t, raw_fga_t - sum(dropped_fga_by_pid.values()))
+                clean_3pa_t = max(tpm_t, raw_3pa_t - sum(dropped_3pa_by_pid.values()))
                 orphan_opp = int(hyg["orphan_unlogged_team_misses"] or 0)
                 partial_fg_team_rollup["games_count"] += 1
                 partial_fg_team_rollup["game_ids"].append(gid)
                 partial_fg_team_rollup["game_slugs"].append(slug)
+                partial_fg_team_rollup["team_pts"] += pts_t
                 partial_fg_team_rollup["team_fgm"] += fgm_t
                 partial_fg_team_rollup["team_raw_fga"] += raw_fga_t
                 partial_fg_team_rollup["team_clean_fga"] += clean_fga_t
                 partial_fg_team_rollup["team_threepm"] += tpm_t
+                partial_fg_team_rollup["team_clean_threepa"] += clean_3pa_t
+                partial_fg_team_rollup["team_ftm"] += ftm_t
+                partial_fg_team_rollup["team_fta"] += fta_t
                 partial_fg_team_rollup["team_orphan_opp_dreb"] += orphan_opp
                 partial_fg_team_rollup["team_imputed_fga"] += (clean_fga_t + orphan_opp)
                 partial_fg_team_rollup["per_game_hygiene"].append({
@@ -802,9 +1025,11 @@ def build_franchise_roster():
                     "score_str": score_str,
                     "logged_fg": hyg["logged_fg"],
                     "logged_efg_pct": hyg["logged_efg_pct"],
+                    "logged_ts_pct": compute_ts_pct(pts_t, clean_fga_t, fta_t),
                     "imputed_true_fg": hyg["imputed_true_fg"],
                     "imputed_true_fg_pct": hyg["imputed_true_fg_pct"],
                     "imputed_true_efg_pct": hyg["imputed_true_efg_pct"],
+                    "imputed_true_ts_pct": compute_ts_pct(pts_t, clean_fga_t + orphan_opp, fta_t),
                     "fat_finger_misses_removed": sum(dropped_fga_by_pid.values()),
                     "orphan_opp_dreb": orphan_opp,
                 })
@@ -820,11 +1045,15 @@ def build_franchise_roster():
                 "team_name": team_name,
                 "division": division,
                 "opponent": opp_name,
+                "opponent_normalized": norm_opp_name,
                 "cu_score": cu_score,
                 "opp_score": opp_score,
                 "won": won,
                 "score_str": score_str,
                 "pbp_regime": pbp_regime,
+                "playback_mode": playback_mode,
+                "yt_id": game_yt_id,
+                "tov_reliable": tov_reliable,
             }
 
             sl_pids = {
@@ -832,10 +1061,117 @@ def build_franchise_roster():
                 for r in raw_nonnull_logs
                 if r.get("team_id") == tid and r.get("player_id") is not None
             }
+            opp_sl_pids = {
+                r.get("player_id")
+                for r in raw_nonnull_logs
+                if r.get("team_id") != tid and r.get("player_id") is not None
+            }
+
+            if tov_reliable:
+                reliable_tov_games_count += 1
+
+            # Aggregate opponent boxscore for `data/cu_opponents_history.json`
+            g_opp_fgm = 0
+            g_opp_raw_fga = 0
+            g_opp_clean_fga = 0
+            g_opp_2pm = 0
+            g_opp_3pm = 0
+            g_opp_clean_3pa = 0
+            g_opp_ftm = 0
+            g_opp_fta = 0
+            g_opp_reb = 0
+            g_opp_ast = 0
+            g_opp_stl = 0
+            g_opp_blk = 0
+            g_opp_tov = 0
+            g_opp_pf = 0
+            g_opp_pts_box = 0
+            g_opp_active_players = []
 
             for b in gd.get("boxscore", []):
                 if b.get("team_id") != tid:
+                    op_pid = b.get("player_id")
+                    op_pts = int(b.get("points") or 0)
+                    op_reb = int(b.get("rebounds") or 0)
+                    op_ast = int(b.get("assists") or 0)
+                    op_stl = int(b.get("steals") or 0)
+                    op_blk = int(b.get("blocks") or 0)
+                    op_tov = int(b.get("turnovers") or 0)
+                    op_pf = int(b.get("fouls") or 0)
+                    op_tech = int(b.get("techs") or 0)
+                    op_fgm = int(b.get("fgm") or 0)
+                    op_fga = int(b.get("fga") or 0)
+                    op_2pm = int(b.get("two_pm") or max(0, op_fgm - int(b.get("three_pm") or 0)))
+                    op_3pm = int(b.get("three_pm") or 0)
+                    op_3pa = int(b.get("three_pa") or 0)
+                    op_ftm = int(b.get("ftm") or 0)
+                    op_fta = int(b.get("fta") or 0)
+                    op_sec = int(b.get("seconds_played") or 0)
+                    op_sum = op_pts + op_reb + op_ast + op_stl + op_blk + op_tov + op_pf + op_tech + op_fga + op_fgm + op_fta + op_ftm
+                    op_played = (
+                        (b.get("dnp") is False)
+                        or (op_sum > 0)
+                        or (op_pid in opp_sl_pids)
+                        or (b.get("dnp") is None and op_sec > 0)
+                    )
+                    if not op_played:
+                        continue
+                    op_cfga = max(op_fgm, op_fga - opp_dropped_fga_by_pid[op_pid])
+                    op_c3pa = max(op_3pm, op_3pa - opp_dropped_3pa_by_pid[op_pid])
+                    g_opp_pts_box += op_pts
+                    g_opp_fgm += op_fgm
+                    g_opp_raw_fga += op_fga
+                    g_opp_clean_fga += op_cfga
+                    g_opp_2pm += op_2pm
+                    g_opp_3pm += op_3pm
+                    g_opp_clean_3pa += op_c3pa
+                    g_opp_ftm += op_ftm
+                    g_opp_fta += op_fta
+                    g_opp_reb += op_reb
+                    g_opp_ast += op_ast
+                    g_opp_stl += op_stl
+                    g_opp_blk += op_blk
+                    g_opp_tov += op_tov
+                    g_opp_pf += op_pf
+
+                    op_raw_nm = re.sub(r"\s+", " ", (b.get("name") or "Player").strip())
+                    m_op = re.match(r"^#(\d+)\s+(.*)$", op_raw_nm)
+                    op_j = str(b.get("jersey_number") or "").strip()
+                    if m_op:
+                        if not op_j:
+                            op_j = m_op.group(1)
+                        op_raw_nm = m_op.group(2).strip()
+                    if not op_raw_nm.startswith("Unknown Player"):
+                        p_row = {
+                            "raw_name": op_raw_nm,
+                            "jersey": op_j,
+                            "opp_team_norm": norm_opp_name,
+                            "opp_team_raw": opp_name,
+                            "game_id": gid,
+                            "game_slug": slug,
+                            "date": dt_pt,
+                            "season_idx": s_idx,
+                            "season_short": s_short,
+                            "division": division,
+                            "cu_won": won,
+                            "score_str": score_str,
+                            "playback_mode": playback_mode,
+                            "is_partial_fg": is_partial_fg,
+                            "pts": op_pts,
+                            "fgm": op_fgm,
+                            "clean_fga": op_cfga,
+                            "twopm": op_2pm,
+                            "threepm": op_3pm,
+                            "clean_threepa": op_c3pa,
+                            "ftm": op_ftm,
+                            "fta": op_fta,
+                            "reb": op_reb,
+                            "ast": op_ast,
+                        }
+                        g_opp_active_players.append(p_row)
+                        opp_player_game_rows.append(p_row)
                     continue
+
                 pid = int(b["player_id"])
                 ck = resolve_canonical_entity(tid, pid, b.get("name"), b.get("jersey_number"))
                 player_rostered_seasons[ck].add(s_name)
@@ -884,10 +1220,23 @@ def build_franchise_roster():
                 if not played:
                     continue
 
+                team_totals_by_gid[gid]["pts_box"] += pts
+                team_totals_by_gid[gid]["reb"] += reb
+                team_totals_by_gid[gid]["ast"] += ast
+                team_totals_by_gid[gid]["tov"] += tov
+                if tov_reliable:
+                    team_tov_in_reliable_games += tov
+                    team_ast_in_reliable_games += ast
+
                 ppr = compute_ppr(pts, reb, ast, stl, blk, tov, pf)
                 clean_fga = max(fgm, fga - dropped_fga_by_pid[pid])
                 clean_threepa = max(threepm, threepa - dropped_3pa_by_pid[pid])
                 clean_twopa = max(twopm, clean_fga - clean_threepa)
+                g_score = compute_game_score(
+                    pts, fgm, clean_fga, ftm, fta, reb, ast, stl, blk, pf, tov,
+                    is_partial_fg=is_partial_fg, tov_reliable=tov_reliable,
+                )
+                g_ts_pct = compute_ts_pct(pts, clean_fga, fta) if is_partial_fg else None
 
                 player_game_logs[ck].append({
                     "game_id": gid,
@@ -903,9 +1252,15 @@ def build_franchise_roster():
                     "cu_score": cu_score,
                     "opp_score": opp_score,
                     "won": won,
+                    "margin": margin,
                     "score_str": score_str,
                     "is_close_grinder": is_close_grinder,
+                    "is_close_grinder_6pt": (margin <= 6),
                     "is_blowout": is_blowout,
+                    "is_championship": (gid in CHAMPIONSHIP_WIN_GAME_IDS),
+                    "is_finals": (gid in FINALS_GAME_IDS),
+                    "playback_mode": playback_mode,
+                    "yt_id": game_yt_id,
                     "pbp_regime": pbp_regime,
                     "is_partial_fg": is_partial_fg,
                     "tov_reliable": tov_reliable,
@@ -934,6 +1289,8 @@ def build_franchise_roster():
                     "pf": pf,
                     "techs": techs,
                     "ppr": ppr,
+                    "game_score": g_score,
+                    "ts_pct": g_ts_pct,
                 })
 
                 s_player_pts[ck] += pts
@@ -941,8 +1298,106 @@ def build_franchise_roster():
                 s_player_ast[ck] += ast
                 s_player_gp[ck] += 1
 
-            # Extract chronological 2-man assist->scorer synergy on live statlog games
-            if is_live_statlog:
+            # Record opponent game summary
+            if g_opp_active_players:
+                top_op = max(
+                    g_opp_active_players,
+                    key=lambda x: (x["pts"], x["reb"], x["ast"], x["raw_name"]),
+                )
+                top_op_label = (
+                    f"#{top_op['jersey']} {top_op['raw_name']} ({top_op['pts']} PTS)"
+                    if top_op["jersey"]
+                    else f"{top_op['raw_name']} ({top_op['pts']} PTS)"
+                )
+            else:
+                top_op_label = "—"
+
+            opp_orphan_misses = int(hyg["orphan_unlogged_opp_misses"] or 0) if is_partial_fg else 0
+            if is_partial_fg:
+                opp_regime_a_rollup["gp"] += 1
+                opp_regime_a_rollup["fgm"] += g_opp_fgm
+                opp_regime_a_rollup["raw_fga"] += g_opp_raw_fga
+                opp_regime_a_rollup["clean_fga"] += g_opp_clean_fga
+                opp_regime_a_rollup["threepm"] += g_opp_3pm
+                opp_regime_a_rollup["clean_threepa"] += g_opp_clean_3pa
+                opp_regime_a_rollup["ftm"] += g_opp_ftm
+                opp_regime_a_rollup["fta"] += g_opp_fta
+                opp_regime_a_rollup["pts"] += g_opp_pts_box
+                opp_regime_a_rollup["orphan_opp_misses"] += opp_orphan_misses
+
+            opp_games_records.append({
+                "game_id": gid,
+                "game_slug": slug,
+                "date": dt_pt,
+                "season": s_name,
+                "season_short": s_short,
+                "season_idx": s_idx,
+                "division": division,
+                "opp_name_norm": norm_opp_name,
+                "opp_name_raw": opp_name,
+                "cu_score": cu_score,
+                "opp_score": opp_score,
+                "won": won,
+                "is_partial_fg": is_partial_fg,
+                "tov_reliable": tov_reliable,
+                "playback_mode": playback_mode,
+                "yt_id": game_yt_id,
+                "opp_pts_box": g_opp_pts_box,
+                "opp_fgm": g_opp_fgm,
+                "opp_clean_fga": g_opp_clean_fga,
+                "opp_2pm": g_opp_2pm,
+                "opp_3pm": g_opp_3pm,
+                "opp_clean_3pa": g_opp_clean_3pa,
+                "opp_ftm": g_opp_ftm,
+                "opp_fta": g_opp_fta,
+                "opp_reb": g_opp_reb,
+                "opp_ast": g_opp_ast,
+                "opp_stl": g_opp_stl,
+                "opp_blk": g_opp_blk,
+                "opp_tov": g_opp_tov,
+                "opp_pf": g_opp_pf,
+                "opp_orphan_misses": opp_orphan_misses,
+                "opp_top_player": top_op_label,
+                "opp_players": g_opp_active_players,
+            })
+
+            # Extract 2-man assist->scorer synergy:
+            # Prefer Gold/VLM-verified `majestic_games_bundle.json` assist pairs when present;
+            # otherwise use chronological live iPad `statlog` (excluding REGIME_D paper imports).
+            if gid in gold_bundle_by_gid:
+                _, gb_obj = gold_bundle_by_gid[gid]
+                g_paired = 0
+                for ev in gb_obj.get("events", []):
+                    if not ev.get("is_cu") or not ev.get("assist_player") or int(ev.get("pts_added") or 0) <= 0:
+                        continue
+                    passer = resolve_canonical_entity(tid, None, ev.get("assist_player"), None)
+                    scorer = resolve_canonical_entity(tid, None, ev.get("player"), None)
+                    if passer == scorer or passer.startswith("INACTIVE::") or scorer.startswith("INACTIVE::"):
+                        continue
+                    pts_val = 3 if int(ev.get("pts_added") or 0) == 3 else 2
+                    duo = assist_duos[(passer, scorer)]
+                    duo["assists"] += 1
+                    if pts_val == 3:
+                        duo["three_pt_ast"] += 1
+                    else:
+                        duo["two_pt_ast"] += 1
+                    duo["pts_created"] += pts_val
+                    duo["seasons"].add(s_name)
+                    duo["game_ids"].add(gid)
+                    if duo["sample_game"] is None or pts_val == 3:
+                        duo["sample_game"] = {
+                            "game_id": gid,
+                            "game_slug": slug,
+                            "date": dt_pt,
+                            "season": s_name,
+                            "opponent": opp_name,
+                            "pts": pts_val,
+                        }
+                    g_paired += 1
+                    chronological_ast_total += 1
+                if g_paired > 0:
+                    chronological_ast_games_count += 1
+            elif is_live_statlog:
                 cu_logs = sorted(
                     [r for r in clean_logs if r.get("team_id") == tid],
                     key=lambda r: (int(r.get("period") or 1), int(r.get("id") or 0)),
@@ -981,6 +1436,8 @@ def build_franchise_roster():
                         sh = cu_logs[best_j]
                         passer = resolve_canonical_entity(tid, r.get("player_id"), r.get("player_name"), r.get("jersey_number"))
                         scorer = resolve_canonical_entity(tid, sh.get("player_id"), sh.get("player_name"), sh.get("jersey_number"))
+                        if passer == scorer:
+                            continue
                         pts_val = int(sh.get("points") or sh.get("value") or 2)
                         duo = assist_duos[(passer, scorer)]
                         duo["assists"] += 1
@@ -1052,8 +1509,10 @@ def build_franchise_roster():
             },
         })
 
-    # Add the 5 RecLeague Wall-Clock PBP games to chronological assist synergy
+    # Add remaining RecLeague Wall-Clock PBP games (not already covered by Gold bundle) to chronological assist synergy
     for fn, (s_name, tid, gid) in RECLEAGUE_WALLCLOCK_GAMES.items():
+        if gid in gold_bundle_by_gid:
+            continue
         candidates = [
             os.path.join(BASE_DIR, "majestic_games", fn),
             os.path.join(BASE_DIR, "data", "cu_raw_seasons", "recleague", fn),
@@ -1094,6 +1553,8 @@ def build_franchise_roster():
                 sh = entries[best_j]
                 passer = resolve_canonical_entity(tid, None, e.get("player"), None)
                 scorer = resolve_canonical_entity(tid, None, sh.get("player"), None)
+                if passer == scorer or passer.startswith("INACTIVE::") or scorer.startswith("INACTIVE::"):
+                    continue
                 pts_val = 3 if "3-pt" in (sh.get("action") or "") else 2
                 duo = assist_duos[(passer, scorer)]
                 duo["assists"] += 1
@@ -1118,11 +1579,176 @@ def build_franchise_roster():
         if g_paired > 0:
             chronological_ast_games_count += 1
 
+    # Extract playable synced video highlights per canonical player from `majestic_games_bundle.json`
+    # Strictly exclude paper scorebooks & uncalibrated REGIME_D 0:00 paper-order YouTube imports!
+    slug_to_gmeta = {gm["game_slug"]: gm for gm in all_game_meta.values()}
+    player_highlight_candidates = defaultdict(list)
+
+    def _extract_clock_from_event(ev):
+        for k in ("game_clock", "clock"):
+            val = str(ev.get(k) or "").strip()
+            if val:
+                return val
+        desc_s = str(ev.get("desc") or "")
+        m_clk = re.search(r"(\d{1,2}:\d{2})\s+(?:1st Half|2nd Half|Overtime|OT)", desc_s, re.IGNORECASE)
+        if m_clk:
+            return m_clk.group(1)
+        t_val = str(ev.get("t") or "").strip()
+        return t_val or "—"
+
+    def _resolve_bundle_player(tid_val, raw_player_str):
+        if not raw_player_str:
+            return None
+        s_clean = str(raw_player_str).strip()
+        if s_clean in ("Campbell United", "Campbell Divided", "Opponent", "Team"):
+            return None
+        m_pl = re.match(r"^#(\d+)\s+(.*)$", s_clean)
+        if m_pl:
+            j_num, nm_part = m_pl.group(1), m_pl.group(2).strip()
+        else:
+            j_num, nm_part = None, s_clean
+        ck_res = resolve_canonical_entity(tid_val, None, nm_part, j_num)
+        if ck_res in CANONICAL_PLAYER_META and not ck_res.startswith("INACTIVE::"):
+            return ck_res
+        return None
+
+    cat_priority = {
+        "GAME_WINNER": 0,
+        "DUNK": 1,
+        "CLUTCH": 2,
+        "3PT": 3,
+        "BLOCK": 4,
+        "STEAL": 5,
+        "ASSIST": 6,
+        "BUCKET": 7,
+    }
+
+    if isinstance(bundle, dict):
+        for b_slug, b_obj in bundle.items():
+            if not isinstance(b_obj, dict):
+                continue
+            b_cfg = b_obj.get("config") or {}
+            arch_mode = str(b_cfg.get("archive_mode") or "")
+            pbp_reg = str(b_cfg.get("pbp_regime") or "")
+            gm = slug_to_gmeta.get(b_slug)
+            if not gm:
+                b_gid = b_cfg.get("majestic_game_id")
+                gm = all_game_meta.get(int(b_gid)) if b_gid is not None else None
+            if not gm:
+                continue
+
+            # Synced film eligibility gate
+            is_gold_mp4 = (arch_mode == "mp4_gold") or (gm["playback_mode"] == "local")
+            is_vlm_synced = (arch_mode == "pbp_v2_3stage_av_led_vlm_synced")
+            is_live_yt = (
+                arch_mode == "youtube_film"
+                and pbp_reg in ("REGIME_A_PARTIAL_FG", "REGIME_B_LIVE_MAKES_ONLY", "REGIME_C_RECLEAGUE_WALLCLOCK")
+                and gm["playback_mode"] in ("local", "yt")
+            )
+            if not (is_gold_mp4 or is_vlm_synced or is_live_yt):
+                continue
+
+            pb_mode = "local" if gm["playback_mode"] == "local" else "yt"
+            yt_id_val = gm.get("yt_id") or str(b_cfg.get("yt_id") or "").strip() or None
+            if pb_mode == "yt" and not yt_id_val:
+                continue
+
+            tid_val = gm["team_id"]
+            for ev_idx, ev in enumerate(b_obj.get("events") or []):
+                if not isinstance(ev, dict) or not ev.get("is_cu"):
+                    continue
+                vid_s = float(ev.get("s") or 0.0)
+                if vid_s <= 0.0:
+                    continue
+
+                act = str(ev.get("action") or "").strip()
+                act_low = act.lower()
+                desc = str(ev.get("desc") or "").strip()
+                desc_low = desc.lower()
+                pts_val = int(ev.get("pts_added") or 0)
+                per_lbl = str(ev.get("period_label") or ev.get("period") or "Game").strip()
+                clk_str = _extract_clock_from_event(ev)
+                play_id = ev.get("statlog_id") if ev.get("statlog_id") is not None else (ev.get("idx") if ev.get("idx") is not None else ev_idx)
+                clip_url = f"/api/clip?game={b_slug}&s={int(round(vid_s))}&dur=11" if pb_mode == "local" else None
+
+                src_tier = 0 if is_gold_mp4 else (1 if (is_vlm_synced or ev.get("vlm_verified")) else 2)
+
+                primary_ck = _resolve_bundle_player(tid_val, ev.get("player"))
+                assist_ck = _resolve_bundle_player(tid_val, ev.get("assist_player"))
+
+                # Classify primary actor highlight
+                cat = None
+                is_clutch_kw = any(
+                    kw in desc_low
+                    for kw in ("buzzer", "miracle", "dagger", "clutch", "go-ahead", "crunch-time", "overtime rejection", "game-tying")
+                )
+                if "game-winner" in desc_low or "game winner" in desc_low:
+                    cat = "GAME_WINNER"
+                elif "dunk" in desc_low or "above-the-rim" in desc_low or (b_slug == "2026-11-01_CU_vs_Misfits2_G3" and int(round(vid_s)) == 2073):
+                    cat = "DUNK" if "dunk" in desc_low else "CLUTCH"
+                elif is_clutch_kw and (pts_val > 0 or "block" in act_low or "steal" in act_low):
+                    cat = "CLUTCH"
+                elif pts_val == 3 or ("3-pt" in act_low and "made" in act_low):
+                    cat = "3PT"
+                elif "block" in act_low:
+                    cat = "BLOCK"
+                elif "steal" in act_low:
+                    cat = "STEAL"
+                elif pts_val == 2 or ("2-pt" in act_low and "made" in act_low) or "layup" in act_low or "finger-roll" in act_low:
+                    cat = "BUCKET"
+
+                if primary_ck and cat:
+                    player_highlight_candidates[primary_ck].append({
+                        "_sort": (src_tier, cat_priority[cat], -pts_val, -gm["season_idx"], -vid_s),
+                        "item": {
+                            "game_slug": b_slug,
+                            "date": gm["date"],
+                            "season_short": gm["season_short"],
+                            "opponent": gm["opponent"],
+                            "play_id": play_id,
+                            "video_s": round(vid_s, 1) if vid_s % 1 else int(vid_s),
+                            "clock_str": clk_str,
+                            "period_label": per_lbl,
+                            "desc": desc,
+                            "category": cat,
+                            "pts_val": pts_val,
+                            "playback_mode": pb_mode,
+                            "yt_id": yt_id_val,
+                            "clip_url": clip_url,
+                        },
+                    })
+
+                # Also emit ASSIST highlight for the passer on synced made field goals
+                if assist_ck and assist_ck != primary_ck and pts_val >= 2:
+                    ast_cat = "GAME_WINNER" if ("game-winner" in desc_low or "game winner" in desc_low) else "ASSIST"
+                    player_highlight_candidates[assist_ck].append({
+                        "_sort": (src_tier, cat_priority[ast_cat], -pts_val, -gm["season_idx"], -vid_s),
+                        "item": {
+                            "game_slug": b_slug,
+                            "date": gm["date"],
+                            "season_short": gm["season_short"],
+                            "opponent": gm["opponent"],
+                            "play_id": f"{play_id}_ast",
+                            "video_s": round(vid_s, 1) if vid_s % 1 else int(vid_s),
+                            "clock_str": clk_str,
+                            "period_label": per_lbl,
+                            "desc": desc,
+                            "category": ast_cat,
+                            "pts_val": pts_val,
+                            "playback_mode": pb_mode,
+                            "yt_id": yt_id_val,
+                            "clip_url": clip_url,
+                        },
+                    })
+
     # Finalize team-level PARTIAL_FG hygiene rollup
+    tpts_pf = partial_fg_team_rollup["team_pts"]
     tfgm = partial_fg_team_rollup["team_fgm"]
     trfga = partial_fg_team_rollup["team_raw_fga"]
     tcfga = partial_fg_team_rollup["team_clean_fga"]
     ttpm = partial_fg_team_rollup["team_threepm"]
+    tftm = partial_fg_team_rollup["team_ftm"]
+    tfta = partial_fg_team_rollup["team_fta"]
     tifga = partial_fg_team_rollup["team_imputed_fga"]
     partial_fg_team_context = {
         "regime": "REGIME_A_PARTIAL_FG",
@@ -1134,12 +1760,33 @@ def build_franchise_roster():
         "team_raw_logged_fg": f"{tfgm}/{trfga}",
         "team_logged_fg_pct": round(100.0 * tfgm / max(1, tcfga), 1),
         "team_logged_efg_pct": round(100.0 * (tfgm + 0.5 * ttpm) / max(1, tcfga), 1),
+        "team_logged_ts_pct": compute_ts_pct(tpts_pf, tcfga, tfta),
+        "team_logged_ft": f"{tftm}/{tfta}",
         "orphan_unlogged_team_misses": partial_fg_team_rollup["team_orphan_opp_dreb"],
         "team_imputed_true_fg": f"~{tfgm}/{tifga}",
         "team_imputed_true_fg_pct": round(100.0 * tfgm / max(1, tifga), 1),
         "team_imputed_true_efg_pct": round(100.0 * (tfgm + 0.5 * ttpm) / max(1, tifga), 1),
+        "team_imputed_true_ts_pct": compute_ts_pct(tpts_pf, tifga, tfta),
         "per_game": partial_fg_team_rollup["per_game_hygiene"],
     }
+
+    # Pre-build per-player synergy partner lists (using canonical real player names)
+    synergy_assisted_by = defaultdict(list)
+    synergy_assists_to = defaultdict(list)
+    for (passer, scorer), d in assist_duos.items():
+        if (
+            passer in CANONICAL_PLAYER_META
+            and scorer in CANONICAL_PLAYER_META
+            and not passer.startswith("INACTIVE::")
+            and not scorer.startswith("INACTIVE::")
+            and d["assists"] > 0
+        ):
+            synergy_assists_to[passer].append({"player": scorer, "count": d["assists"]})
+            synergy_assisted_by[scorer].append({"player": passer, "count": d["assists"]})
+    for k in synergy_assists_to:
+        synergy_assists_to[k].sort(key=lambda x: (-x["count"], x["player"]))
+    for k in synergy_assisted_by:
+        synergy_assisted_by[k].sort(key=lambda x: (-x["count"], x["player"]))
 
     # Build canonical active player objects & inactive 0-GP entries
     active_players = []
@@ -1174,6 +1821,14 @@ def build_franchise_roster():
         close_grinder_gp = sum(1 for g in glogs if g["is_close_grinder"])
         blowout_gp = sum(1 for g in glogs if g["is_blowout"])
 
+        # Close grinders <= 6 pts margin (`close_grinder_record_str`, `close_grinder_win_pct`)
+        cg6_games = [g for g in glogs if g["is_close_grinder_6pt"]]
+        cg6_gp = len(cg6_games)
+        cg6_w = sum(1 for g in cg6_games if g["won"])
+        cg6_l = cg6_gp - cg6_w
+        close_grinder_record_str = f"{cg6_w}-{cg6_l}"
+        close_grinder_win_pct = round(100.0 * cg6_w / cg6_gp, 1) if cg6_gp > 0 else None
+
         pts = sum(g["pts"] for g in glogs)
         fgm = sum(g["fgm"] for g in glogs)
         twopm = sum(g["twopm"] for g in glogs)
@@ -1187,10 +1842,31 @@ def build_franchise_roster():
         pf = sum(g["pf"] for g in glogs)
         techs = sum(g["techs"] for g in glogs)
         ppr_total = compute_ppr(pts, reb, ast, stl, blk, tov, pf)
+        ppr_pg = round(ppr_total / gp, 1)
 
+        game_score_total = round(sum(g["game_score"] for g in glogs), 1)
+        game_score_pg = round(game_score_total / gp, 1)
+        stocks_total = stl + blk
+        stocks_pg = round(stocks_total / gp, 1)
+
+        tov_pg_all = round(tov / gp, 1)
         tov_rel_games = [g for g in glogs if g["tov_reliable"]]
         tov_rel_gp = len(tov_rel_games)
         tov_rel_sum = sum(g["tov"] for g in tov_rel_games)
+        topg_reliable = round(tov_rel_sum / tov_rel_gp, 1) if tov_rel_gp > 0 else None
+        ast_in_reliable_tov_games = sum(g["ast"] for g in tov_rel_games)
+        ast_to_tov_reliable = round(ast_in_reliable_tov_games / tov_rel_sum, 2) if tov_rel_sum > 0 else None
+
+        # Team output share across the specific games this player appeared in
+        team_pts_in_gp = sum(g["cu_score"] for g in glogs)
+        team_reb_in_gp = sum(team_totals_by_gid[g["game_id"]]["reb"] for g in glogs)
+        team_ast_in_gp = sum(team_totals_by_gid[g["game_id"]]["ast"] for g in glogs)
+        team_pts_share_in_gp_pct = round(100.0 * pts / max(1, team_pts_in_gp), 1)
+        team_reb_share_in_gp_pct = round(100.0 * reb / max(1, team_reb_in_gp), 1)
+        team_ast_share_in_gp_pct = round(100.0 * ast / max(1, team_ast_in_gp), 1)
+
+        on_roster_net_diff_total = sum(g["cu_score"] - g["opp_score"] for g in glogs)
+        on_roster_net_diff_pg = round(on_roster_net_diff_total / gp, 1)
 
         sec_games = [g for g in glogs if g["seconds_played"] > 0]
         sec_gp = len(sec_games)
@@ -1237,17 +1913,22 @@ def build_franchise_roster():
 
             pfg_sg = [x for x in sg if x["is_partial_fg"]]
             if pfg_sg:
+                p_pts = sum(x["pts"] for x in pfg_sg)
                 p_fgm = sum(x["fgm"] for x in pfg_sg)
                 p_cfga = sum(x["clean_fga"] for x in pfg_sg)
                 p_3pm = sum(x["threepm"] for x in pfg_sg)
                 p_c3pa = sum(x["clean_threepa"] for x in pfg_sg)
+                p_ftm = sum(x["ftm"] for x in pfg_sg)
+                p_fta = sum(x["fta"] for x in pfg_sg)
                 tracked_partial_fg = {
                     "gp": len(pfg_sg),
                     "fg": f"{p_fgm}/{p_cfga}",
                     "fg_pct": round(100.0 * p_fgm / max(1, p_cfga), 1) if p_cfga > 0 else None,
                     "three_pt": f"{p_3pm}/{p_c3pa}",
                     "three_pct": round(100.0 * p_3pm / max(1, p_c3pa), 1) if p_c3pa > 0 else None,
-                    "efg_pct": round(100.0 * (p_fgm + 0.5 * p_3pm) / max(1, p_cfga), 1) if p_cfga > 0 else None,
+                    "ft": f"{p_ftm}/{p_fta}",
+                    "efg_pct": compute_efg_pct(p_fgm, p_3pm, p_cfga),
+                    "ts_pct": compute_ts_pct(p_pts, p_cfga, p_fta),
                 }
             else:
                 tracked_partial_fg = None
@@ -1300,11 +1981,20 @@ def build_franchise_roster():
             pf_ftm = sum(g["ftm"] for g in pfg_games)
             pf_fta = sum(g["fta"] for g in pfg_games)
             pf_pts = sum(g["pts"] for g in pfg_games)
+            ts_pct_tracked = compute_ts_pct(pf_pts, pf_clean_fga, pf_fta)
+            efg_pct_tracked = compute_efg_pct(pf_fgm, pf_3pm, pf_clean_fga)
+            ts_tracked_gp = len(pfg_games) if (pf_clean_fga + pf_fta) > 0 else 0
+            ts_tracked_summary = (
+                f"{pf_fgm}/{pf_clean_fga} FG, {pf_3pm}/{pf_clean_3pa} 3P, {pf_ftm}/{pf_fta} FT ({len(pfg_games)}G)"
+                if (pf_clean_fga + pf_fta) > 0
+                else None
+            )
             tracked_shot_regime_stats = {
-                "has_tracked_attempts": True,
+                "has_tracked_attempts": (pf_clean_fga + pf_fta) > 0,
                 "regime": "REGIME_A_PARTIAL_FG",
                 "games_scope": "Holiday 2026 G3 & G4",
                 "gp": len(pfg_games),
+                "ts_tracked_gp": ts_tracked_gp,
                 "game_ids": [g["game_id"] for g in pfg_games],
                 "game_slugs": [g["game_slug"] for g in pfg_games],
                 "pts": pf_pts,
@@ -1313,7 +2003,10 @@ def build_franchise_roster():
                 "clean_fga": pf_clean_fga,
                 "logged_fg_str": f"{pf_fgm}/{pf_clean_fga}",
                 "logged_fg_pct": round(100.0 * pf_fgm / pf_clean_fga, 1) if pf_clean_fga > 0 else None,
-                "logged_efg_pct": round(100.0 * (pf_fgm + 0.5 * pf_3pm) / pf_clean_fga, 1) if pf_clean_fga > 0 else None,
+                "logged_efg_pct": efg_pct_tracked,
+                "efg_pct_tracked": efg_pct_tracked,
+                "ts_pct_tracked": ts_pct_tracked,
+                "ts_tracked_summary": ts_tracked_summary,
                 "twopm": pf_2pm,
                 "clean_twopa": pf_clean_2pa,
                 "logged_two_pct": round(100.0 * pf_2pm / pf_clean_2pa, 1) if pf_clean_2pa > 0 else None,
@@ -1328,23 +2021,58 @@ def build_franchise_roster():
                 "logged_ft_pct": round(100.0 * pf_ftm / pf_fta, 1) if pf_fta > 0 else None,
                 "film_verified_note": meta.get("film_verified_note"),
                 "team_imputed_efg_pct_context": partial_fg_team_context["team_imputed_true_efg_pct"],
+                "team_imputed_ts_pct_context": partial_fg_team_context["team_imputed_true_ts_pct"],
             }
         else:
+            ts_pct_tracked = None
+            efg_pct_tracked = None
+            ts_tracked_gp = 0
+            ts_tracked_summary = None
             tracked_shot_regime_stats = {
                 "has_tracked_attempts": False,
                 "regime": "MAKES_ONLY",
                 "games_scope": "0 PARTIAL_FG appearances (all career games are makes-only)",
                 "gp": 0,
+                "ts_tracked_gp": 0,
                 "logged_fg_str": None,
                 "logged_fg_pct": None,
                 "logged_efg_pct": None,
+                "efg_pct_tracked": None,
+                "ts_pct_tracked": None,
+                "ts_tracked_summary": None,
                 "logged_three_str": None,
                 "logged_three_pct": None,
                 "logged_ft_str": None,
                 "logged_ft_pct": None,
                 "film_verified_note": meta.get("film_verified_note"),
                 "team_imputed_efg_pct_context": None,
+                "team_imputed_ts_pct_context": None,
             }
+
+        # Championship Rings & Finals Participation
+        championships_won = []
+        for c_tid in (532, 442, 1767):
+            c_info = CHAMPIONSHIP_SEASONS[c_tid]
+            s_games_in_champ = [g for g in glogs if g["team_id"] == c_tid]
+            if s_games_in_champ:
+                f_gid = c_info["championship_game_id"]
+                f_meta = all_game_meta[f_gid]
+                fg_row = next((g for g in s_games_in_champ if g["game_id"] == f_gid), None)
+                championships_won.append({
+                    "season": c_info["season"],
+                    "season_short": c_info["season_short"],
+                    "division": c_info["division"],
+                    "finals_game_id": f_gid,
+                    "finals_slug": f_meta["game_slug"],
+                    "played_in_finals": fg_row is not None,
+                    "finals_statline": (
+                        f"{fg_row['pts']} PTS, {fg_row['reb']} REB, {fg_row['ast']} AST"
+                        if fg_row is not None
+                        else None
+                    ),
+                })
+        championship_rings_count = len(championships_won)
+        finals_appearances_count = sum(1 for g in glogs if g["game_id"] in FINALS_GAME_IDS)
 
         # Career Highs with Deep-Link Metadata
         def build_career_high(stat_key):
@@ -1389,8 +2117,10 @@ def build_franchise_roster():
             "stl": build_career_high("stl"),
             "blk": build_career_high("blk"),
             "ppr": build_career_high("ppr"),
+            "game_score": build_career_high("game_score"),
         }
 
+        double_digit_pts_gp = sum(1 for g in glogs if g["pts"] >= 10)
         double_doubles = sum(
             1
             for g in glogs
@@ -1403,6 +2133,88 @@ def build_franchise_roster():
         )
         twenty_pt_games = sum(1 for g in glogs if g["pts"] >= 20)
         thirty_pt_games = sum(1 for g in glogs if g["pts"] >= 30)
+
+        def _format_game_log_item(g):
+            return {
+                "game_id": g["game_id"],
+                "game_slug": g["game_slug"],
+                "date": g["date"],
+                "season_short": g["season_short"],
+                "team_name": g["team_name"],
+                "opponent": g["opponent"],
+                "won": g["won"],
+                "score_str": g["score_str"],
+                "pts": g["pts"],
+                "reb": g["reb"],
+                "ast": g["ast"],
+                "stl": g["stl"],
+                "blk": g["blk"],
+                "tov": g["tov"],
+                "pf": g["pf"],
+                "threepm": g["threepm"],
+                "twopm": g["twopm"],
+                "ftm": g["ftm"],
+                "ts_pct": g["ts_pct"],
+                "ppr": g["ppr"],
+                "game_score": g["game_score"],
+                "is_championship": g["is_championship"],
+                "playback_mode": g["playback_mode"],
+                "yt_id": g["yt_id"],
+            }
+
+        game_log_newest_first = [
+            _format_game_log_item(g)
+            for g in sorted(glogs, key=lambda x: (x["date"], x["season_idx"], x["game_id"]), reverse=True)
+        ]
+        best_games_top8 = [
+            _format_game_log_item(g)
+            for g in sorted(
+                glogs,
+                key=lambda x: (-x["game_score"], -x["ppr"], -x["pts"], -int(x["won"]), x["date"]),
+            )[:8]
+        ]
+
+        # Select up to 12 deduplicated synced video highlights (prioritizing Gold 1080p MP4 & VLM-verified clips)
+        cand_highlights = sorted(player_highlight_candidates.get(ck, []), key=lambda c: c["_sort"])
+        top_highlights = []
+        seen_hl_keys = set()
+        for ch in cand_highlights:
+            it = ch["item"]
+            dedup_key = (it["game_slug"], int(round(float(it["video_s"]))), it["category"] == "ASSIST")
+            if dedup_key in seen_hl_keys:
+                continue
+            seen_hl_keys.add(dedup_key)
+            top_highlights.append(it)
+            if len(top_highlights) >= 12:
+                break
+
+        advanced_analytics = {
+            "game_score_total": game_score_total,
+            "game_score_pg": game_score_pg,
+            "game_score_methodology": (
+                "Exact Hollinger Game Score on Regime A (Holiday '26 G3 & G4); adapted makes-only Game Score "
+                "(pts + 0.7*reb + 0.7*ast + stl + 0.7*blk - 0.4*pf - tov_reliable_only) on Regimes B/C/D."
+            ),
+            "ppr_total": ppr_total,
+            "ppr_pg": ppr_pg,
+            "stocks_total": stocks_total,
+            "stocks_pg": stocks_pg,
+            "team_pts_share_in_gp_pct": team_pts_share_in_gp_pct,
+            "team_reb_share_in_gp_pct": team_reb_share_in_gp_pct,
+            "team_ast_share_in_gp_pct": team_ast_share_in_gp_pct,
+            "on_roster_net_diff_total": on_roster_net_diff_total,
+            "on_roster_net_diff_pg": on_roster_net_diff_pg,
+            "close_grinder_record_str": close_grinder_record_str,
+            "close_grinder_win_pct": close_grinder_win_pct,
+            "double_digit_pts_gp": double_digit_pts_gp,
+            "twenty_pt_games": twenty_pt_games,
+            "thirty_pt_games": thirty_pt_games,
+            "double_doubles": double_doubles,
+            "synergy_partners": {
+                "assisted_by": synergy_assisted_by.get(ck, []),
+                "assists_to": synergy_assists_to.get(ck, []),
+            },
+        }
 
         active_players.append({
             "player_id": meta["player_id"],
@@ -1427,6 +2239,8 @@ def build_franchise_roster():
             "record_str": f"{wins_in_gp}-{losses_in_gp}",
             "win_pct": round(100.0 * wins_in_gp / gp, 1),
             "close_grinder_gp": close_grinder_gp,
+            "close_grinder_record_str": close_grinder_record_str,
+            "close_grinder_win_pct": close_grinder_win_pct,
             "blowout_gp": blowout_gp,
             "pts": pts,
             "ppg": round(pts / gp, 1),
@@ -1442,28 +2256,48 @@ def build_franchise_roster():
             "spg": round(stl / gp, 1),
             "blk": blk,
             "bpg": round(blk / gp, 1),
+            "stocks_total": stocks_total,
+            "stocks_pg": stocks_pg,
             "tov": tov,
+            "tov_pg_all": tov_pg_all,
             "tov_reliable_gp": tov_rel_gp,
             "tov_in_reliable_games": tov_rel_sum,
-            "topg_reliable": round(tov_rel_sum / tov_rel_gp, 1) if tov_rel_gp > 0 else None,
+            "topg_reliable": topg_reliable,
+            "ast_in_reliable_tov_games": ast_in_reliable_tov_games,
+            "ast_to_tov_reliable": ast_to_tov_reliable,
             "pf": pf,
             "pfpg": round(pf / gp, 1),
             "techs": techs,
             "ppr_total": ppr_total,
-            "ppr_pg": round(ppr_total / gp, 1),
+            "ppr_pg": ppr_pg,
+            "game_score_total": game_score_total,
+            "game_score_pg": game_score_pg,
             "pts_per_fgm": round(pts / fgm, 2) if fgm > 0 else None,
             "three_point_rate_of_fgm": round(100.0 * threepm / fgm, 1) if fgm > 0 else None,
             "ft_pts_share_pct": round(100.0 * ftm / pts, 1) if pts > 0 else None,
+            "ts_pct_tracked": ts_pct_tracked,
+            "efg_pct_tracked": efg_pct_tracked,
+            "ts_tracked_gp": ts_tracked_gp,
+            "ts_tracked_summary": ts_tracked_summary,
             "tracked_minutes_gp": sec_gp,
             "tracked_seconds_total": sec_tot,
             "tracked_mpg": round((sec_tot / 60.0) / sec_gp, 1) if sec_gp > 0 else None,
+            "double_digit_pts_gp": double_digit_pts_gp,
             "double_doubles": double_doubles,
             "triple_doubles": triple_doubles,
             "twenty_pt_games": twenty_pt_games,
             "thirty_pt_games": thirty_pt_games,
+            "championship_rings_count": championship_rings_count,
+            "championships_won": championships_won,
+            "finals_appearances_count": finals_appearances_count,
+            "badges": [],
+            "advanced_analytics": advanced_analytics,
             "tracked_shot_regime_stats": tracked_shot_regime_stats,
             "career_highs": career_highs,
             "season_stats": season_stats,
+            "best_games": best_games_top8,
+            "game_log": game_log_newest_first,
+            "top_highlights": top_highlights,
             "permanent_traits": meta["permanent_traits"],
             "biometric_anchors": meta["biometric_anchors"],
         })
@@ -1474,6 +2308,234 @@ def build_franchise_roster():
         p["rank"] = rank_idx
 
     player_by_name = {p["display_name"]: p for p in active_players}
+
+    # Compute strictly deterministic, rule-based `badges[]` uniformly across all 28 active players
+    # 1. Finals Top Performers across the 3 Championship Finals games (gid in 1591, 1353, 5211)
+    finals_top_performers = defaultdict(list)
+    for c_tid in (532, 442, 1767):
+        c_info = CHAMPIONSHIP_SEASONS[c_tid]
+        f_gid = c_info["championship_game_id"]
+        cands = []
+        for ck_p, glogs_p in player_game_logs.items():
+            if ck_p in player_by_name:
+                for g in glogs_p:
+                    if g["game_id"] == f_gid:
+                        cands.append((ck_p, g))
+        if cands:
+            top_ck, top_g = max(cands, key=lambda x: (x[1]["game_score"], x[1]["ppr"], x[1]["pts"]))
+            finals_top_performers[top_ck].append({
+                "season_short": c_info["season_short"],
+                "opponent": c_info["finals_opponent"],
+                "statline": f"{top_g['pts']} PTS, {top_g['reb']} REB, {top_g['ast']} AST ({top_g['game_score']} GmSc)",
+            })
+
+    # 2. All-Time Franchise #1 Statistical Leaders
+    alltime_stat_defs = [
+        ("gp", "GP", lambda p: f"{p['gp']} GP"),
+        ("pts", "PTS", lambda p: f"{p['pts']:,} PTS"),
+        ("reb", "REB", lambda p: f"{p['reb']:,} REB"),
+        ("ast", "AST", lambda p: f"{p['ast']:,} AST"),
+        ("threepm", "3PM", lambda p: f"{p['threepm']:,} 3PM"),
+        ("stl", "STL", lambda p: f"{p['stl']} STL"),
+        ("blk", "BLK", lambda p: f"{p['blk']} BLK"),
+    ]
+    alltime_leaders_by_player = defaultdict(list)
+    for st_key, st_lbl, fmt_fn in alltime_stat_defs:
+        max_v = max(p[st_key] for p in active_players)
+        if max_v > 0:
+            for p in active_players:
+                if p[st_key] == max_v:
+                    lbl = f"#1 All-Time GP ({p['gp']})" if st_key == "gp" else f"#1 All-Time {st_lbl}"
+                    alltime_leaders_by_player[p["display_name"]].append({
+                        "id": f"alltime_1_{st_key}",
+                        "icon": "🥇",
+                        "label": lbl,
+                        "tier": "gold",
+                        "detail": f"Franchise all-time leader with {fmt_fn(p)} across {p['gp']} career games",
+                    })
+
+    # 3. Season Statistical Leaders across the 13 CU seasons (min 3 GP in season)
+    season_leader_counts = {
+        "pts": defaultdict(list),
+        "reb": defaultdict(list),
+        "ast": defaultdict(list),
+    }
+    for s_idx, s_name, s_short, _ in SEASON_TIDS:
+        eligible_s = []
+        for p in active_players:
+            s_entry = next((ss for ss in p["season_stats"] if ss["season_idx"] == s_idx and ss["gp"] >= 3), None)
+            if s_entry:
+                eligible_s.append((p["display_name"], s_entry))
+        if not eligible_s:
+            continue
+        for st_key in ("pts", "reb", "ast"):
+            best_val = max(se[st_key] for _, se in eligible_s)
+            if best_val > 0:
+                for p_nm, se in eligible_s:
+                    if se[st_key] == best_val:
+                        season_leader_counts[st_key][p_nm].append(f"{s_short} ({se[st_key]} {st_key.upper()})")
+
+    # 4. Single-game franchise record highs
+    max_sg_pts = max(p["career_highs"]["pts"]["val"] for p in active_players)
+    max_sg_3pm = max(p["career_highs"]["threepm"]["val"] for p in active_players)
+    max_sg_reb = max(p["career_highs"]["reb"]["val"] for p in active_players)
+    max_sg_ast = max(p["career_highs"]["ast"]["val"] for p in active_players)
+
+    film_verified_badges_map = {
+        "Shane Hoffman": {
+            "id": "film_ot_game_winner_g4",
+            "icon": "🚨",
+            "label": "OT Game-Winner (Holiday '26 G4)",
+            "tier": "blue",
+            "detail": "Rainbow 3PT game-winner in Overtime to beat Ricecookers 66-63 (1080p film s=4372)",
+        },
+        "Christian Raslowsky": {
+            "id": "film_buzzer_tying_3pt_g4",
+            "icon": "🚨",
+            "label": "Buzzer-Tying 3PT (Holiday '26 G4)",
+            "tier": "blue",
+            "detail": "Coast-to-coast regulation buzzer 3PT to tie Ricecookers 61-61 and force OT (1080p film s=4053)",
+        },
+        "Adam Fecteau": {
+            "id": "film_above_rim_dunker",
+            "icon": "🚀",
+            "label": "1080p Above-the-Rim Dunker",
+            "tier": "blue",
+            "detail": "Calibrated 10'4.5\" above-the-rim dunk attempt vs Treez & 9'8.5\" buzzer finish vs Misfits 2",
+        },
+    }
+
+    for p in active_players:
+        nm = p["display_name"]
+        b_list = []
+
+        # Badge 1: Championship Rings
+        rings = p["championship_rings_count"]
+        if rings > 0:
+            s_list_str = ", ".join(c["season_short"] for c in p["championships_won"])
+            b_list.append({
+                "id": f"champion_{rings}x",
+                "icon": "🏆",
+                "label": f"{rings}× Champion" if rings >= 2 else "Champion",
+                "tier": "gold",
+                "detail": f"Campbell United Championship Roster: {s_list_str}",
+            })
+
+        # Badge 2: Finals Top Performer
+        if nm in finals_top_performers:
+            ftp = finals_top_performers[nm]
+            b_list.append({
+                "id": "finals_top_performer",
+                "icon": "👑",
+                "label": f"{len(ftp)}× Finals Top Performer" if len(ftp) > 1 else "Finals Top Performer",
+                "tier": "gold",
+                "detail": "; ".join(f"{x['season_short']} vs {x['opponent']}: {x['statline']}" for x in ftp),
+            })
+
+        # Badge 3: All-Time Franchise Leaders
+        b_list.extend(alltime_leaders_by_player.get(nm, []))
+
+        # Badge 4: Season Statistical Leaders (min 3 GP) + Official Majestic Division Stat Leaders
+        for st_key, lbl_word in (("pts", "Scoring"), ("reb", "Rebound"), ("ast", "Assist")):
+            wins_s = season_leader_counts[st_key].get(nm, [])
+            if wins_s:
+                cnt = len(wins_s)
+                b_list.append({
+                    "id": f"season_leader_{st_key}",
+                    "icon": "🎖️",
+                    "label": f"{cnt}× Season {lbl_word} Leader" if cnt >= 2 else f"Season {lbl_word} Leader",
+                    "tier": "silver",
+                    "detail": ", ".join(wins_s),
+                })
+        if nm in OFFICIAL_MAJESTIC_DIVISION_TITLES:
+            div_t = OFFICIAL_MAJESTIC_DIVISION_TITLES[nm]
+            b_list.append({
+                "id": "official_majestic_division_leader",
+                "icon": "🎖️",
+                "label": (
+                    f"{len(div_t)}× Official Division Leader"
+                    if len(div_t) >= 2
+                    else f"Official Division {div_t[0]['stat']} Leader"
+                ),
+                "tier": "silver",
+                "detail": "; ".join(f"{t['season_short']} {t['division']} #1 {t['stat']} ({t['val']})" for t in div_t),
+            })
+
+        # Badge 5: Objective Milestone & Film-Verified Badges
+        if p["pts"] >= 1000:
+            b_list.append({
+                "id": "club_1000_pts",
+                "icon": "💎",
+                "label": "1,000+ PT Club",
+                "tier": "gold",
+                "detail": f"{p['pts']:,} career PTS across {p['gp']} games",
+            })
+        if p["thirty_pt_games"] > 0:
+            ch_pts = p["career_highs"]["pts"]
+            b_list.append({
+                "id": "club_30pt_game",
+                "icon": "🔥",
+                "label": "30+ PT Game Club",
+                "tier": "blue",
+                "detail": f"{p['thirty_pt_games']}× 30+ PT game(s) — high of {ch_pts['val']} PTS vs {ch_pts['opponent']} ({ch_pts['season_short']})",
+            })
+        if p["career_highs"]["pts"]["val"] == max_sg_pts:
+            ch = p["career_highs"]["pts"]
+            b_list.append({
+                "id": "record_single_game_pts",
+                "icon": "⚡",
+                "label": f"Franchise PTS Record ({max_sg_pts} PTS)",
+                "tier": "emerald",
+                "detail": f"{max_sg_pts} PTS vs {ch['opponent']} ({ch['date']}, {ch['season_short']})",
+            })
+        if p["career_highs"]["threepm"]["val"] == max_sg_3pm:
+            ch = p["career_highs"]["threepm"]
+            b_list.append({
+                "id": "record_single_game_3pm",
+                "icon": "🎯",
+                "label": f"Franchise 3PT Record ({max_sg_3pm} 3PM)",
+                "tier": "emerald",
+                "detail": f"{max_sg_3pm} 3PM vs {ch['opponent']} ({ch['date']}, {ch['season_short']})",
+            })
+        if p["career_highs"]["reb"]["val"] == max_sg_reb:
+            ch = p["career_highs"]["reb"]
+            b_list.append({
+                "id": "record_single_game_reb",
+                "icon": "💪",
+                "label": f"Franchise REB Record ({max_sg_reb} REB)",
+                "tier": "emerald",
+                "detail": f"{max_sg_reb} REB vs {ch['opponent']} ({ch['date']}, {ch['season_short']})",
+            })
+        if p["career_highs"]["ast"]["val"] == max_sg_ast:
+            ch = p["career_highs"]["ast"]
+            b_list.append({
+                "id": "record_single_game_ast",
+                "icon": "🧠",
+                "label": f"Franchise AST Record ({max_sg_ast} AST)",
+                "tier": "emerald",
+                "detail": f"{max_sg_ast} AST vs {ch['opponent']} ({ch['date']}, {ch['season_short']})",
+            })
+        if p["triple_doubles"] > 0:
+            b_list.append({
+                "id": "triple_double_club",
+                "icon": "🌟",
+                "label": "Triple-Double Club",
+                "tier": "gold",
+                "detail": f"{p['triple_doubles']} career triple-double",
+            })
+        if p["double_doubles"] > 0:
+            dd = p["double_doubles"]
+            b_list.append({
+                "id": "double_double_club",
+                "icon": "📊",
+                "label": f"Double-Double Club ({dd}×)" if dd >= 2 else "Double-Double Club",
+                "tier": "emerald",
+                "detail": f"{dd} career double-double{'s' if dd != 1 else ''}",
+            })
+        if nm in film_verified_badges_map:
+            b_list.append(film_verified_badges_map[nm])
+
+        p["badges"] = b_list
 
     # Build Franchise Records, Milestones & 2-Man Assist Synergy
     all_single_game_perfs = []
@@ -1543,13 +2605,16 @@ def build_franchise_roster():
         assist_synergy_list.append({
             "passer_id": pp["player_id"],
             "passer_name": passer,
+            "passer": passer,
             "passer_jersey": pp["primary_jersey"],
             "passer_label": pp["label"],
             "scorer_id": sp["player_id"],
             "scorer_name": scorer,
+            "scorer": scorer,
             "scorer_jersey": sp["primary_jersey"],
             "scorer_label": sp["label"],
             "assists": d["assists"],
+            "count": d["assists"],
             "two_pt_ast": d["two_pt_ast"],
             "three_pt_ast": d["three_pt_ast"],
             "pts_created": d["pts_created"],
@@ -1557,6 +2622,42 @@ def build_franchise_roster():
             "seasons": sorted(d["seasons"], key=lambda s: season_order.get(s, 99)),
             "sample_game": d["sample_game"],
         })
+
+    team_advanced_summary = {
+        "ts_pct_tracked": partial_fg_team_context["team_logged_ts_pct"],
+        "efg_pct_tracked": partial_fg_team_context["team_logged_efg_pct"],
+        "imputed_true_efg_pct": partial_fg_team_context["team_imputed_true_efg_pct"],
+        "imputed_true_ts_pct": partial_fg_team_context["team_imputed_true_ts_pct"],
+        "tracked_shooting_gp": partial_fg_team_context["games_count"],
+        "tracked_shooting_scope": partial_fg_team_context["scope"],
+        "tov_reliable_gp": reliable_tov_games_count,
+        "team_tov_in_reliable_games": team_tov_in_reliable_games,
+        "team_topg_reliable": round(team_tov_in_reliable_games / max(1, reliable_tov_games_count), 1),
+        "team_ast_in_reliable_tov_games": team_ast_in_reliable_games,
+        "ast_to_tov_reliable": (
+            round(team_ast_in_reliable_games / team_tov_in_reliable_games, 2)
+            if team_tov_in_reliable_games > 0
+            else None
+        ),
+        "chronological_synergy_games_count": chronological_ast_games_count,
+        "total_paired_assists": chronological_ast_total,
+        "top_synergy_duos": assist_synergy_list[:12],
+    }
+
+    official_majestic_league_audit = {
+        "api_awards_probe": "https://mh.majesticstats.com/api/awards & /api/champions return HTTP 404 (Majestic stores zero subjective MVP/All-League awards)",
+        "verified_official_endpoints": [
+            "https://mh.majesticstats.com/api/games/standings?season=<season_id>",
+            "https://mh.majesticstats.com/api/stats/leaders?season=<season_id>",
+        ],
+        "regular_season_division_first_place_finishes": [
+            {"season": "Holiday 2024", "division": "Red East", "rank": "1/5"},
+            {"season": "Winter 2025", "division": "Black", "rank": "1/6"},
+            {"season": "Summer 2026", "division": "D3", "rank": "1/6"},
+        ],
+        "division_standings_by_tid": {str(k): v for k, v in OFFICIAL_MAJESTIC_STANDINGS_BY_TID.items()},
+        "official_division_statistical_leaders": OFFICIAL_MAJESTIC_DIVISION_TITLES,
+    }
 
     # Team single-game records
     games_sorted_score = sorted(all_game_meta.values(), key=lambda g: (-g["cu_score"], -(g["cu_score"] - g["opp_score"])))
@@ -1685,13 +2786,316 @@ def build_franchise_roster():
         },
     ]
 
-    # MATHEMATICAL PARITY VERIFICATION SUITE
+    # =========================================================================
+    # BUILD `data/cu_opponents_history.json` ACROSS ALL 96 FINISHED GAMES
+    # =========================================================================
+    season_short_order = {s_short: idx for idx, _, s_short, _ in SEASON_TIDS}
+    opp_by_team = defaultdict(list)
+    for gr in opp_games_records:
+        opp_by_team[gr["opp_name_norm"]].append(gr)
+
+    opponent_teams = []
+    for opp_nm, gr_list in opp_by_team.items():
+        gp_o = len(gr_list)
+        cu_w = sum(1 for x in gr_list if x["won"])
+        cu_l = gp_o - cu_w
+        cu_pf_o = sum(x["cu_score"] for x in gr_list)
+        opp_pa_o = sum(x["opp_score"] for x in gr_list)
+        o_pts_box = sum(x["opp_pts_box"] for x in gr_list)
+        o_fgm = sum(x["opp_fgm"] for x in gr_list)
+        o_2pm = sum(x["opp_2pm"] for x in gr_list)
+        o_3pm = sum(x["opp_3pm"] for x in gr_list)
+        o_ftm = sum(x["opp_ftm"] for x in gr_list)
+        o_reb = sum(x["opp_reb"] for x in gr_list)
+        o_ast = sum(x["opp_ast"] for x in gr_list)
+        o_stl = sum(x["opp_stl"] for x in gr_list)
+        o_blk = sum(x["opp_blk"] for x in gr_list)
+
+        rel_tov_g = [x for x in gr_list if x["tov_reliable"]]
+        opp_tov_rel_pg = (
+            round(sum(x["opp_tov"] for x in rel_tov_g) / len(rel_tov_g), 1)
+            if rel_tov_g
+            else None
+        )
+
+        # Tracked Regime A shooting strictly when opponent played in Holiday '26 G3 or G4
+        reg_a_g = [x for x in gr_list if x["is_partial_fg"]]
+        if reg_a_g:
+            ra_fgm = sum(x["opp_fgm"] for x in reg_a_g)
+            ra_cfga = sum(x["opp_clean_fga"] for x in reg_a_g)
+            ra_3pm = sum(x["opp_3pm"] for x in reg_a_g)
+            ra_c3pa = sum(x["opp_clean_3pa"] for x in reg_a_g)
+            ra_ftm = sum(x["opp_ftm"] for x in reg_a_g)
+            ra_fta = sum(x["opp_fta"] for x in reg_a_g)
+            ra_pts = sum(x["opp_pts_box"] for x in reg_a_g)
+            tracked_shooting_obj = {
+                "gp": len(reg_a_g),
+                "fg_str": f"{ra_fgm}/{ra_cfga}",
+                "fg_pct": round(100.0 * ra_fgm / max(1, ra_cfga), 1),
+                "three_str": f"{ra_3pm}/{ra_c3pa}",
+                "three_pct": round(100.0 * ra_3pm / max(1, ra_c3pa), 1) if ra_c3pa > 0 else 0.0,
+                "ft_str": f"{ra_ftm}/{ra_fta}",
+                "ft_pct": round(100.0 * ra_ftm / max(1, ra_fta), 1) if ra_fta > 0 else 0.0,
+                "efg_pct": compute_efg_pct(ra_fgm, ra_3pm, ra_cfga) or 0.0,
+                "ts_pct": compute_ts_pct(ra_pts, ra_cfga, ra_fta) or 0.0,
+            }
+        else:
+            tracked_shooting_obj = None
+
+        # Aggregate top scorer on this opponent franchise vs CU
+        team_pl_map = defaultdict(lambda: {"pts_total": 0, "gp": 0, "max_pts": 0, "jerseys": []})
+        for x in gr_list:
+            seen_in_g = set()
+            for pr in x["opp_players"]:
+                pk = pr["raw_name"]
+                team_pl_map[pk]["pts_total"] += pr["pts"]
+                if pk not in seen_in_g:
+                    team_pl_map[pk]["gp"] += 1
+                    seen_in_g.add(pk)
+                if pr["pts"] > team_pl_map[pk]["max_pts"]:
+                    team_pl_map[pk]["max_pts"] = pr["pts"]
+                if pr["jersey"] and pr["jersey"] not in team_pl_map[pk]["jerseys"]:
+                    team_pl_map[pk]["jerseys"].append(pr["jersey"])
+
+        if team_pl_map:
+            best_op_nm, best_op_d = max(
+                team_pl_map.items(),
+                key=lambda kv: (kv[1]["pts_total"], kv[1]["max_pts"], kv[1]["gp"], kv[0]),
+            )
+            top_scorer_vs_cu = {
+                "name": best_op_nm,
+                "jersey": best_op_d["jerseys"][0] if best_op_d["jerseys"] else "",
+                "pts_total": best_op_d["pts_total"],
+                "gp": best_op_d["gp"],
+                "max_pts": best_op_d["max_pts"],
+            }
+        else:
+            top_scorer_vs_cu = {"name": "—", "jersey": "", "pts_total": 0, "gp": 0, "max_pts": 0}
+
+        seasons_faced = sorted(
+            {x["season_short"] for x in gr_list},
+            key=lambda ss: season_short_order.get(ss, 99),
+        )
+        raw_team_names = sorted({x["opp_name_raw"] for x in gr_list})
+
+        games_for_team = [
+            {
+                "game_id": x["game_id"],
+                "game_slug": x["game_slug"],
+                "date": x["date"],
+                "season_short": x["season_short"],
+                "division": x["division"],
+                "cu_score": x["cu_score"],
+                "opp_score": x["opp_score"],
+                "won": x["won"],
+                "opp_3pm": x["opp_3pm"],
+                "opp_top_player": x["opp_top_player"],
+                "playback_mode": x["playback_mode"],
+            }
+            for x in sorted(gr_list, key=lambda g: (g["date"], g["season_idx"], g["game_id"]), reverse=True)
+        ]
+
+        opponent_teams.append({
+            "opp_id": make_opp_id(opp_nm),
+            "opp_name": opp_nm,
+            "raw_team_names": raw_team_names,
+            "seasons_faced": seasons_faced,
+            "gp": gp_o,
+            "cu_wins": cu_w,
+            "cu_losses": cu_l,
+            "cu_record_str": f"{cu_w}-{cu_l}",
+            "cu_win_pct": round(100.0 * cu_w / gp_o, 1),
+            "cu_pf": cu_pf_o,
+            "opp_pa": opp_pa_o,
+            "cu_ppg": round(cu_pf_o / gp_o, 1),
+            "opp_ppg": round(opp_pa_o / gp_o, 1),
+            "point_diff": cu_pf_o - opp_pa_o,
+            "opp_fgm": o_fgm,
+            "opp_2pm": o_2pm,
+            "opp_3pm": o_3pm,
+            "opp_ftm": o_ftm,
+            "opp_3pm_pg": round(o_3pm / gp_o, 1),
+            "opp_pts_per_fgm": round(o_pts_box / o_fgm, 2) if o_fgm > 0 else 0.0,
+            "opp_reb_pg": round(o_reb / gp_o, 1),
+            "opp_ast_pg": round(o_ast / gp_o, 1),
+            "opp_stl_pg": round(o_stl / gp_o, 1),
+            "opp_blk_pg": round(o_blk / gp_o, 1),
+            "opp_tov_reliable_pg": opp_tov_rel_pg,
+            "tracked_shooting": tracked_shooting_obj,
+            "top_scorer_vs_cu": top_scorer_vs_cu,
+            "games": games_for_team,
+        })
+
+    # Sort opponent_teams deterministically by (gp DESC, opp_pa DESC, opp_name ASC)
+    opponent_teams.sort(key=lambda t: (-t["gp"], -t["opp_pa"], t["opp_name"]))
+
+    # Aggregate individual opponent players across all 96 boxscores:
+    # Merge full first+last names (and unique surname 'Beattie') across opponent teams, while keeping
+    # single-word first names ('Aaron', 'Daniel', 'Austin', etc.) scoped per opponent franchise so distinct
+    # players who share a common first name are never falsely merged.
+    opp_player_groups = defaultdict(list)
+    for pr in opp_player_game_rows:
+        r_nm = pr["raw_name"]
+        nm_clean = re.sub(r"\s+", " ", r_nm.strip())
+        if " " in nm_clean or nm_clean.lower() in ("beattie",):
+            grp_key = ("FULL", nm_clean.lower())
+        else:
+            grp_key = ("TEAM_SCOPED", nm_clean.lower(), pr["opp_team_norm"])
+        opp_player_groups[grp_key].append(pr)
+
+    all_opp_players_agg = []
+    for _, rows in opp_player_groups.items():
+        # Deduplicate same-game dual rows if any exist by summing within game_id
+        by_gid = {}
+        for r in rows:
+            gid_k = r["game_id"]
+            if gid_k not in by_gid:
+                by_gid[gid_k] = dict(r)
+            else:
+                acc = by_gid[gid_k]
+                for sk in ("pts", "fgm", "clean_fga", "twopm", "threepm", "clean_threepa", "ftm", "fta", "reb", "ast"):
+                    acc[sk] += r[sk]
+        g_rows = sorted(by_gid.values(), key=lambda x: (x["season_idx"], x["date"], x["game_id"]))
+        gp_v = len(g_rows)
+        cu_w_v = sum(1 for x in g_rows if x["cu_won"])
+        cu_l_v = gp_v - cu_w_v
+        pts_v = sum(x["pts"] for x in g_rows)
+        fgm_v = sum(x["fgm"] for x in g_rows)
+        twopm_v = sum(x["twopm"] for x in g_rows)
+        threepm_v = sum(x["threepm"] for x in g_rows)
+        ftm_v = sum(x["ftm"] for x in g_rows)
+        reb_v = sum(x["reb"] for x in g_rows)
+        ast_v = sum(x["ast"] for x in g_rows)
+
+        jerseys_v = []
+        teams_v = []
+        for x in g_rows:
+            if x["jersey"] and x["jersey"] not in jerseys_v:
+                jerseys_v.append(x["jersey"])
+            if x["opp_team_norm"] not in teams_v:
+                teams_v.append(x["opp_team_norm"])
+
+        pfg_v = [x for x in g_rows if x["is_partial_fg"]]
+        if pfg_v:
+            pfg_pts = sum(x["pts"] for x in pfg_v)
+            pfg_cfga = sum(x["clean_fga"] for x in pfg_v)
+            pfg_fta = sum(x["fta"] for x in pfg_v)
+            tracked_ts = compute_ts_pct(pfg_pts, pfg_cfga, pfg_fta)
+        else:
+            tracked_ts = None
+
+        best_g = max(g_rows, key=lambda x: (x["pts"], x["reb"], x["ast"], x["threepm"], x["date"]))
+        disp_nm = g_rows[-1]["raw_name"]
+
+        all_opp_players_agg.append({
+            "player_name": disp_nm,
+            "jerseys": jerseys_v,
+            "teams": teams_v,
+            "gp_vs_cu": gp_v,
+            "cu_record_vs_player": f"{cu_w_v}-{cu_l_v}",
+            "pts_vs_cu": pts_v,
+            "ppg_vs_cu": round(pts_v / gp_v, 1),
+            "threepm_vs_cu": threepm_v,
+            "twopm_vs_cu": twopm_v,
+            "ftm_vs_cu": ftm_v,
+            "reb_vs_cu": reb_v,
+            "ast_vs_cu": ast_v,
+            "pts_per_fgm": round(pts_v / fgm_v, 2) if fgm_v > 0 else None,
+            "tracked_ts_pct": tracked_ts,
+            "best_game_vs_cu": {
+                "pts": best_g["pts"],
+                "reb": best_g["reb"],
+                "ast": best_g["ast"],
+                "threepm": best_g["threepm"],
+                "date": best_g["date"],
+                "season_short": best_g["season_short"],
+                "team": best_g["opp_team_norm"],
+                "score_str": best_g["score_str"],
+                "game_slug": best_g["game_slug"],
+            },
+        })
+
+    all_opp_players_agg.sort(
+        key=lambda x: (-x["pts_vs_cu"], -x["best_game_vs_cu"]["pts"], -x["gp_vs_cu"], x["player_name"])
+    )
+    opponent_players_top50 = all_opp_players_agg[:50]
+
+    # Opponent global summary across all 96 games
+    tot_opp_pts_box = sum(x["opp_pts_box"] for x in opp_games_records)
+    tot_opp_fgm = sum(x["opp_fgm"] for x in opp_games_records)
+    tot_opp_2pm = sum(x["opp_2pm"] for x in opp_games_records)
+    tot_opp_3pm = sum(x["opp_3pm"] for x in opp_games_records)
+    tot_opp_ftm = sum(x["opp_ftm"] for x in opp_games_records)
+    tot_opp_reb = sum(x["opp_reb"] for x in opp_games_records)
+    tot_opp_ast = sum(x["opp_ast"] for x in opp_games_records)
+    tot_opp_stl = sum(x["opp_stl"] for x in opp_games_records)
+    tot_opp_blk = sum(x["opp_blk"] for x in opp_games_records)
+    rel_opp_games = [x for x in opp_games_records if x["tov_reliable"]]
+    opp_tov_rel_global_pg = round(sum(x["opp_tov"] for x in rel_opp_games) / max(1, len(rel_opp_games)), 1)
+
+    oa_fgm = opp_regime_a_rollup["fgm"]
+    oa_cfga = opp_regime_a_rollup["clean_fga"]
+    oa_3pm = opp_regime_a_rollup["threepm"]
+    oa_c3pa = opp_regime_a_rollup["clean_threepa"]
+    oa_ftm = opp_regime_a_rollup["ftm"]
+    oa_fta = opp_regime_a_rollup["fta"]
+    oa_pts = opp_regime_a_rollup["pts"]
+    oa_imp_fga = oa_cfga + opp_regime_a_rollup["orphan_opp_misses"]
+
+    opponents_payload = {
+        "schema_version": "1.0",
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "summary": {
+            "total_games": len(opp_games_records),
+            "unique_opponents_count": len(opponent_teams),
+            "cu_wins": total_wins,
+            "cu_losses": total_losses,
+            "cu_pf": total_scoreboard_pf,
+            "opp_pa": total_scoreboard_pa,
+            "cu_ppg": round(total_scoreboard_pf / 96.0, 1),
+            "opp_ppg": round(total_scoreboard_pa / 96.0, 1),
+            "opp_fgm": tot_opp_fgm,
+            "opp_2pm": tot_opp_2pm,
+            "opp_3pm": tot_opp_3pm,
+            "opp_ftm": tot_opp_ftm,
+            "opp_3pm_pg": round(tot_opp_3pm / 96.0, 1),
+            "opp_pts_per_fgm": round(tot_opp_pts_box / max(1, tot_opp_fgm), 2),
+            "opp_3pt_rate_of_fgm_pct": round(100.0 * tot_opp_3pm / max(1, tot_opp_fgm), 1),
+            "opp_reb_pg": round(tot_opp_reb / 96.0, 1),
+            "opp_ast_pg": round(tot_opp_ast / 96.0, 1),
+            "opp_stl_pg": round(tot_opp_stl / 96.0, 1),
+            "opp_blk_pg": round(tot_opp_blk / 96.0, 1),
+            "opp_tov_reliable_pg": opp_tov_rel_global_pg,
+            "tracked_regime_a_defense": {
+                "gp": opp_regime_a_rollup["gp"],
+                "games_scope": "Holiday 2026 G3 & G4",
+                "opp_logged_fg_str": f"{oa_fgm}/{oa_cfga}",
+                "opp_logged_fg_pct": round(100.0 * oa_fgm / max(1, oa_cfga), 1),
+                "opp_logged_3pt_str": f"{oa_3pm}/{oa_c3pa}",
+                "opp_logged_3pt_pct": round(100.0 * oa_3pm / max(1, oa_c3pa), 1),
+                "opp_logged_ft_str": f"{oa_ftm}/{oa_fta}",
+                "opp_logged_ft_pct": round(100.0 * oa_ftm / max(1, oa_fta), 1),
+                "opp_logged_efg_pct": compute_efg_pct(oa_fgm, oa_3pm, oa_cfga),
+                "opp_logged_ts_pct": compute_ts_pct(oa_pts, oa_cfga, oa_fta),
+                "opp_imputed_true_fg_str": f"~{oa_fgm}/{oa_imp_fga}",
+                "opp_imputed_true_fg_pct": round(100.0 * oa_fgm / max(1, oa_imp_fga), 1),
+                "opp_imputed_true_efg_pct": compute_efg_pct(oa_fgm, oa_3pm, oa_imp_fga),
+            },
+        },
+        "opponent_teams": opponent_teams,
+        "opponent_players": opponent_players_top50,
+    }
+
+    # MATHEMATICAL PARITY & HYGIENE VERIFICATION SUITE
     assert len(season_summaries) == 13, f"Expected 13 seasons, got {len(season_summaries)}"
     assert len(all_game_meta) == 96, f"Expected 96 finished games, got {len(all_game_meta)}"
     assert total_wins == 59 and total_losses == 37, f"Expected 59-37, got {total_wins}-{total_losses}"
     assert total_scoreboard_pf == 6335 and total_scoreboard_pa == 6023, (
         f"Unexpected scoreboard PF/PA: {total_scoreboard_pf}-{total_scoreboard_pa}"
     )
+    assert sum(t["gp"] for t in opponent_teams) == 96, "Opponent teams GP sum must equal 96"
+    assert sum(t["cu_wins"] for t in opponent_teams) == 59 and sum(t["cu_losses"] for t in opponent_teams) == 37
+    assert sum(t["cu_pf"] for t in opponent_teams) == 6335 and sum(t["opp_pa"] for t in opponent_teams) == 6023
 
     for cat_key in ("pts", "reb", "ast", "stl", "blk", "tov", "pf", "techs", "fgm", "twopm", "threepm", "ftm"):
         player_sum = sum(p[cat_key] for p in active_players)
@@ -1699,6 +3103,7 @@ def build_franchise_roster():
             f"Math parity mismatch on {cat_key}: players={player_sum} vs boxscores={raw_boxscore_totals[cat_key]}"
         )
 
+    regime_a_gids = {5858, 5803}
     for p in active_players:
         assert sum(s["gp"] for s in p["season_stats"]) == p["gp"]
         assert sum(s["pts"] for s in p["season_stats"]) == p["pts"]
@@ -1706,6 +3111,23 @@ def build_franchise_roster():
         assert sum(s["ast"] for s in p["season_stats"]) == p["ast"]
         assert p["twopm"] * 2 + p["threepm"] * 3 + p["ftm"] == p["pts"], f"Point formula mismatch for {p['display_name']}"
         assert "fg_pct" not in p and "three_pct" not in p and "ft_pct" not in p
+        assert len(p["game_log"]) == p["gp"], f"game_log length mismatch for {p['display_name']}"
+        assert 1 <= len(p["best_games"]) <= min(8, p["gp"]), f"best_games length mismatch for {p['display_name']}"
+        # Zero fake TS% on makes-only games/players!
+        if p["ts_tracked_gp"] == 0:
+            assert p["ts_pct_tracked"] is None and p["efg_pct_tracked"] is None and p["ts_tracked_summary"] is None
+        for gl in p["game_log"]:
+            if gl["game_id"] not in regime_a_gids:
+                assert gl["ts_pct"] is None, f"Fake TS% leaked on makes-only game {gl['game_id']} for {p['display_name']}"
+        for syn_side in ("assisted_by", "assists_to"):
+            for sp_item in p["advanced_analytics"]["synergy_partners"][syn_side]:
+                assert sp_item["player"] in player_by_name and not sp_item["player"].startswith("#"), (
+                    f"Invalid synergy partner name: {sp_item}"
+                )
+
+    for ot in opponent_teams:
+        if ot["opp_name"] not in ("Misfits 2", "Ricecookers"):
+            assert ot["tracked_shooting"] is None, f"Fake tracked_shooting leaked onto makes-only opponent {ot['opp_name']}"
 
     # Verify Anti-Sycophancy D1 ordering
     assert active_players[0]["display_name"] != "Nick Switzer", "D1 violation: operator must not be hardcoded #1"
@@ -1718,7 +3140,7 @@ def build_franchise_roster():
         tier_counts[p["roster_tier"]] += 1
 
     franchise_payload = {
-        "schema_version": "1.0",
+        "schema_version": "2.0",
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "franchise_overview": {
             "franchise_name": "Campbell United",
@@ -1742,11 +3164,13 @@ def build_franchise_roster():
             "roster_tier_counts": dict(tier_counts),
             "default_sort": "gp DESC, pts DESC, display_name ASC (Anti-Sycophancy Rule D1)",
             "shooting_hygiene_policy": (
-                "94 of 96 franchise games are MAKES_ONLY (FGM == FGA). Fake career FG%/3PT%/FT% are never computed; "
+                "94 of 96 franchise games are MAKES_ONLY (FGM == FGA). Fake career FG%/3PT%/FT%/TS% are never computed; "
                 "all-time cards show 2PM, 3PM, FTM & PTS/FGM, while tracked_shot_regime_stats isolates Holiday '26 G3 & G4 (PARTIAL_FG) "
-                "paired with majestic_hygiene Possession-Imputed True eFG%."
+                "for TS% & eFG%, paired with majestic_hygiene Possession-Imputed True eFG%/TS%."
             ),
         },
+        "team_advanced_summary": team_advanced_summary,
+        "official_majestic_league_audit": official_majestic_league_audit,
         "majestic_hygiene_shooting_context": partial_fg_team_context,
         "seasons": season_summaries,
         "players": active_players,
@@ -1763,6 +3187,7 @@ def build_franchise_roster():
                 "stl": top_career_leaders("stl", 10),
                 "blk": top_career_leaders("blk", 10),
                 "ppr_total": top_career_leaders("ppr_total", 10),
+                "game_score_total": top_career_leaders("game_score_total", 10),
                 "ppg_min10gp": sorted(
                     [
                         {
@@ -1788,6 +3213,7 @@ def build_franchise_roster():
                 "stl": top_single_game("stl", 10),
                 "blk": top_single_game("blk", 10),
                 "ppr": top_single_game("ppr", 10),
+                "game_score": top_single_game("game_score", 10),
             },
             "team_records": {
                 "highest_scoring_games": games_sorted_score[:5],
@@ -1810,9 +3236,9 @@ def build_franchise_roster():
             },
             "assist_synergy": {
                 "methodology": (
-                    "Computed strictly over the 29 chronological PBP games (24 live iPad statlog games in Spring '26–Holiday '26 "
-                    "+ 5 RecLeague wall-clock PBP games in Holiday '25–Winter '26) where assist and made basket timestamps are within <=12s, "
-                    "excluding 67 zero-clock paper games whose statlogs are grouped by player."
+                    "Computed strictly over Gold/VLM-verified film bundles + chronological PBP games (live iPad statlog games "
+                    "in Spring '26–Holiday '26 + RecLeague wall-clock PBP games in Holiday '25–Winter '26) where assist and made "
+                    "basket timestamps are within <=12s, excluding uncalibrated zero-clock paper games."
                 ),
                 "games_analyzed": chronological_ast_games_count,
                 "total_paired_assists": chronological_ast_total,
@@ -1825,81 +3251,83 @@ def build_franchise_roster():
     os.makedirs(os.path.join(BASE_DIR, "data"), exist_ok=True)
     out_roster_path = os.path.join(BASE_DIR, "data", "cu_franchise_roster.json")
     with open(out_roster_path, "w", encoding="utf-8") as f:
-        json.dump(franchise_payload, f, indent=2, ensure_ascii=False)
+        json.dump(franchise_payload, f, indent=2, ensure_ascii=False, allow_nan=False)
 
-    # Enrich `crew_master_roster.json` while preserving 100% of existing Crew / Pickup / #2 Mo entries
-    crew_path = os.path.join(BASE_DIR, "crew_master_roster.json")
-    with open(crew_path, "r", encoding="utf-8") as f:
-        existing_crew = json.load(f)
+    out_opponents_path = os.path.join(BASE_DIR, "data", "cu_opponents_history.json")
+    with open(out_opponents_path, "w", encoding="utf-8") as f:
+        json.dump(opponents_payload, f, indent=2, ensure_ascii=False, allow_nan=False)
 
-    updated_crew = {}
-    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if update_crew_master:
+        crew_path = os.path.join(BASE_DIR, "crew_master_roster.json")
+        with open(crew_path, "r", encoding="utf-8") as f:
+            existing_crew = json.load(f)
 
-    # 1. Insert all 28 active Campbell United players (Core, Alumni & Call-Ups) ordered deterministically by (GP DESC, PTS DESC)
-    for p in active_players:
-        meta = CANONICAL_PLAYER_META[p["display_name"]]
-        ckey = meta["crew_key"]
-        prev = existing_crew.get(ckey, {})
-        if not prev and p["display_name"] == "Shane Hoffman":
-            prev = existing_crew.get("#20 Shane Hoffman (White Pinnie / Black Sleeves)", {})
+        updated_crew = {}
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-        entry = dict(prev)
-        entry["player_id"] = p["player_id"]
-        entry["name"] = ckey
-        entry["display_name"] = p["display_name"]
-        entry["cu_jersey"] = f"#{p['primary_jersey']}"
-        entry["all_jerseys"] = [f"#{j}" for j in p["all_jerseys"]]
-        entry["cu_team"] = "Campbell United"
-        entry["roster_tier"] = p["roster_tier"]
-        entry["majestic_ids"] = {
-            k: (v[0] if len(v) == 1 else v) for k, v in p["majestic_ids"].items()
-        }
-        entry["career_summary"] = {
-            "seasons_played": p["seasons_played"],
-            "gp": p["gp"],
-            "pts": p["pts"],
-            "ppg": p["ppg"],
-            "reb": p["reb"],
-            "ast": p["ast"],
-            "threepm": p["threepm"],
-        }
-        entry["permanent_traits"] = p["permanent_traits"]
-        if p["display_name"] == "Nick Switzer" and "biometric_confidence" in entry:
-            entry["biometric_confidence"] = (
-                "98% Ground-Truth Match (Verified in Nov 1 Misfits 2 s=1040s & s=3147s wearing Red #7 "
-                "with blonde/reddish-brown top-knot/bun; confirmed absent from Oct 15 pickup run)"
-            )
-        merged_anchors = dict(prev.get("biometric_anchors", {}))
-        merged_anchors.update(p["biometric_anchors"])
-        entry["biometric_anchors"] = merged_anchors
-        entry["default_team_role"] = f"Campbell United #{p['primary_jersey']} / {p['role']}"
-        if "outfit_history" not in entry:
-            entry["outfit_history"] = {}
-        entry["updated_at"] = now_iso
-        updated_crew[ckey] = entry
+        for p in active_players:
+            meta = CANONICAL_PLAYER_META[p["display_name"]]
+            ckey = meta["crew_key"]
+            prev = existing_crew.get(ckey, {})
+            if not prev and p["display_name"] == "Shane Hoffman":
+                prev = existing_crew.get("#20 Shane Hoffman (White Pinnie / Black Sleeves)", {})
 
-    # 2. Preserve EVERY remaining existing key in `crew_master_roster.json` (Pickup, Oct 31 Crew, #2 Mo, Shane pickup alias)
-    for k, v in existing_crew.items():
-        if k not in updated_crew:
-            entry = dict(v)
-            if k == "#20 Shane Hoffman (White Pinnie / Black Sleeves)":
-                shane_p = player_by_name["Shane Hoffman"]
-                entry["majestic_ids"] = {
-                    sk: (sv[0] if len(sv) == 1 else sv) for sk, sv in shane_p["majestic_ids"].items()
-                }
-            updated_crew[k] = entry
+            entry = dict(prev)
+            entry["player_id"] = p["player_id"]
+            entry["name"] = ckey
+            entry["display_name"] = p["display_name"]
+            entry["cu_jersey"] = f"#{p['primary_jersey']}"
+            entry["all_jerseys"] = [f"#{j}" for j in p["all_jerseys"]]
+            entry["cu_team"] = "Campbell United"
+            entry["roster_tier"] = p["roster_tier"]
+            entry["majestic_ids"] = {
+                k: (v[0] if len(v) == 1 else v) for k, v in p["majestic_ids"].items()
+            }
+            entry["career_summary"] = {
+                "seasons_played": p["seasons_played"],
+                "gp": p["gp"],
+                "pts": p["pts"],
+                "ppg": p["ppg"],
+                "reb": p["reb"],
+                "ast": p["ast"],
+                "threepm": p["threepm"],
+            }
+            entry["permanent_traits"] = p["permanent_traits"]
+            if p["display_name"] == "Nick Switzer" and "biometric_confidence" in entry:
+                entry["biometric_confidence"] = (
+                    "98% Ground-Truth Match (Verified in Nov 1 Misfits 2 s=1040s & s=3147s wearing Red #7 "
+                    "with blonde/reddish-brown top-knot/bun; confirmed absent from Oct 15 pickup run)"
+                )
+            merged_anchors = dict(prev.get("biometric_anchors", {}))
+            merged_anchors.update(p["biometric_anchors"])
+            entry["biometric_anchors"] = merged_anchors
+            entry["default_team_role"] = f"Campbell United #{p['primary_jersey']} / {p['role']}"
+            if "outfit_history" not in entry:
+                entry["outfit_history"] = {}
+            entry["updated_at"] = now_iso
+            updated_crew[ckey] = entry
 
-    with open(crew_path, "w", encoding="utf-8") as f:
-        json.dump(updated_crew, f, indent=2, ensure_ascii=False)
+        for k, v in existing_crew.items():
+            if k not in updated_crew:
+                entry = dict(v)
+                if k == "#20 Shane Hoffman (White Pinnie / Black Sleeves)":
+                    shane_p = player_by_name["Shane Hoffman"]
+                    entry["majestic_ids"] = {
+                        sk: (sv[0] if len(sv) == 1 else sv) for sk, sv in shane_p["majestic_ids"].items()
+                    }
+                updated_crew[k] = entry
+
+        with open(crew_path, "w", encoding="utf-8") as f:
+            json.dump(updated_crew, f, indent=2, ensure_ascii=False, allow_nan=False)
 
     print(
         f"[OK] Built {out_roster_path} ({os.path.getsize(out_roster_path) / 1024:.1f} KB) "
-        f"& enriched {crew_path} ({len(updated_crew)} entries)."
+        f"& {out_opponents_path} ({os.path.getsize(out_opponents_path) / 1024:.1f} KB)."
     )
     print(
         f"     13 seasons | 96 games ({total_wins}-{total_losses}) | {len(active_players)} active players "
         f"(Core={tier_counts['full_time_core']}, Alumni={tier_counts['franchise_alumni']}, CallUps={tier_counts['guest_callup']}) "
-        f"+ {len(inactive_roster_entries)} 0-GP entries."
+        f"| {len(opponent_teams)} unique opponents | {len(opponent_players_top50)} top opponent scorers."
     )
     print(
         f"     Top 5 by Deterministic GP Sort (D1): "
@@ -1908,4 +3336,4 @@ def build_franchise_roster():
 
 
 if __name__ == "__main__":
-    build_franchise_roster()
+    build_franchise_roster(update_crew_master=("--update-crew-master" in sys.argv))

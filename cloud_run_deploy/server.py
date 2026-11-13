@@ -618,7 +618,8 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
             game_val = (qs.get("game") or [None])[0]
             play_val = (qs.get("play") or qs.get("t") or [None])[0]
             reel_val = (qs.get("reel") or [None])[0]
-            if (game_val or play_val or reel_val or has_valid_k) and os.path.exists("index.html"):
+            player_val = (qs.get("player") or [None])[0]
+            if (game_val or play_val or reel_val or player_val or has_valid_k) and os.path.exists("index.html"):
                 try:
                     with open("index.html", "r", encoding="utf-8") as f:
                         html = f.read()
@@ -720,6 +721,25 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                     elif reel_val == "top5":
                         custom_title = "🎬 CPSN Top 5 Plays Auto-Reel — Campbell United Film Room"
                         custom_desc = "Auto-plays all 5 Top Plays back-to-back with 5s setup pre-roll!"
+                    elif player_val:
+                        roster_og = load_cached_json(os.path.join("data", "cu_franchise_roster.json"), default_val={})
+                        p_list_og = roster_og.get("players", []) if isinstance(roster_og, dict) else []
+                        p_match = next(
+                            (
+                                x for x in p_list_og
+                                if str(x.get("player_id") or "").lower() == str(player_val).strip().lower()
+                                or str(x.get("display_name") or "").lower() == str(player_val).strip().lower()
+                            ),
+                            None,
+                        )
+                        if p_match:
+                            rings_n = int(p_match.get("championship_rings_count") or 0)
+                            ring_tag = f" • {rings_n}× Champ" if rings_n > 0 else ""
+                            custom_title = f"🏀 {p_match['label']} — Campbell United All-Time Profile ({p_match['gp']} GP{ring_tag})"
+                            custom_desc = (
+                                f"{p_match['pts']} PTS ({p_match['ppg']} PPG), {p_match['reb']} REB ({p_match['rpg']} RPG), "
+                                f"{p_match['ast']} AST ({p_match['apg']} APG), {p_match['threepm']} 3PM across {p_match['seasons_played']} seasons."
+                            )
                     elif play_val and play_val.isdigit():
                         sec = int(play_val)
                         if sec in PLAY_OG_METADATA and not game_val:
@@ -762,9 +782,21 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                 except Exception:
                     pass
 
+        if parsed.path == "/api/cu_opponents":
+            opponents = load_cached_json(os.path.join("data", "cu_opponents_history.json"), default_val={})
+            payload = json.dumps(opponents).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+
         if parsed.path == "/api/cu_franchise":
             summary = load_cached_json(os.path.join("data", "cu_franchise_summary.json"), default_val={})
             roster = load_cached_json(os.path.join("data", "cu_franchise_roster.json"), default_val={})
+            opponents = load_cached_json(os.path.join("data", "cu_opponents_history.json"), default_val={})
             benchmark = load_cached_json(os.path.join("data", "pbp_v2_benchmark_results.json"), default_val={})
             fb = load_feedback()
             part = (qs.get("part") or [""])[0].strip().lower()
@@ -772,6 +804,8 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                 resp_obj = summary
             elif part == "roster":
                 resp_obj = roster
+            elif part == "opponents":
+                resp_obj = opponents
             else:
                 seasons_list = (
                     summary.get("seasons")
@@ -801,6 +835,7 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                     "games": games_list,
                     "roster": roster,
                     "players": players_list,
+                    "opponents": opponents,
                     "franchise_records": records_obj or {},
                     "collab_queue": q_obj.get("items", []),
                     "benchmark": benchmark,
