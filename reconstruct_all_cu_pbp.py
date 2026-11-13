@@ -24,6 +24,8 @@ import copy
 import json
 import math
 import os
+import re
+import shutil
 import subprocess
 import sys
 from collections import defaultdict
@@ -1155,6 +1157,877 @@ def unpack_newly_synced_game(newly_synced_raw, catalog_games_by_id, catalog_game
     return matched_cat, payload
 
 
+FILM_10G_SLUGS = [
+    "2025-09-18_CU_vs_Calabreezees",
+    "2025-11-09_CU_vs_Crew7",
+    "2026-02-08_CU_vs_Eagles",
+    "2026-02-15_CU_vs_PimpsDown",
+    "2026-03-01_CU_vs_LattoTalent_Champ",
+    "2026-10-04_CU_vs_Mustangs_Champ",
+    "2026-10-18_CU_vs_HalalHoopers_G1",
+    "2026-10-25_CU_vs_TMT_G2",
+    "2026-11-01_CU_vs_Misfits2_G3",
+    "2026-11-08_CU_vs_Ricecookers_G4",
+]
+
+
+def _pct_or_none(num, den):
+    if den is None or float(den) <= 0.0:
+        return None
+    return round(100.0 * float(num) / float(den), 1)
+
+
+def _efg_or_none(fgm, threepm, fga):
+    if fga is None or float(fga) <= 0.0:
+        return None
+    return round(100.0 * (float(fgm) + 0.5 * float(threepm)) / float(fga), 1)
+
+
+def _ts_or_none(pts, fga, fta):
+    denom = 2.0 * (float(fga or 0) + 0.44 * float(fta or 0))
+    if denom <= 0.0:
+        return None
+    return round(100.0 * float(pts or 0) / denom, 1)
+
+
+def compute_29g_rebound_conservation_imputation(final_games):
+    """
+    Computes 29-Game Live/RecLeague Rebound-Conservation Team & Opponent
+    Imputed FGA / FG% / eFG% / TS% across all 29 chronological PBP games
+    (REGIME_A_PARTIAL_FG + REGIME_B_LIVE_MAKES_ONLY + REGIME_C_RECLEAGUE_WALLCLOCK):
+      - On REGIME_A (G3 & G4): matches rebounds bidirectionally within [-5.0s, +9.5s]
+        of already-logged shot/FT misses (avoiding double-counting when scorekeepers tap REB
+        slightly before MISS), adding only genuinely unmatched orphan rebounds onto clean FGA.
+      - On REGIME_B & REGIME_C (Makes-Only chronological PBP): tracks live offensive possession
+        state across makes, steals, turnovers, blocks, and rebounds to partition rebounds into
+        CU missed shots (Opp DREB + CU OREB) vs Opponent missed shots (CU DREB + Opp OREB),
+        discounting estimated live-ball missed free throws (~0.50 * (FTA_est - FTM)).
+    """
+    live_games = [
+        g for g in final_games
+        if g.get("pbp_regime") in (REGIME_A, REGIME_B, REGIME_C)
+    ]
+    per_game_rows = []
+    tot_cu_pts = tot_cu_fgm = tot_cu_3pm = tot_cu_ftm = tot_cu_fta = tot_cu_fga = 0
+    tot_op_pts = tot_op_fgm = tot_op_3pm = tot_op_ftm = tot_op_fta = tot_op_fga = 0
+
+    for g in live_games:
+        gid = int(g["game_id"])
+        tid = int(g["team_id"])
+        slug = g.get("existing_bundle_slug") or g["slug"]
+        reg = g["pbp_regime"]
+
+        raw_rel = g.get("raw_game_json_path") or f"data/cu_raw_seasons/games/game_{gid}.json"
+        raw_full = resolve_input_path(raw_rel)
+        if not raw_full:
+            continue
+        with open(raw_full, "r", encoding="utf-8") as f:
+            gd = json.load(f)
+
+        rl_d = None
+        for rl_cand in (g.get("recleague_cached_path"), g.get("recleague_json_path")):
+            if rl_cand:
+                rl_p = resolve_input_path(rl_cand)
+                if rl_p:
+                    with open(rl_p, "r", encoding="utf-8") as f:
+                        rl_d = json.load(f)
+                    break
+
+        bx_cu = [b for b in gd.get("boxscore", []) if b.get("team_id") == tid and is_active_box_row(b)]
+        bx_op = [b for b in gd.get("boxscore", []) if b.get("team_id") != tid and is_active_box_row(b)]
+        cu_fgm = sum(int(b.get("fgm") or 0) for b in bx_cu)
+        cu_raw_fga = sum(int(b.get("fga") or 0) for b in bx_cu)
+        cu_3pm = sum(int(b.get("three_pm") or 0) for b in bx_cu)
+        cu_ftm = sum(int(b.get("ftm") or 0) for b in bx_cu)
+        cu_raw_fta = sum(int(b.get("fta") or 0) for b in bx_cu)
+        op_fgm = sum(int(b.get("fgm") or 0) for b in bx_op)
+        op_raw_fga = sum(int(b.get("fga") or 0) for b in bx_op)
+        op_3pm = sum(int(b.get("three_pm") or 0) for b in bx_op)
+        op_ftm = sum(int(b.get("ftm") or 0) for b in bx_op)
+        op_raw_fta = sum(int(b.get("fta") or 0) for b in bx_op)
+        cu_pts = int(g["cu_score"])
+        op_pts = int(g["opp_score"])
+
+        clean_logs, _ = sanitize_majestic_game(gd, tid, game_label=slug, recleague_data=rl_d)
+
+        if reg == REGIME_A:
+            clean_ids = {r.get("id") for r in clean_logs}
+            raw_nonnull = [r for r in gd.get("statlog", []) if r.get("period") is not None and r.get("stat_type") != "dnp"]
+            cu_drop = sum(1 for r in raw_nonnull if r.get("stat_type") == "shot" and r.get("id") not in clean_ids and r.get("team_id") == tid)
+            op_drop = sum(1 for r in raw_nonnull if r.get("stat_type") == "shot" and r.get("id") not in clean_ids and r.get("team_id") != tid)
+            cu_clean_fga = max(cu_fgm, cu_raw_fga - cu_drop)
+            op_clean_fga = max(op_fgm, op_raw_fga - op_drop)
+
+            misses = [r for r in clean_logs if r.get("stat_type") in ("shot", "freethrow") and r.get("made") is False]
+            rebs = [r for r in clean_logs if r.get("stat_type") in REBOUND_STAT_TYPES]
+            used_miss_ids = set()
+            unmatched_cu_reb = 0
+            unmatched_op_reb = 0
+            for rb in rebs:
+                t_rb = parse_iso(rb.get("logged_at")) or float(rb.get("_clean_el") or 0.0)
+                p_rb = rb.get("period")
+                best_m = None
+                best_dt = 999.0
+                for m in misses:
+                    if m.get("id") in used_miss_ids or m.get("period") != p_rb:
+                        continue
+                    t_m = parse_iso(m.get("logged_at")) or float(m.get("_clean_el") or 0.0)
+                    dt = t_rb - t_m
+                    if -5.0 <= dt <= 9.5 and abs(dt) < best_dt:
+                        best_dt = abs(dt)
+                        best_m = m
+                if best_m is not None:
+                    used_miss_ids.add(best_m.get("id"))
+                else:
+                    if rb.get("team_id") == tid:
+                        unmatched_cu_reb += 1
+                    else:
+                        unmatched_op_reb += 1
+
+            cu_imp_fga = max(cu_clean_fga, cu_clean_fga + unmatched_op_reb)
+            op_imp_fga = max(op_clean_fga, op_clean_fga + unmatched_cu_reb)
+            cu_fta_est = max(cu_ftm, cu_raw_fta)
+            op_fta_est = max(op_ftm, op_raw_fta)
+        else:
+            stream = []
+            if reg == REGIME_C and rl_d and rl_d.get("pbp_entries"):
+                t0 = None
+                for e in rl_d["pbp_entries"]:
+                    per = 1 if str(e.get("period", "")).startswith("H1") else 2
+                    dt = parse_wall_clock_sec(e["wall_clock"])
+                    sec = dt.hour * 3600 + dt.minute * 60 + dt.second
+                    if t0 is None:
+                        t0 = sec
+                    is_cu = (e.get("team") == g["team_name"])
+                    act = e.get("action") or ""
+                    if "FG Made" in act:
+                        stream.append((per, float(sec - t0), is_cu, "FG_MAKE"))
+                    elif "FT Made" in act:
+                        stream.append((per, float(sec - t0), is_cu, "FT_MAKE"))
+                    elif act == "Rebound":
+                        stream.append((per, float(sec - t0), is_cu, "REB"))
+                    elif act == "Steal":
+                        stream.append((per, float(sec - t0), is_cu, "STL"))
+                    elif act == "Turnover":
+                        stream.append((per, float(sec - t0), is_cu, "TOV"))
+                    elif act == "Block":
+                        stream.append((per, float(sec - t0), is_cu, "BLK"))
+            else:
+                ordered = sorted(
+                    clean_logs,
+                    key=lambda r: (int(r.get("period") or 1), parse_iso(r.get("logged_at")) or 0.0, int(r.get("id") or 0)),
+                )
+                t0 = next((parse_iso(r.get("logged_at")) for r in ordered if parse_iso(r.get("logged_at"))), 0.0)
+                for r in ordered:
+                    per = int(r.get("period") or 1)
+                    ts = (parse_iso(r.get("logged_at")) or t0) - t0
+                    is_cu = (r.get("team_id") == tid)
+                    st = r.get("stat_type") or ""
+                    if st == "shot" and r.get("made") is not False:
+                        stream.append((per, ts, is_cu, "FG_MAKE"))
+                    elif st == "freethrow" and r.get("made") is not False:
+                        stream.append((per, ts, is_cu, "FT_MAKE"))
+                    elif st in REBOUND_STAT_TYPES:
+                        stream.append((per, ts, is_cu, "REB"))
+                    elif st in ("steal", "stl"):
+                        stream.append((per, ts, is_cu, "STL"))
+                    elif st in ("turnover", "to"):
+                        stream.append((per, ts, is_cu, "TOV"))
+                    elif st in ("block", "blk"):
+                        stream.append((per, ts, is_cu, "BLK"))
+
+            cu_reb_misses = 0
+            op_reb_misses = 0
+            cur_per = None
+            offense_is_cu = None
+            last_ev_ts = -999.0
+            for idx_s, (per, ts, is_cu, kind) in enumerate(stream):
+                if per != cur_per:
+                    cur_per = per
+                    offense_is_cu = None
+                if kind == "FG_MAKE":
+                    offense_is_cu = not is_cu
+                elif kind == "FT_MAKE":
+                    has_more_ft = any(
+                        stream[j][0] == per and (stream[j][1] - ts) <= 12.0 and stream[j][2] == is_cu and stream[j][3] == "FT_MAKE"
+                        for j in range(idx_s + 1, min(len(stream), idx_s + 4))
+                    )
+                    offense_is_cu = is_cu if has_more_ft else (not is_cu)
+                elif kind == "STL":
+                    offense_is_cu = is_cu
+                elif kind == "TOV":
+                    offense_is_cu = not is_cu
+                elif kind == "BLK":
+                    offense_is_cu = not is_cu
+                elif kind == "REB":
+                    shooter_is_cu = offense_is_cu if (offense_is_cu is not None and (ts - last_ev_ts) <= 18.0) else (not is_cu)
+                    if shooter_is_cu:
+                        cu_reb_misses += 1
+                    else:
+                        op_reb_misses += 1
+                    offense_is_cu = is_cu
+                last_ev_ts = ts
+
+            cu_fta_est = int(round(cu_ftm / 0.68)) if cu_ftm > 0 else 0
+            op_fta_est = int(round(op_ftm / 0.68)) if op_ftm > 0 else 0
+            cu_ft_reb = int(round(0.50 * max(0, cu_fta_est - cu_ftm)))
+            op_ft_reb = int(round(0.50 * max(0, op_fta_est - op_ftm)))
+            cu_imp_fga = cu_fgm + max(1 if cu_fgm > 0 else 0, cu_reb_misses - cu_ft_reb)
+            op_imp_fga = op_fgm + max(1 if op_fgm > 0 else 0, op_reb_misses - op_ft_reb)
+
+        tot_cu_pts += cu_pts
+        tot_cu_fgm += cu_fgm
+        tot_cu_3pm += cu_3pm
+        tot_cu_ftm += cu_ftm
+        tot_cu_fta += cu_fta_est
+        tot_cu_fga += cu_imp_fga
+
+        tot_op_pts += op_pts
+        tot_op_fgm += op_fgm
+        tot_op_3pm += op_3pm
+        tot_op_ftm += op_ftm
+        tot_op_fta += op_fta_est
+        tot_op_fga += op_imp_fga
+
+        per_game_rows.append({
+            "game_id": gid,
+            "game_slug": slug,
+            "date": g["date"],
+            "season_short": g.get("season_short") or g["season"],
+            "opponent": g["opp_team_name"],
+            "pbp_regime": reg,
+            "cu_pts": cu_pts,
+            "cu_fgm": cu_fgm,
+            "cu_imputed_fga": cu_imp_fga,
+            "cu_fg_str": f"~{cu_fgm}/{cu_imp_fga}",
+            "cu_fg_pct": _pct_or_none(cu_fgm, cu_imp_fga),
+            "cu_3pm": cu_3pm,
+            "cu_efg_pct": _efg_or_none(cu_fgm, cu_3pm, cu_imp_fga),
+            "cu_ts_pct": _ts_or_none(cu_pts, cu_imp_fga, cu_fta_est),
+            "opp_pts": op_pts,
+            "opp_fgm": op_fgm,
+            "opp_imputed_fga": op_imp_fga,
+            "opp_fg_str": f"~{op_fgm}/{op_imp_fga}",
+            "opp_fg_pct": _pct_or_none(op_fgm, op_imp_fga),
+            "opp_3pm": op_3pm,
+            "opp_efg_pct": _efg_or_none(op_fgm, op_3pm, op_imp_fga),
+            "opp_ts_pct": _ts_or_none(op_pts, op_imp_fga, op_fta_est),
+        })
+
+    return {
+        "games_count": len(per_game_rows),
+        "regimes_included": [REGIME_A, REGIME_B, REGIME_C],
+        "methodology": (
+            "Chronological Rebound-Conservation Imputation across all 29 Live iPad & RecLeague Wall-Clock PBP games "
+            "(2 Regime A + 22 Regime B + 5 Regime C), partitioning rebounds via live offensive possession state "
+            "and discounting estimated live-ball missed free throws."
+        ),
+        "cu_team": {
+            "gp": len(per_game_rows),
+            "pts": tot_cu_pts,
+            "fgm": tot_cu_fgm,
+            "imputed_fga": tot_cu_fga,
+            "fg_str": f"~{tot_cu_fgm}/{tot_cu_fga}",
+            "fg_pct": _pct_or_none(tot_cu_fgm, tot_cu_fga),
+            "threepm": tot_cu_3pm,
+            "efg_pct": _efg_or_none(tot_cu_fgm, tot_cu_3pm, tot_cu_fga),
+            "ftm": tot_cu_ftm,
+            "fta_est": tot_cu_fta,
+            "ts_pct": _ts_or_none(tot_cu_pts, tot_cu_fga, tot_cu_fta),
+        },
+        "opp_defense": {
+            "gp": len(per_game_rows),
+            "pts": tot_op_pts,
+            "fgm": tot_op_fgm,
+            "imputed_fga": tot_op_fga,
+            "fg_str": f"~{tot_op_fgm}/{tot_op_fga}",
+            "fg_pct": _pct_or_none(tot_op_fgm, tot_op_fga),
+            "threepm": tot_op_3pm,
+            "efg_pct": _efg_or_none(tot_op_fgm, tot_op_3pm, tot_op_fga),
+            "ftm": tot_op_ftm,
+            "fta_est": tot_op_fta,
+            "ts_pct": _ts_or_none(tot_op_pts, tot_op_fga, tot_op_fta),
+        },
+        "per_game": per_game_rows,
+    }
+
+
+def _strip_jersey_to_canon(raw_label, name_resolver):
+    s = str(raw_label or "").strip()
+    if not s or s == "Team Totals":
+        return s
+    s_no_temp = s.replace("(TEMP)", "").strip()
+    resolved = name_resolver(None, None, s_no_temp)
+    if resolved.startswith("#") and " " in resolved:
+        return resolved.split(" ", 1)[1].strip()
+    return resolved
+
+
+def _enrich_box_tables_with_film_shooting(box_tables, cu_team_name, film_obj, name_resolver):
+    """
+    Appends Film-Recovered shooting columns `["FG", "3PT", "FG%", "3P%", "eFG%", "TS%"]`
+    at indices 14..19 onto `box_score_tables` for a 1080p film-analyzed game while keeping
+    columns 0..13 (`Player..PPR`) 100% untouched for backward compatibility.
+    """
+    if not isinstance(box_tables, list) or not isinstance(film_obj, dict):
+        return box_tables
+
+    extra_cols = ["FG", "3PT", "FG%", "3P%", "eFG%", "TS%"]
+    ps_raw = film_obj.get("player_shooting") or {}
+    ps_by_canon = {}
+    for k, v in ps_raw.items():
+        if isinstance(v, dict):
+            canon_k = _strip_jersey_to_canon(k, name_resolver)
+            ps_by_canon[canon_k.lower()] = v
+            ps_by_canon[str(k).strip().lower()] = v
+
+    hero_key = (cu_team_name or "campbell").lower()
+    cur_label = ""
+    enriched = []
+
+    for tbl in box_tables:
+        if not isinstance(tbl, list) or not tbl:
+            enriched.append(tbl)
+            continue
+        if len(tbl) == 1 and len(tbl[0]) == 1:
+            cur_label = str(tbl[0][0] or "")
+            enriched.append(copy.deepcopy(tbl))
+            continue
+        if len(tbl) > 1 and tbl[0] and tbl[0][0] == "Player":
+            base_hdr = list(tbl[0][:14])
+            new_rows = [base_hdr + extra_cols]
+            low_lbl = cur_label.lower()
+            is_cu_tbl = (hero_key in low_lbl) or ("campbell" in hero_key and "campbell" in low_lbl)
+
+            for row in tbl[1:]:
+                base_r = list(row[:14])
+                while len(base_r) < 14:
+                    base_r.append("")
+                p_lbl = str(base_r[0] or "").strip()
+
+                if p_lbl == "Team Totals":
+                    if is_cu_tbl:
+                        fg_s = film_obj.get("cu_fg_str") or f"{film_obj['cu_fgm']}/{film_obj['cu_fga']}"
+                        tp_s = film_obj.get("cu_3pt_str") or f"{film_obj['cu_3pm']}/{film_obj['cu_3pa']}"
+                        fg_p = f"{film_obj['cu_fg_pct']:.1f}%" if film_obj.get("cu_fg_pct") is not None else "—"
+                        tp_p = f"{film_obj['cu_3pt_pct']:.1f}%" if film_obj.get("cu_3pt_pct") is not None else "—"
+                        efg_p = f"{film_obj['cu_efg_pct']:.1f}%" if film_obj.get("cu_efg_pct") is not None else "—"
+                        ts_p = f"{film_obj['cu_ts_pct']:.1f}%" if film_obj.get("cu_ts_pct") is not None else "—"
+                    else:
+                        fg_s = film_obj.get("opp_fg_str") or f"{film_obj['opp_fgm']}/{film_obj['opp_fga']}"
+                        tp_s = film_obj.get("opp_3pt_str") or f"{film_obj['opp_3pm']}/{film_obj['opp_3pa']}"
+                        fg_p = f"{film_obj['opp_fg_pct']:.1f}%" if film_obj.get("opp_fg_pct") is not None else "—"
+                        tp_p = f"{film_obj['opp_3pt_pct']:.1f}%" if film_obj.get("opp_3pt_pct") is not None else "—"
+                        efg_p = f"{film_obj['opp_efg_pct']:.1f}%" if film_obj.get("opp_efg_pct") is not None else "—"
+                        ts_p = f"{film_obj['opp_ts_pct']:.1f}%" if film_obj.get("opp_ts_pct") is not None else "—"
+                    new_rows.append(base_r + [fg_s, tp_s, fg_p, tp_p, efg_p, ts_p])
+                elif is_cu_tbl:
+                    canon_nm = _strip_jersey_to_canon(p_lbl, name_resolver).lower()
+                    ps = ps_by_canon.get(canon_nm) or ps_by_canon.get(p_lbl.lower())
+                    if ps:
+                        fgm_p = int(ps.get("fgm") or 0)
+                        fga_p = max(fgm_p, int(ps.get("fga") or 0))
+                        tpm_p = int(ps.get("threepm") or 0)
+                        tpa_p = max(tpm_p, int(ps.get("threepa") or 0))
+                        fta_p = int(ps.get("fta") or 0)
+                        pts_p = int(ps.get("pts") or 0)
+                        fg_pct_v = _pct_or_none(fgm_p, fga_p) if fga_p > 0 else None
+                        tp_pct_v = _pct_or_none(tpm_p, tpa_p) if tpa_p > 0 else None
+                        efg_v = _efg_or_none(fgm_p, tpm_p, fga_p) if fga_p > 0 else None
+                        # Avoid fake >100% TS% on unattributed multi-bucket rows with 0 misses
+                        tot_m_p = int(ps.get("logged_misses") or 0) + int(ps.get("cv_recovered_misses") or 0)
+                        if (fga_p + 0.44 * fta_p) > 0 and (tot_m_p > 0 or fga_p <= 2):
+                            ts_v = _ts_or_none(pts_p, fga_p, fta_p)
+                        else:
+                            ts_v = None
+                        new_rows.append(base_r + [
+                            f"{fgm_p}/{fga_p}" if fga_p > 0 else "0/0",
+                            f"{tpm_p}/{tpa_p}" if tpa_p > 0 else "0/0",
+                            f"{fg_pct_v:.1f}%" if fg_pct_v is not None else "—",
+                            f"{tp_pct_v:.1f}%" if tp_pct_v is not None else "—",
+                            f"{efg_v:.1f}%" if efg_v is not None else "—",
+                            f"{ts_v:.1f}%" if ts_v is not None else "—",
+                        ])
+                    else:
+                        new_rows.append(base_r + ["—", "—", "—", "—", "—", "—"])
+                else:
+                    new_rows.append(base_r + ["—", "—", "—", "—", "—", "—"])
+            enriched.append(new_rows)
+        else:
+            enriched.append(copy.deepcopy(tbl))
+    return enriched
+
+
+def _is_existing_miss_event(ev):
+    if ev.get("is_cv_recovered_miss"):
+        return False
+    tags = ev.get("tags") or []
+    act = str(ev.get("action") or "")
+    ev_type = str(ev.get("type") or "").upper()
+    return (
+        ev_type == "MISS"
+        or "FG_MISS" in tags
+        or "MISS" in tags
+        or "Missed" in act
+        or "missed" in act
+    )
+
+
+def _normalize_contact_sheet_rel(cs_val):
+    if not cs_val:
+        return None
+    s = str(cs_val).strip().replace("\\", "/")
+    if not s:
+        return None
+    idx = s.find("data/vlm_miss_sheets/")
+    if idx >= 0:
+        return s[idx:]
+    if s.startswith("./"):
+        s = s[2:]
+    return s
+
+
+def _active_cu_box_players(box_tables, cu_team_name, name_resolver):
+    """Deterministic active CU roster list from game box_score_tables (ordered by game PTS DESC, name ASC)."""
+    if not isinstance(box_tables, list):
+        return []
+    hero_key = (cu_team_name or "campbell").lower()
+    cur_lbl = ""
+    scored = []
+    for tbl in box_tables:
+        if not isinstance(tbl, list) or not tbl:
+            continue
+        if len(tbl) == 1 and len(tbl[0]) == 1:
+            cur_lbl = str(tbl[0][0] or "")
+            continue
+        if len(tbl) > 1 and tbl[0] and tbl[0][0] == "Player":
+            low = cur_lbl.lower()
+            if (hero_key in low) or ("campbell" in hero_key and "campbell" in low):
+                for r in tbl[1:]:
+                    if not r:
+                        continue
+                    nm = str(r[0] or "").strip()
+                    if not nm or nm == "Team Totals":
+                        continue
+                    nm_clean = name_resolver(None, None, nm.replace("(TEMP)", "").strip())
+                    try:
+                        pts_r = int(float(r[1] or 0))
+                    except Exception:
+                        pts_r = 0
+                    scored.append((-pts_r, nm_clean))
+                break
+    scored.sort()
+    out = []
+    for _, nm_clean in scored:
+        if nm_clean not in out:
+            out.append(nm_clean)
+    return out
+
+
+def inject_10g_miss_recovery_into_bundle(out_bundle, summary_games, miss_data, name_resolver, calibrated_by_slug):
+    """
+    Non-destructively injects newly recovered CV+VLM missed shots from
+    `data/pbp_v2_miss_recovery_10g.json` into the 10 film-analyzed games in `out_bundle`,
+    preserving 100% of existing Gold events, reels, scouting reports, and exact running scores.
+    Returns `(injected_games_count, total_injected_misses, miss_collab_cards)`.
+    """
+    if not isinstance(miss_data, dict) or not miss_data.get("games"):
+        return 0, 0, []
+
+    raw_games_container = miss_data["games"]
+    if isinstance(raw_games_container, dict):
+        game_items = list(raw_games_container.items())
+    elif isinstance(raw_games_container, list):
+        game_items = [(str(g.get("game_slug") or g.get("slug") or ""), g) for g in raw_games_container if isinstance(g, dict)]
+    else:
+        return 0, 0, []
+
+    summary_by_slug = {g["slug"]: g for g in summary_games if g.get("status") == "final"}
+    for g in summary_games:
+        if g.get("status") == "final" and g.get("catalog_slug"):
+            summary_by_slug.setdefault(g["catalog_slug"], g)
+
+    injected_games = 0
+    total_injected_misses = 0
+    raw_miss_collab = []
+
+    for raw_slug, g_miss in game_items:
+        if not isinstance(g_miss, dict):
+            continue
+        slug = raw_slug if raw_slug in out_bundle else None
+        if not slug:
+            for cand_s in FILM_10G_SLUGS:
+                if cand_s in out_bundle and (
+                    out_bundle[cand_s].get("config", {}).get("majestic_game_id") == g_miss.get("game_id")
+                ):
+                    slug = cand_s
+                    break
+        if not slug or slug not in out_bundle:
+            continue
+
+        entry = out_bundle[slug]
+        cfg = entry.setdefault("config", {})
+        our_team = cfg.get("cu_team_name") or "Campbell United"
+        opp_team = cfg.get("opp_team_name") or g_miss.get("opponent") or "Opponent"
+        active_cu_roster = _active_cu_box_players(entry.get("box_score_tables"), our_team, name_resolver)
+
+        # Clamp and validate team/opponent shooting invariants (FGM <= FGA, 3PM <= 3PA, pct <= 100%)
+        cu_fgm = int(g_miss.get("cu_fgm") or 0)
+        cu_fga = max(cu_fgm, int(g_miss.get("cu_fga") or cu_fgm))
+        cu_3pm = int(g_miss.get("cu_3pm") or 0)
+        cu_3pa = max(cu_3pm, int(g_miss.get("cu_3pa") or cu_3pm))
+        cu_2pm = int(g_miss.get("cu_2pm") if g_miss.get("cu_2pm") is not None else max(0, cu_fgm - cu_3pm))
+        cu_2pa = max(cu_2pm, int(g_miss.get("cu_2pa") if g_miss.get("cu_2pa") is not None else max(0, cu_fga - cu_3pa)))
+        cu_ftm = int(g_miss.get("cu_ftm") or 0)
+        cu_fta = max(cu_ftm, int(g_miss.get("cu_fta_est") if g_miss.get("cu_fta_est") is not None else (g_miss.get("cu_fta") or cu_ftm)))
+        cu_pts = int(entry.get("final_cu_score") or (cu_2pm * 2 + cu_3pm * 3 + cu_ftm))
+
+        opp_fgm = int(g_miss.get("opp_fgm") or 0)
+        opp_fga = max(opp_fgm, int(g_miss.get("opp_fga") or opp_fgm))
+        opp_3pm = int(g_miss.get("opp_3pm") or 0)
+        opp_3pa = max(opp_3pm, int(g_miss.get("opp_3pa") or opp_3pm))
+        opp_ftm = int(g_miss.get("opp_ftm") or 0)
+        opp_fta = max(opp_ftm, int(g_miss.get("opp_fta_est") if g_miss.get("opp_fta_est") is not None else (g_miss.get("opp_fta") or opp_ftm)))
+        opp_pts = int(entry.get("final_opp_score") or (max(0, opp_fgm - opp_3pm) * 2 + opp_3pm * 3 + opp_ftm))
+
+        # Existing non-CV events (preserving idempotency if re-run)
+        existing_events = [
+            copy.deepcopy(ev)
+            for ev in entry.get("events", [])
+            if not ev.get("is_cv_recovered_miss")
+        ]
+        existing_miss_secs = [
+            float(ev.get("s") or 0.0)
+            for ev in existing_events
+            if _is_existing_miss_event(ev)
+        ]
+
+        cu_h1_hoop = str(cfg.get("cu_h1_hoop") or "left").lower()
+        cu_h2_hoop = str(cfg.get("cu_h2_hoop") or ("right" if cu_h1_hoop == "left" else "left")).lower()
+        cals_for_slug = calibrated_by_slug.get(slug) or {}
+
+        # Filter and prepare newly recovered miss events
+        accepted_new_misses = []
+        accepted_secs_by_side = {"cu": [], "opp": []}
+        rec_list = sorted(
+            [rm for rm in (g_miss.get("recovered_miss_events") or []) if isinstance(rm, dict)],
+            key=lambda x: float(x.get("video_s") if x.get("video_s") is not None else (x.get("s") or 0.0)),
+        )
+
+        for rm_idx, rm in enumerate(rec_list, start=1):
+            attr_tier = str(rm.get("attribution_tier") or rm.get("tier") or "NEEDS_COLLAB_VERIFY").strip()
+            if attr_tier == "LOGGED_VERIFIED" or rm.get("is_logged_miss") is True:
+                continue
+
+            raw_vs = rm.get("video_s")
+            if raw_vs is None:
+                raw_vs = rm.get("timestamp_s") if rm.get("timestamp_s") is not None else (rm.get("s") or 0.0)
+            vid_s_f = round(float(raw_vs), 1)
+            if vid_s_f <= 0.0:
+                continue
+
+            # Strictly skip any recovered miss within ±3.5s of an already-present MISS event (e.g. G3 & G4)
+            if any(abs(vid_s_f - ex_s) <= 3.5 for ex_s in existing_miss_secs):
+                continue
+
+            team_raw = str(rm.get("team") or "cu").strip().lower()
+            is_cu_m = (rm.get("is_cu") is True) or (team_raw in ("cu", "campbell united", "campbell divided", "our"))
+            side_key = "cu" if is_cu_m else "opp"
+            if any(abs(vid_s_f - prev_s) < 2.0 for prev_s in accepted_secs_by_side[side_key]):
+                continue
+            accepted_secs_by_side[side_key].append(vid_s_f)
+
+            raw_sv = rm.get("shot_value") or rm.get("shot_value_attempted")
+            if raw_sv is None and "3" in str(rm.get("shot_type") or ""):
+                shot_val = 3
+            else:
+                shot_val = 3 if int(raw_sv or 2) == 3 else 2
+            team_disp = our_team if is_cu_m else opp_team
+
+            raw_pl = str(rm.get("player") or "").strip()
+            unassigned_tokens = {"", "unknown", "unattributed", "team", "opponent", our_team.lower(), opp_team.lower()}
+            if attr_tier == "NEEDS_COLLAB_VERIFY" and raw_pl.lower() in unassigned_tokens:
+                player_disp = team_disp
+            elif is_cu_m and raw_pl.lower() not in unassigned_tokens:
+                player_disp = name_resolver(None, None, raw_pl)
+            elif raw_pl:
+                player_disp = raw_pl
+            else:
+                player_disp = team_disp
+
+            cand_players = []
+            for cp in (rm.get("candidate_players") or rm.get("candidates") or []):
+                if cp:
+                    cp_disp = name_resolver(None, None, str(cp)) if is_cu_m else str(cp).strip()
+                    if cp_disp not in cand_players:
+                        cand_players.append(cp_disp)
+            if is_cu_m and not cand_players and active_cu_roster:
+                cand_players = list(active_cu_roster[:5])
+
+            per_raw = rm.get("period")
+            if per_raw in (1, "1", "1st Half", "H1"):
+                per_lbl = "1st Half"
+            elif str(per_raw).upper() in ("3", "OT", "OVERTIME"):
+                per_lbl = "Overtime"
+            else:
+                per_lbl = "2nd Half"
+
+            if rm.get("hoop_side") in ("left", "right"):
+                hoop_side = rm["hoop_side"]
+            elif per_lbl == "1st Half":
+                hoop_side = cu_h1_hoop if is_cu_m else cu_h2_hoop
+            else:
+                hoop_side = cu_h2_hoop if is_cu_m else cu_h1_hoop
+
+            clk_str = str(rm.get("clock") or rm.get("game_clock") or "").strip()
+            s_int = max(1, int(round(vid_s_f)))
+            play_key = str(rm.get("play_key") or f"cv_miss_{s_int}_{rm_idx}")
+            contact_sheet = _normalize_contact_sheet_rel(
+                rm.get("contact_sheet") or rm.get("contact_sheet_path") or rm.get("contact_sheet_url")
+            )
+            conf = round(float(rm.get("confidence") if rm.get("confidence") is not None else 0.72), 3)
+
+            raw_desc = str(rm.get("desc") or "").strip()
+            if raw_desc and is_cu_m and raw_pl and raw_pl in raw_desc and player_disp != raw_pl:
+                desc = raw_desc.replace(raw_pl, player_disp)
+            elif raw_desc:
+                desc = raw_desc
+            else:
+                if attr_tier == "NEEDS_COLLAB_VERIFY" or player_disp == team_disp:
+                    desc = f"{team_disp} missed {shot_val}-PT attempt (CV Rim-Clang — Verify Shooter in Collab)"
+                else:
+                    shot_noun = "3-PT jumper" if shot_val == 3 else "2-PT attempt"
+                    ver_lbl = "VLM Contact-Sheet Verified" if attr_tier == "FILM_VLM_VERIFIED" else "CV + Rebound Verified"
+                    desc = f"{player_disp} misses {shot_noun} ({ver_lbl})"
+
+            ev_tags = ["CU" if is_cu_m else "OPP", "MISS", "FG_MISS", "CV_FILM_MISS", "3PT" if shot_val == 3 else "2PT"]
+            if attr_tier == "NEEDS_COLLAB_VERIFY":
+                ev_tags.append("COLLAB_NEEDS_VERIFY")
+
+            accepted_new_misses.append({
+                "video_s": vid_s_f,
+                "s": s_int,
+                "orig_s": s_int,
+                "splash_s": vid_s_f,
+                "t": fmt_mmss(s_int),
+                "play_key": play_key,
+                "type": "MISS",
+                "is_cv_recovered_miss": True,
+                "action": "3-pt FG Missed" if shot_val == 3 else "2-pt FG Missed",
+                "shot_value": shot_val,
+                "pts_added": 0,
+                "period": per_lbl,
+                "game_clock": clk_str,
+                "wall_clock": "CV-1080p",
+                "team": team_disp,
+                "is_cu": is_cu_m,
+                "player": player_disp,
+                "canonical_player": rm.get("canonical_player"),
+                "assist_player": None,
+                "candidate_players": cand_players,
+                "attribution_tier": attr_tier,
+                "confidence": conf,
+                "contact_sheet": contact_sheet,
+                "linked_rebound_play_key": rm.get("linked_rebound_play_key"),
+                "hoop_side": hoop_side,
+                "tags": ev_tags,
+                "desc": desc,
+                "isMajesticVerified": (attr_tier != "NEEDS_COLLAB_VERIFY"),
+                "collab_status": "needs_miss_shooter_verify" if attr_tier == "NEEDS_COLLAB_VERIFY" else "cv_miss_verified",
+            })
+
+        # Insert each new miss immediately after the last existing event with `s <= video_s`
+        # so existing Gold event relative order and running scores remain 100% invariant!
+        buckets_after = defaultdict(list)
+        for m_ev in accepted_new_misses:
+            ins_after = -1
+            for k_idx, ex_ev in enumerate(existing_events):
+                if float(ex_ev.get("s") or 0.0) <= m_ev["video_s"]:
+                    ins_after = k_idx
+            buckets_after[ins_after].append(m_ev)
+
+        merged_events = []
+
+        def _append_miss_bucket(b_idx, run_cu, run_opp):
+            for m_ev in sorted(buckets_after.get(b_idx, []), key=lambda x: x["video_s"]):
+                m_ev["cu_score"] = run_cu
+                m_ev["opp_score"] = run_opp
+                m_ev["score_str"] = f"{run_cu} - {run_opp}"
+                merged_events.append(m_ev)
+
+        _append_miss_bucket(-1, 0, 0)
+        for k_idx, ex_ev in enumerate(existing_events):
+            merged_events.append(ex_ev)
+            _append_miss_bucket(
+                k_idx,
+                int(ex_ev.get("cu_score") or 0),
+                int(ex_ev.get("opp_score") or 0),
+            )
+
+        # Re-index `idx = 1..M` sequentially and assert zero running-score mismatches
+        chk_cu, chk_op = 0, 0
+        for seq_idx, ev_item in enumerate(merged_events, start=1):
+            ev_item["idx"] = seq_idx
+            pts_a = int(ev_item.get("pts_added") or 0)
+            if pts_a > 0:
+                if ev_item.get("is_cu"):
+                    chk_cu += pts_a
+                else:
+                    chk_op += pts_a
+            assert int(ev_item.get("cu_score") or 0) == chk_cu and int(ev_item.get("opp_score") or 0) == chk_op, (
+                f"Running score mismatch after miss injection in {slug} at idx={seq_idx}"
+            )
+
+        entry["events"] = merged_events
+        entry["total_fused_events"] = len(merged_events)
+        entry["cv_recovered_misses_injected"] = len(accepted_new_misses)
+
+        film_shooting_obj = {
+            "game_slug": slug,
+            "game_id": cfg.get("majestic_game_id") or g_miss.get("game_id"),
+            "season_short": cfg.get("season_short") or g_miss.get("season_short"),
+            "opponent": opp_team,
+            "cu_fgm": cu_fgm,
+            "cu_fga": cu_fga,
+            "cu_fg_str": f"{cu_fgm}/{cu_fga}",
+            "cu_fg_pct": _pct_or_none(cu_fgm, cu_fga),
+            "cu_2pm": cu_2pm,
+            "cu_2pa": cu_2pa,
+            "cu_2pt_str": f"{cu_2pm}/{cu_2pa}",
+            "cu_2pt_pct": _pct_or_none(cu_2pm, cu_2pa),
+            "cu_3pm": cu_3pm,
+            "cu_3pa": cu_3pa,
+            "cu_3pt_str": f"{cu_3pm}/{cu_3pa}",
+            "cu_3pt_pct": _pct_or_none(cu_3pm, cu_3pa),
+            "cu_ftm": cu_ftm,
+            "cu_fta_est": cu_fta,
+            "cu_ft_str": f"{cu_ftm}/{cu_fta}",
+            "cu_efg_pct": _efg_or_none(cu_fgm, cu_3pm, cu_fga),
+            "cu_ts_pct": _ts_or_none(cu_pts, cu_fga, cu_fta),
+            "opp_fgm": opp_fgm,
+            "opp_fga": opp_fga,
+            "opp_fg_str": f"{opp_fgm}/{opp_fga}",
+            "opp_fg_pct": _pct_or_none(opp_fgm, opp_fga),
+            "opp_3pm": opp_3pm,
+            "opp_3pa": opp_3pa,
+            "opp_3pt_str": f"{opp_3pm}/{opp_3pa}",
+            "opp_3pt_pct": _pct_or_none(opp_3pm, opp_3pa),
+            "opp_ftm": opp_ftm,
+            "opp_fta_est": opp_fta,
+            "opp_ft_str": f"{opp_ftm}/{opp_fta}",
+            "opp_efg_pct": _efg_or_none(opp_fgm, opp_3pm, opp_fga),
+            "opp_ts_pct": _ts_or_none(opp_pts, opp_fga, opp_fta),
+            "newly_injected_miss_events_count": len(accepted_new_misses),
+            "player_shooting": g_miss.get("player_shooting") or {},
+        }
+        cfg["film_shooting_1080p"] = film_shooting_obj
+        entry["film_shooting_1080p"] = film_shooting_obj
+        entry["box_score_tables"] = _enrich_box_tables_with_film_shooting(
+            entry.get("box_score_tables") or [],
+            our_team,
+            film_shooting_obj,
+            name_resolver,
+        )
+
+        sg_row = summary_by_slug.get(slug)
+        if sg_row:
+            sg_row["events_count"] = len(merged_events)
+            sg_row["film_shooting_1080p"] = {
+                k: v for k, v in film_shooting_obj.items() if k != "player_shooting"
+            }
+
+        # Collect Collab Shooter/2PT-vs-3PT verification cards for CU misses (prioritizing NEEDS_COLLAB_VERIFY + contact_sheet)
+        for m_ev in accepted_new_misses:
+            if not m_ev["is_cu"]:
+                continue
+            pkey = m_ev["play_key"]
+            if pkey in cals_for_slug or str(m_ev["orig_s"]) in cals_for_slug:
+                continue
+            tier = m_ev["attribution_tier"]
+            conf_v = float(m_ev.get("confidence") or 0.70)
+            has_sheet = bool(m_ev.get("contact_sheet"))
+            if tier != "NEEDS_COLLAB_VERIFY" and conf_v >= 0.86 and not has_sheet:
+                continue
+
+            base_ent = 2.65 if tier == "NEEDS_COLLAB_VERIFY" else max(1.10, round(2.20 - conf_v, 3))
+            prio = round(base_ent * (1.45 if has_sheet else 1.15) * (1.15 if tier == "NEEDS_COLLAB_VERIFY" else 1.0), 3)
+            sg_meta = sg_row or {}
+            raw_miss_collab.append({
+                "item_type": "miss_verify",
+                "is_cv_recovered_miss": True,
+                "attribution_tier": tier,
+                "confidence": conf_v,
+                "contact_sheet": m_ev.get("contact_sheet"),
+                "candidate_players": m_ev.get("candidate_players") or [],
+                "shot_value": m_ev["shot_value"],
+                "video_s": m_ev["video_s"],
+                "game_slug": slug,
+                "game_id": cfg.get("majestic_game_id") or sg_meta.get("game_id") or 0,
+                "season": cfg.get("season") or sg_meta.get("season") or "",
+                "season_idx": int(cfg.get("season_idx") or sg_meta.get("season_idx") or 0),
+                "date": cfg.get("date") or sg_meta.get("date") or "",
+                "matchup": f"{our_team} {entry.get('final_cu_score', '')}-{entry.get('final_opp_score', '')} {opp_team}".strip(),
+                "pbp_regime": cfg.get("pbp_regime") or sg_meta.get("pbp_regime") or "",
+                "play_key": pkey,
+                "event_idx": m_ev["idx"],
+                "statlog_id": None,
+                "s": m_ev["s"],
+                "orig_s": m_ev["orig_s"],
+                "t": m_ev["t"],
+                "period": m_ev["period"],
+                "game_clock": m_ev.get("game_clock") or "",
+                "player": m_ev["player"],
+                "assist_player": None,
+                "action": m_ev["action"],
+                "pts_added": 0,
+                "cu_score": m_ev["cu_score"],
+                "opp_score": m_ev["opp_score"],
+                "score_str": m_ev["score_str"],
+                "desc": m_ev["desc"],
+                "yt_id": cfg.get("yt_id") or "",
+                "yt_part2_id": cfg.get("yt_part2_id") or "",
+                "yt_part": 1,
+                "has_video": bool(cfg.get("has_video")),
+                "has_youtube": bool(cfg.get("has_youtube")),
+                "is_half_anchor_candidate": False,
+                "uncertainty_reason": (
+                    "CV Rim-Clang + Rebound Miss awaiting 1-tap shooter & 2PT/3PT confirm"
+                    if tier == "NEEDS_COLLAB_VERIFY"
+                    else "Medium-confidence CV stint miss attribution (confirm shooter on 2x3 sheet)"
+                ),
+                "entropy": round(base_ent, 3),
+                "entropy_bits": round(base_ent, 3),
+                "leverage_score": round(prio / max(0.1, base_ent), 3),
+                "priority_score": prio,
+                "calibrated": False,
+            })
+
+        injected_games += 1
+        total_injected_misses += len(accepted_new_misses)
+
+    # Deterministically sort miss verify cards (contact_sheet + NEEDS_COLLAB_VERIFY first, player-neutral)
+    raw_miss_collab.sort(
+        key=lambda c: (
+            0 if c["attribution_tier"] == "NEEDS_COLLAB_VERIFY" else 1,
+            0 if c.get("contact_sheet") else 1,
+            -c["priority_score"],
+            -int(str(c["date"] or "0").replace("-", "") or 0),
+            int(c["s"] or 0),
+        )
+    )
+    miss_collab_cards = []
+    per_game_miss_cap = defaultdict(int)
+    for item in raw_miss_collab:
+        if per_game_miss_cap[item["game_slug"]] >= 3:
+            continue
+        per_game_miss_cap[item["game_slug"]] += 1
+        miss_collab_cards.append(item)
+        if len(miss_collab_cards) >= 22:
+            break
+
+    return injected_games, total_injected_misses, miss_collab_cards
+
+
 def main():
     cat_path = resolve_input_path("data/cu_games_catalog.json")
     yt_path = resolve_input_path("data/cu_youtube_manifest.json")
@@ -1187,6 +2060,15 @@ def main():
             new_sync_raw = json.load(f)
     if not new_sync_raw:
         new_sync_raw = read_git_json("0fa954c:data/pbp_v2_newly_synced_game.json")
+
+    miss_data = None
+    miss_override_path = os.environ.get("MISS_RECOVERY_JSON_PATH")
+    miss_path = miss_override_path if (miss_override_path and os.path.exists(miss_override_path)) else resolve_input_path("data/pbp_v2_miss_recovery_10g.json")
+    if miss_path:
+        with open(miss_path, "r", encoding="utf-8") as f:
+            miss_data = json.load(f)
+    elif os.environ.get("MISS_RECOVERY_GIT_SPEC"):
+        miss_data = read_git_json(os.environ["MISS_RECOVERY_GIT_SPEC"])
 
     feedback_path = resolve_input_path("training_feedback.json")
     calibrated_by_slug = {}
@@ -1667,6 +2549,23 @@ def main():
         upcoming_summary.append(u_obj)
         summary_games.append(u_obj)
 
+    # Compute 29-Game Chronological PBP Rebound-Conservation Team & Opponent Imputed Shooting
+    live_pbp_29g = compute_29g_rebound_conservation_imputation(final_games)
+    live_29g_by_gid = {int(r["game_id"]): r for r in live_pbp_29g.get("per_game", [])}
+    for sg_item in summary_games:
+        if sg_item.get("status") == "final":
+            imp_row = live_29g_by_gid.get(int(sg_item["game_id"]))
+            if imp_row:
+                sg_item["live_pbp_rebound_imputed"] = imp_row
+                b_ent = out_bundle.get(sg_item["slug"])
+                if isinstance(b_ent, dict):
+                    b_ent.setdefault("config", {})["live_pbp_rebound_imputed"] = imp_row
+
+    # Inject newly recovered 1080p CV+VLM missed shots across all 10 film-analyzed games
+    injected_games_cnt, injected_misses_cnt, miss_collab_cards = inject_10g_miss_recovery_into_bundle(
+        out_bundle, summary_games, miss_data, name_resolver, calibrated_by_slug
+    )
+
     # Build Active-Learning Top-60 Uncertain Plays Queue across watchable Campbell United games
     # Enforce max 3 plays per single game so the Top-60 spans ~25-35 distinct games across the franchise!
     raw_candidates = []
@@ -1693,6 +2592,7 @@ def main():
             total_uncertain_pool += 1
             pkey = str(ev.get("orig_s", ev.get("s")))
             raw_candidates.append({
+                "item_type": "timestamp_verify",
                 "game_slug": slug,
                 "game_id": g_row["game_id"],
                 "season": g_row["season"],
@@ -1770,6 +2670,10 @@ def main():
     _take_from_pool(pool_d, 26, max_per_game=1)
     if len(collab_top60) < 60:
         _take_from_pool(raw_candidates, 60 - len(collab_top60), max_per_game=3)
+
+    # Prepend top CV-recovered miss verification cards (`NEEDS_COLLAB_VERIFY` / medium-confidence with contact sheets)
+    # ahead of timestamp verification plays for immediate 1-tap human shooter + 2PT/3PT labeling!
+    collab_final_queue = miss_collab_cards + collab_top60[: max(38, 60 - len(miss_collab_cards))]
 
     # Build enriched 13-Season Rollup
     seasons_out = []
@@ -1893,9 +2797,30 @@ def main():
             "games": [],
         }
 
+    if miss_data and isinstance(miss_data, dict):
+        miss_recovery_benchmark = {
+            "generated_at": miss_data.get("generated_at"),
+            "engine_version": miss_data.get("engine_version"),
+            "summary": copy.deepcopy(miss_data.get("summary") or {}),
+            "holdout_benchmark": copy.deepcopy(miss_data.get("holdout_benchmark") or {}),
+            "lessons_learned": copy.deepcopy(miss_data.get("lessons_learned") or []),
+            "all_in_readiness": copy.deepcopy(miss_data.get("all_in_readiness") or {}),
+            "film_games_enriched": injected_games_cnt,
+            "newly_injected_bundle_misses": injected_misses_cnt,
+        }
+    else:
+        miss_recovery_benchmark = {
+            "status": "pending_miss_cv_engine",
+            "note": "Populated automatically when data/pbp_v2_miss_recovery_10g.json is present.",
+            "summary": {},
+            "holdout_benchmark": {},
+            "lessons_learned": [],
+            "all_in_readiness": {},
+        }
+
     franchise_summary_doc = {
         "generated_at": datetime.now(PT_TZ).isoformat(),
-        "schema_version": "3.0",
+        "schema_version": "3.1",
         "summary": {
             "franchise_name": "Campbell United",
             "included_team_names": ["Campbell United", "Campbell Divided"],
@@ -1918,17 +2843,27 @@ def main():
             "youtube_filmed_games_count": yt_film_cnt,
             "paper_scorebook_only_games_count": paper_only_cnt,
             "cv_vlm_newly_synced_game_slug": cv_vlm_synced_slug,
+            "film_10g_miss_recovery_games_count": injected_games_cnt,
+            "film_10g_newly_injected_misses": injected_misses_cnt,
             "pbp_regime_counts": franchise_hygiene["regime_counts"],
             "hygiene_rollup": franchise_hygiene,
-            "collab_uncertain_pool_count": total_uncertain_pool,
-            "collab_top_queue_count": len(collab_top60),
+            "live_pbp_29g_rebound_imputed": {
+                "games_count": live_pbp_29g["games_count"],
+                "cu_team": live_pbp_29g["cu_team"],
+                "opp_defense": live_pbp_29g["opp_defense"],
+            },
+            "collab_uncertain_pool_count": total_uncertain_pool + len(miss_collab_cards),
+            "collab_miss_verify_cards_count": len(miss_collab_cards),
+            "collab_top_queue_count": len(collab_final_queue),
         },
         "seasons": seasons_out,
         "games": summary_games,
         "upcoming_games": upcoming_summary,
         "slug_aliases": slug_aliases,
         "pbp_regimes": franchise_hygiene,
-        "collab_queue": collab_top60,
+        "live_pbp_29g_rebound_imputed": live_pbp_29g,
+        "miss_recovery_benchmark": miss_recovery_benchmark,
+        "collab_queue": collab_final_queue,
         "benchmark": benchmark_summary,
     }
 
@@ -1942,7 +2877,16 @@ def main():
         json.dump(out_bundle, f, separators=(",", ":"), ensure_ascii=False)
 
     bundle_mb = os.path.getsize(bundle_path) / (1024 * 1024)
+    assert bundle_mb < 12.0, f"majestic_games_bundle.json exceeded 12 MB limit: {bundle_mb:.2f} MB!"
     summary_kb = os.path.getsize(summary_out_path) / 1024
+
+    # Sync Cloud Run deploy mirrors automatically
+    cr_dir = os.path.join(WORKSPACE_ROOT, "cloud_run_deploy")
+    if os.path.isdir(cr_dir):
+        os.makedirs(os.path.join(cr_dir, "data"), exist_ok=True)
+        shutil.copy2(bundle_path, os.path.join(cr_dir, "majestic_games_bundle.json"))
+        shutil.copy2(summary_out_path, os.path.join(cr_dir, "data", "cu_franchise_summary.json"))
+
     cu_in_bundle = [
         k for k, v in out_bundle.items()
         if isinstance(v, dict) and v.get("config", {}).get("is_campbell_franchise") is True
@@ -1951,10 +2895,11 @@ def main():
     print(f"=== Campbell United 96-Game PBP Reconstruction Complete (Hygiene v{HYGIENE_VERSION}) ===")
     print(f"  Seasons processed          : {len(seasons_out)} (Record: {tot_w}-{tot_l}, PF {tot_pf} / PA {tot_pa})")
     print(f"  CU Franchise games in bundle: {len(cu_in_bundle)} (Gold preserved: {gold_preserved_count}, Newly built: {newly_built_count})")
-    print(f"  CV/VLM newly synced game   : {cv_vlm_synced_slug}")
+    print(f"  1080p Film Miss-Recovery   : {injected_games_cnt} games enriched, {injected_misses_cnt} newly recovered misses injected")
+    print(f"  29-Game Rebound Imputation : CU {live_pbp_29g['cu_team']['fg_str']} ({live_pbp_29g['cu_team']['fg_pct']}% FG, {live_pbp_29g['cu_team']['ts_pct']}% TS) | OPP {live_pbp_29g['opp_defense']['fg_str']} ({live_pbp_29g['opp_defense']['fg_pct']}% FG)")
     print(f"  Total bundle top-level keys: {len(out_bundle)} ({bundle_mb:.2f} MB -> majestic_games_bundle.json)")
     print(f"  Franchise summary JSON     : {summary_kb:.1f} KB -> data/cu_franchise_summary.json")
-    print(f"  Collab Top-60 queue built  : {len(collab_top60)} plays (from {total_uncertain_pool} uncertain candidates across {len(per_game_cap)} filmed games)")
+    print(f"  Collab queue built         : {len(collab_final_queue)} items ({len(miss_collab_cards)} miss_verify + {len(collab_final_queue) - len(miss_collab_cards)} timestamp_verify)")
 
 
 if __name__ == "__main__":

@@ -23,6 +23,8 @@ Strictly enforces:
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import urllib.request
 from collections import defaultdict
@@ -776,6 +778,141 @@ def load_catalog_and_bundle():
     return cat_by_gid, bundle
 
 
+FILM_10G_SLUG_TO_GID = {
+    "2025-09-18_CU_vs_Calabreezees": 1200,
+    "2025-11-09_CU_vs_Crew7": 1093,
+    "2026-02-08_CU_vs_Eagles": 99,
+    "2026-02-15_CU_vs_PimpsDown": 59,
+    "2026-03-01_CU_vs_LattoTalent_Champ": 121,
+    "2026-10-04_CU_vs_Mustangs_Champ": 5211,
+    "2026-10-18_CU_vs_HalalHoopers_G1": 5505,
+    "2026-10-25_CU_vs_TMT_G2": 5893,
+    "2026-11-01_CU_vs_Misfits2_G3": 5858,
+    "2026-11-08_CU_vs_Ricecookers_G4": 5803,
+}
+FILM_10G_GID_TO_SLUG = {v: k for k, v in FILM_10G_SLUG_TO_GID.items()}
+FILM_10G_OPPONENTS = {
+    "Calabreezees",
+    "Crew 7",
+    "Eagles",
+    "Pimps Down",
+    "Latto Talent",
+    "Mustangs",
+    "Halal Hoopers",
+    "TMT",
+    "Misfits 2",
+    "Ricecookers",
+}
+
+
+def _resolve_external_path(rel_path):
+    p_local = os.path.join(BASE_DIR, rel_path)
+    if os.path.exists(p_local):
+        return p_local
+    p_main = os.path.join(r"c:\dev\bball_annotation", rel_path)
+    if os.path.exists(p_main):
+        return p_main
+    wt_parent = os.path.dirname(BASE_DIR)
+    if os.path.isdir(wt_parent):
+        found = []
+        for entry in os.listdir(wt_parent):
+            if entry.startswith("swarm-"):
+                cand = os.path.join(wt_parent, entry, rel_path)
+                if os.path.exists(cand):
+                    found.append((os.path.getmtime(cand), cand))
+        if found:
+            found.sort(reverse=True)
+            return found[0][1]
+    return None
+
+
+def _resolve_film_player_key(raw_key, tid_hint=None):
+    if not raw_key:
+        return None
+    s = str(raw_key).strip()
+    if s in CANONICAL_PLAYER_META:
+        return s
+    for ck_m, meta_m in CANONICAL_PLAYER_META.items():
+        if meta_m.get("player_id") == s:
+            return ck_m
+    s_clean = s.replace("(TEMP)", "").strip()
+    m_j = re.match(r"^#(\d+)\s+(.*)$", s_clean)
+    j_num = m_j.group(1) if m_j else None
+    nm_part = m_j.group(2).strip() if m_j else s_clean
+    cand_ck = resolve_canonical_entity(tid_hint or 2348, None, nm_part, j_num)
+    if cand_ck in CANONICAL_PLAYER_META and not cand_ck.startswith("INACTIVE::"):
+        return cand_ck
+    first_map = {
+        "adam": "Adam Fecteau",
+        "matt": "Matt Mocherman",
+        "evan": "Evan Kovarik",
+        "nick": "Nick Switzer",
+        "christian": "Christian Raslowsky",
+        "corey": "Corey Randolph",
+        "shane": "Shane Hoffman",
+        "eugene": "Eugene Kim",
+        "jeff": "Jeff Dunnam",
+        "george": "George",
+        "wes": "Wes",
+        "chris": "Chris",
+        "aaron": "Aaron",
+    }
+    low_nm = nm_part.lower()
+    if low_nm in first_map:
+        return first_map[low_nm]
+    for tok, target_ck in first_map.items():
+        if low_nm.startswith(tok + " "):
+            return target_ck
+    return None
+
+
+def load_miss_recovery_and_29g_imputation():
+    miss_data = None
+    override_p = os.environ.get("MISS_RECOVERY_JSON_PATH")
+    miss_p = override_p if (override_p and os.path.exists(override_p)) else _resolve_external_path(os.path.join("data", "pbp_v2_miss_recovery_10g.json"))
+    if miss_p:
+        with open(miss_p, "r", encoding="utf-8") as f:
+            miss_data = json.load(f)
+    elif os.environ.get("MISS_RECOVERY_GIT_SPEC"):
+        try:
+            res = subprocess.run(
+                ["git", "show", os.environ["MISS_RECOVERY_GIT_SPEC"]],
+                cwd=BASE_DIR,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            if res.returncode == 0 and res.stdout.strip():
+                miss_data = json.loads(res.stdout)
+        except Exception:
+            miss_data = None
+
+    live_pbp_29g = None
+    sum_p = os.path.join(BASE_DIR, "data", "cu_franchise_summary.json")
+    if os.path.exists(sum_p):
+        try:
+            with open(sum_p, "r", encoding="utf-8") as f:
+                sdoc = json.load(f)
+            live_pbp_29g = sdoc.get("live_pbp_29g_rebound_imputed")
+        except Exception:
+            live_pbp_29g = None
+
+    if not live_pbp_29g:
+        cat_p = _resolve_external_path(os.path.join("data", "cu_games_catalog.json"))
+        if cat_p:
+            try:
+                import reconstruct_all_cu_pbp as _rec_mod
+                with open(cat_p, "r", encoding="utf-8") as f:
+                    cat_doc = json.load(f)
+                fin_g = [g for g in cat_doc.get("games", []) if g.get("status") == "final"]
+                live_pbp_29g = _rec_mod.compute_29g_rebound_conservation_imputation(fin_g)
+            except Exception:
+                live_pbp_29g = None
+
+    return miss_data, live_pbp_29g
+
+
 def determine_playback_info(gid, slug, cat_by_gid, bundle):
     """Returns `(playback_mode, yt_id)` where `playback_mode` is `'local' | 'yt' | 'paper'`."""
     c_row = cat_by_gid.get(gid) or {}
@@ -812,6 +949,49 @@ def determine_playback_info(gid, slug, cat_by_gid, bundle):
 def build_franchise_roster(update_crew_master=False):
     seasons_loaded, catalog_slugs = load_team_and_games()
     cat_by_gid, bundle = load_catalog_and_bundle()
+    miss_data, live_pbp_29g = load_miss_recovery_and_29g_imputation()
+
+    film_games_by_gid = {}
+    film_player_by_gid_ck = {}
+    film_rollup_by_ck = {}
+    if isinstance(miss_data, dict):
+        raw_mg = miss_data.get("games") or {}
+        mg_items = list(raw_mg.items()) if isinstance(raw_mg, dict) else [
+            (str(g.get("game_slug") or g.get("slug") or ""), g) for g in raw_mg if isinstance(g, dict)
+        ]
+        for g_slug_k, g_val in mg_items:
+            if not isinstance(g_val, dict):
+                continue
+            gid_m = g_val.get("game_id")
+            if gid_m is None:
+                gid_m = FILM_10G_SLUG_TO_GID.get(g_slug_k)
+            if gid_m is None:
+                continue
+            gid_m = int(gid_m)
+            film_games_by_gid[gid_m] = g_val
+            ps_map = g_val.get("player_shooting") or {}
+            if isinstance(ps_map, dict):
+                for p_raw_k, ps_v in ps_map.items():
+                    if not isinstance(ps_v, dict):
+                        continue
+                    ck_resolved = _resolve_film_player_key(p_raw_k)
+                    if ck_resolved:
+                        film_player_by_gid_ck[(gid_m, ck_resolved)] = ps_v
+
+        pr_map = miss_data.get("player_rollups_10g") or {}
+        if isinstance(pr_map, dict):
+            for p_raw_k, pr_v in pr_map.items():
+                if not isinstance(pr_v, dict):
+                    continue
+                ck_resolved = _resolve_film_player_key(p_raw_k)
+                if ck_resolved:
+                    film_rollup_by_ck[ck_resolved] = pr_v
+
+    live_29g_by_gid = {}
+    if isinstance(live_pbp_29g, dict):
+        for r29 in (live_pbp_29g.get("per_game") or []):
+            if isinstance(r29, dict) and r29.get("game_id") is not None:
+                live_29g_by_gid[int(r29["game_id"])] = r29
 
     # Track global sums for mathematical verification
     raw_boxscore_totals = defaultdict(int)
@@ -1236,7 +1416,55 @@ def build_franchise_roster(update_crew_master=False):
                     pts, fgm, clean_fga, ftm, fta, reb, ast, stl, blk, pf, tov,
                     is_partial_fg=is_partial_fg, tov_reliable=tov_reliable,
                 )
-                g_ts_pct = compute_ts_pct(pts, clean_fga, fta) if is_partial_fg else None
+
+                is_film_10g = gid in film_games_by_gid
+                ps_film_g = film_player_by_gid_ck.get((gid, ck)) if is_film_10g else None
+                if is_film_10g:
+                    if ps_film_g:
+                        film_3pa = max(threepm, int(ps_film_g.get("threepa") or 0), clean_threepa if is_partial_fg else threepm)
+                        film_2pa_raw = int(ps_film_g.get("twopa") if ps_film_g.get("twopa") is not None else max(0, int(ps_film_g.get("fga") or 0) - film_3pa))
+                        film_2pa = max(twopm, film_2pa_raw, clean_twopa if is_partial_fg else twopm)
+                        film_fga = max(fgm, film_2pa + film_3pa, int(ps_film_g.get("fga") or 0), clean_fga if is_partial_fg else fgm)
+                        film_2pa = max(twopm, film_fga - film_3pa)
+                        film_fta = max(ftm, int(ps_film_g.get("fta") or 0), fta)
+                        film_logged_m = int(ps_film_g.get("logged_misses") if ps_film_g.get("logged_misses") is not None else (max(0, clean_fga - fgm) if is_partial_fg else 0))
+                        film_cv_m = int(ps_film_g.get("cv_recovered_misses") or 0)
+                    else:
+                        film_3pa = clean_threepa if is_partial_fg else threepm
+                        film_2pa = clean_twopa if is_partial_fg else twopm
+                        film_fga = clean_fga if is_partial_fg else fgm
+                        film_fta = max(ftm, fta)
+                        film_logged_m = max(0, clean_fga - fgm) if is_partial_fg else 0
+                        film_cv_m = 0
+
+                    g_fg_str = f"{fgm}/{film_fga}" if film_fga > 0 else ("0/0" if ftm > 0 or reb > 0 or ast > 0 else None)
+                    g_three_str = f"{threepm}/{film_3pa}" if film_3pa > 0 else None
+                    # Never fake 100%+ TS% on makes-only unattributed multi-bucket games where misses == 0 and fga > 2
+                    tot_fg_misses_g = max(0, film_fga - fgm) + film_logged_m + film_cv_m
+                    if (film_fga + 0.44 * film_fta) > 0 and (tot_fg_misses_g > 0 or film_fga <= 2):
+                        g_ts_pct = compute_ts_pct(pts, film_fga, film_fta)
+                        g_efg_pct = compute_efg_pct(fgm, threepm, film_fga) if film_fga > 0 else None
+                    else:
+                        g_ts_pct = None
+                        g_efg_pct = None
+                elif is_partial_fg:
+                    film_fga, film_2pa, film_3pa, film_fta = clean_fga, clean_twopa, clean_threepa, fta
+                    film_logged_m, film_cv_m = max(0, clean_fga - fgm), 0
+                    g_fg_str = f"{fgm}/{clean_fga}" if clean_fga > 0 else None
+                    g_three_str = f"{threepm}/{clean_threepa}" if clean_threepa > 0 else None
+                    if (clean_fga + 0.44 * fta) > 0 and ((clean_fga - fgm) > 0 or clean_fga <= 2):
+                        g_ts_pct = compute_ts_pct(pts, clean_fga, fta)
+                        g_efg_pct = compute_efg_pct(fgm, threepm, clean_fga) if clean_fga > 0 else None
+                    else:
+                        g_ts_pct = None
+                        g_efg_pct = None
+                else:
+                    film_fga = film_2pa = film_3pa = film_fta = 0
+                    film_logged_m = film_cv_m = 0
+                    g_fg_str = None
+                    g_three_str = None
+                    g_ts_pct = None
+                    g_efg_pct = None
 
                 player_game_logs[ck].append({
                     "game_id": gid,
@@ -1263,6 +1491,7 @@ def build_franchise_roster(update_crew_master=False):
                     "yt_id": game_yt_id,
                     "pbp_regime": pbp_regime,
                     "is_partial_fg": is_partial_fg,
+                    "is_film_10g": is_film_10g,
                     "tov_reliable": tov_reliable,
                     "pid": pid,
                     "raw_name": b.get("name"),
@@ -1281,6 +1510,15 @@ def build_franchise_roster(update_crew_master=False):
                     "clean_threepa": clean_threepa,
                     "ftm": ftm,
                     "fta": fta,
+                    "film_fga": film_fga,
+                    "film_twopa": film_2pa,
+                    "film_threepa": film_3pa,
+                    "film_fta": film_fta,
+                    "film_logged_misses": film_logged_m,
+                    "film_cv_misses": film_cv_m,
+                    "fg_str": g_fg_str,
+                    "three_str": g_three_str,
+                    "efg_pct": g_efg_pct,
                     "reb": reb,
                     "ast": ast,
                     "stl": stl,
@@ -1656,6 +1894,8 @@ def build_franchise_roster(update_crew_master=False):
             tid_val = gm["team_id"]
             for ev_idx, ev in enumerate(b_obj.get("events") or []):
                 if not isinstance(ev, dict) or not ev.get("is_cu"):
+                    continue
+                if ev.get("is_cv_recovered_miss") or str(ev.get("type") or "").upper() == "MISS":
                     continue
                 vid_s = float(ev.get("s") or 0.0)
                 if vid_s <= 0.0:
@@ -2049,6 +2289,100 @@ def build_franchise_roster(update_crew_master=False):
                 "team_imputed_ts_pct_context": None,
             }
 
+        # 10-Game Local 1080p Film-Analyzed Shooting Rollup (`film_shot_stats_10g` & primary `*_film` display fields)
+        film_glogs = [g for g in glogs if g["is_film_10g"]]
+        pr_10g = film_rollup_by_ck.get(ck)
+        if film_glogs:
+            f10_gp = len(film_glogs)
+            f10_pts = sum(g["pts"] for g in film_glogs)
+            f10_fgm = sum(g["fgm"] for g in film_glogs)
+            f10_2pm = sum(g["twopm"] for g in film_glogs)
+            f10_3pm = sum(g["threepm"] for g in film_glogs)
+            f10_ftm = sum(g["ftm"] for g in film_glogs)
+            f10_slugs = [g["game_slug"] for g in film_glogs]
+
+            sum_g_3pa = sum(g["film_threepa"] for g in film_glogs)
+            sum_g_2pa = sum(g["film_twopa"] for g in film_glogs)
+            sum_g_fga = sum(g["film_fga"] for g in film_glogs)
+            sum_g_fta = sum(g["film_fta"] for g in film_glogs)
+            sum_g_log_m = sum(g["film_logged_misses"] for g in film_glogs)
+            sum_g_cv_m = sum(g["film_cv_misses"] for g in film_glogs)
+
+            if pr_10g:
+                f10_3pa = max(f10_3pm, sum_g_3pa, int(pr_10g.get("threepa") or 0))
+                f10_2pa = max(f10_2pm, sum_g_2pa, int(pr_10g.get("twopa") or 0))
+                f10_fga = max(f10_fgm, f10_2pa + f10_3pa, sum_g_fga, int(pr_10g.get("fga") or 0))
+                f10_2pa = max(f10_2pm, f10_fga - f10_3pa)
+                f10_fta = max(f10_ftm, sum_g_fta, int(pr_10g.get("fta") or 0))
+                f10_log_m = max(sum_g_log_m, int(pr_10g.get("logged_misses") or 0))
+                f10_cv_m = max(sum_g_cv_m, int(pr_10g.get("cv_recovered_misses") or 0))
+            else:
+                f10_3pa = max(f10_3pm, sum_g_3pa)
+                f10_2pa = max(f10_2pm, sum_g_2pa)
+                f10_fga = max(f10_fgm, f10_2pa + f10_3pa, sum_g_fga)
+                f10_2pa = max(f10_2pm, f10_fga - f10_3pa)
+                f10_fta = max(f10_ftm, sum_g_fta)
+                f10_log_m = sum_g_log_m
+                f10_cv_m = sum_g_cv_m
+
+            # Anti-fake-100%+ TS% gate: require real film misses or genuine small-sample <=2 FGA on analyzed film
+            has_valid_film_sample = ((f10_fga + 0.44 * f10_fta) > 0) and (
+                (f10_log_m + f10_cv_m + max(0, f10_fga - f10_fgm)) > 0 or (1 <= f10_fga <= 2)
+            )
+            if has_valid_film_sample:
+                fg_pct_film = round(100.0 * f10_fgm / f10_fga, 1) if f10_fga > 0 else None
+                two_pct_film = round(100.0 * f10_2pm / f10_2pa, 1) if f10_2pa > 0 else None
+                three_pct_film = round(100.0 * f10_3pm / f10_3pa, 1) if f10_3pa > 0 else None
+                ft_pct_film = round(100.0 * f10_ftm / f10_fta, 1) if f10_fta > 0 else None
+                efg_pct_film = compute_efg_pct(f10_fgm, f10_3pm, f10_fga) if f10_fga > 0 else None
+                ts_pct_film = compute_ts_pct(f10_pts, f10_fga, f10_fta)
+            else:
+                fg_pct_film = two_pct_film = three_pct_film = ft_pct_film = efg_pct_film = ts_pct_film = None
+
+            film_shooting_gp = f10_gp if (f10_fga + f10_fta) > 0 else 0
+            if film_shooting_gp > 0 and fg_pct_film is not None:
+                tp_clause = f"{f10_3pm}/{f10_3pa} 3P ({three_pct_film:.1f}%)" if three_pct_film is not None else f"{f10_3pm}/{f10_3pa} 3P"
+                film_shooting_summary = (
+                    f"{f10_fgm}/{f10_fga} FG ({fg_pct_film:.1f}%), {tp_clause}, "
+                    f"{f10_ftm}/{f10_fta} FT across {f10_gp} filmed game{'s' if f10_gp != 1 else ''}"
+                )
+            else:
+                film_shooting_summary = None
+
+            film_shot_stats_10g = {
+                "film_gp": f10_gp,
+                "pts": f10_pts,
+                "fgm": f10_fgm,
+                "fga": f10_fga,
+                "fg_str": f"{f10_fgm}/{f10_fga}",
+                "fg_pct": fg_pct_film,
+                "twopm": f10_2pm,
+                "twopa": f10_2pa,
+                "two_str": f"{f10_2pm}/{f10_2pa}",
+                "two_pct": two_pct_film,
+                "threepm": f10_3pm,
+                "threepa": f10_3pa,
+                "three_str": f"{f10_3pm}/{f10_3pa}",
+                "three_pct": three_pct_film,
+                "ftm": f10_ftm,
+                "fta": f10_fta,
+                "ft_str": f"{f10_ftm}/{f10_fta}",
+                "ft_pct": ft_pct_film,
+                "efg_pct": efg_pct_film,
+                "ts_pct": ts_pct_film,
+                "logged_misses": f10_log_m,
+                "cv_recovered_misses": f10_cv_m,
+                "game_slugs": f10_slugs,
+            }
+        else:
+            ts_pct_film = None
+            efg_pct_film = None
+            fg_pct_film = None
+            three_pct_film = None
+            film_shooting_gp = 0
+            film_shooting_summary = None
+            film_shot_stats_10g = None
+
         # Championship Rings & Finals Participation
         championships_won = []
         for c_tid in (532, 442, 1767):
@@ -2154,7 +2488,11 @@ def build_franchise_roster(update_crew_master=False):
                 "threepm": g["threepm"],
                 "twopm": g["twopm"],
                 "ftm": g["ftm"],
+                "fg_str": g["fg_str"],
+                "three_str": g["three_str"],
+                "efg_pct": g["efg_pct"],
                 "ts_pct": g["ts_pct"],
+                "is_film_10g": g["is_film_10g"],
                 "ppr": g["ppr"],
                 "game_score": g["game_score"],
                 "is_championship": g["is_championship"],
@@ -2279,6 +2617,12 @@ def build_franchise_roster(update_crew_master=False):
             "efg_pct_tracked": efg_pct_tracked,
             "ts_tracked_gp": ts_tracked_gp,
             "ts_tracked_summary": ts_tracked_summary,
+            "ts_pct_film": ts_pct_film,
+            "efg_pct_film": efg_pct_film,
+            "fg_pct_film": fg_pct_film,
+            "three_pct_film": three_pct_film,
+            "film_shooting_gp": film_shooting_gp,
+            "film_shooting_summary": film_shooting_summary,
             "tracked_minutes_gp": sec_gp,
             "tracked_seconds_total": sec_tot,
             "tracked_mpg": round((sec_tot / 60.0) / sec_gp, 1) if sec_gp > 0 else None,
@@ -2293,6 +2637,7 @@ def build_franchise_roster(update_crew_master=False):
             "badges": [],
             "advanced_analytics": advanced_analytics,
             "tracked_shot_regime_stats": tracked_shot_regime_stats,
+            "film_shot_stats_10g": film_shot_stats_10g,
             "career_highs": career_highs,
             "season_stats": season_stats,
             "best_games": best_games_top8,
@@ -2623,7 +2968,71 @@ def build_franchise_roster(update_crew_master=False):
             "sample_game": d["sample_game"],
         })
 
+    # Aggregate 10-Game Local 1080p Film Team & Opponent Defense rollups when `film_games_by_gid` is populated
+    if film_games_by_gid:
+        f10_t_gp = len(film_games_by_gid)
+        f10_cu_fgm = sum(int(gm.get("cu_fgm") or 0) for gm in film_games_by_gid.values())
+        f10_cu_fga = sum(max(int(gm.get("cu_fgm") or 0), int(gm.get("cu_fga") or 0)) for gm in film_games_by_gid.values())
+        f10_cu_3pm = sum(int(gm.get("cu_3pm") or 0) for gm in film_games_by_gid.values())
+        f10_cu_3pa = sum(max(int(gm.get("cu_3pm") or 0), int(gm.get("cu_3pa") or 0)) for gm in film_games_by_gid.values())
+        f10_cu_ftm = sum(int(gm.get("cu_ftm") or 0) for gm in film_games_by_gid.values())
+        f10_cu_fta = sum(max(int(gm.get("cu_ftm") or 0), int(gm.get("cu_fta_est") if gm.get("cu_fta_est") is not None else (gm.get("cu_fta") or 0))) for gm in film_games_by_gid.values())
+        f10_cu_pts = sum(all_game_meta[gid_k]["cu_score"] for gid_k in film_games_by_gid if gid_k in all_game_meta)
+
+        f10_op_fgm = sum(int(gm.get("opp_fgm") or 0) for gm in film_games_by_gid.values())
+        f10_op_fga = sum(max(int(gm.get("opp_fgm") or 0), int(gm.get("opp_fga") or 0)) for gm in film_games_by_gid.values())
+        f10_op_3pm = sum(int(gm.get("opp_3pm") or 0) for gm in film_games_by_gid.values())
+        f10_op_3pa = sum(max(int(gm.get("opp_3pm") or 0), int(gm.get("opp_3pa") or 0)) for gm in film_games_by_gid.values())
+        f10_op_ftm = sum(int(gm.get("opp_ftm") or 0) for gm in film_games_by_gid.values())
+        f10_op_fta = sum(max(int(gm.get("opp_ftm") or 0), int(gm.get("opp_fta_est") if gm.get("opp_fta_est") is not None else (gm.get("opp_fta") or 0))) for gm in film_games_by_gid.values())
+        f10_op_pts = sum(all_game_meta[gid_k]["opp_score"] for gid_k in film_games_by_gid if gid_k in all_game_meta)
+
+        cu_film_10g_summary = {
+            "gp": f10_t_gp,
+            "scope": "10 Local 1080p Film-Analyzed Games (Fall '25–Holiday '26)",
+            "fgm": f10_cu_fgm,
+            "fga": f10_cu_fga,
+            "fg_str": f"{f10_cu_fgm}/{f10_cu_fga}",
+            "fg_pct": round(100.0 * f10_cu_fgm / max(1, f10_cu_fga), 1),
+            "threepm": f10_cu_3pm,
+            "threepa": f10_cu_3pa,
+            "three_str": f"{f10_cu_3pm}/{f10_cu_3pa}",
+            "three_pct": round(100.0 * f10_cu_3pm / max(1, f10_cu_3pa), 1) if f10_cu_3pa > 0 else None,
+            "ftm": f10_cu_ftm,
+            "fta_est": f10_cu_fta,
+            "efg_pct": compute_efg_pct(f10_cu_fgm, f10_cu_3pm, f10_cu_fga),
+            "ts_pct": compute_ts_pct(f10_cu_pts, f10_cu_fga, f10_cu_fta),
+        }
+        film_10g_defense_summary = {
+            "gp": f10_t_gp,
+            "games_scope": "10 Local 1080p Film-Analyzed Games (Fall '25–Holiday '26)",
+            "opp_fgm": f10_op_fgm,
+            "opp_fga": f10_op_fga,
+            "opp_fg_str": f"{f10_op_fgm}/{f10_op_fga}",
+            "opp_fg_pct": round(100.0 * f10_op_fgm / max(1, f10_op_fga), 1),
+            "opp_3pm": f10_op_3pm,
+            "opp_3pa": f10_op_3pa,
+            "opp_3pt_str": f"{f10_op_3pm}/{f10_op_3pa}",
+            "opp_3pt_pct": round(100.0 * f10_op_3pm / max(1, f10_op_3pa), 1) if f10_op_3pa > 0 else None,
+            "opp_ftm": f10_op_ftm,
+            "opp_fta_est": f10_op_fta,
+            "opp_efg_pct": compute_efg_pct(f10_op_fgm, f10_op_3pm, f10_op_fga),
+            "opp_ts_pct": compute_ts_pct(f10_op_pts, f10_op_fga, f10_op_fta),
+        }
+    else:
+        cu_film_10g_summary = None
+        film_10g_defense_summary = None
+
     team_advanced_summary = {
+        "ts_pct_film_10g": cu_film_10g_summary["ts_pct"] if cu_film_10g_summary else None,
+        "efg_pct_film_10g": cu_film_10g_summary["efg_pct"] if cu_film_10g_summary else None,
+        "fg_pct_film_10g": cu_film_10g_summary["fg_pct"] if cu_film_10g_summary else None,
+        "three_pct_film_10g": cu_film_10g_summary["three_pct"] if cu_film_10g_summary else None,
+        "film_10g_fg_str": cu_film_10g_summary["fg_str"] if cu_film_10g_summary else None,
+        "film_10g_3pt_str": cu_film_10g_summary["three_str"] if cu_film_10g_summary else None,
+        "film_shooting_gp": cu_film_10g_summary["gp"] if cu_film_10g_summary else 0,
+        "film_10g_shooting": cu_film_10g_summary,
+        "live_pbp_29g_imputed": (live_pbp_29g or {}).get("cu_team"),
         "ts_pct_tracked": partial_fg_team_context["team_logged_ts_pct"],
         "efg_pct_tracked": partial_fg_team_context["team_logged_efg_pct"],
         "imputed_true_efg_pct": partial_fg_team_context["team_imputed_true_efg_pct"],
@@ -2842,6 +3251,47 @@ def build_franchise_roster(update_crew_master=False):
         else:
             tracked_shooting_obj = None
 
+        # 1080p Film-Recovered opponent defensive shooting across the 10 filmed games
+        film_opp_g = [x for x in gr_list if x["game_id"] in film_games_by_gid]
+        if film_opp_g:
+            fo_fgm = sum(int(film_games_by_gid[x["game_id"]].get("opp_fgm") or x["opp_fgm"]) for x in film_opp_g)
+            fo_fga = sum(max(int(film_games_by_gid[x["game_id"]].get("opp_fgm") or x["opp_fgm"]), int(film_games_by_gid[x["game_id"]].get("opp_fga") or 0)) for x in film_opp_g)
+            fo_3pm = sum(int(film_games_by_gid[x["game_id"]].get("opp_3pm") or x["opp_3pm"]) for x in film_opp_g)
+            fo_3pa = sum(max(int(film_games_by_gid[x["game_id"]].get("opp_3pm") or x["opp_3pm"]), int(film_games_by_gid[x["game_id"]].get("opp_3pa") or 0)) for x in film_opp_g)
+            fo_ftm = sum(int(film_games_by_gid[x["game_id"]].get("opp_ftm") or x["opp_ftm"]) for x in film_opp_g)
+            fo_fta = sum(max(int(film_games_by_gid[x["game_id"]].get("opp_ftm") or x["opp_ftm"]), int(film_games_by_gid[x["game_id"]].get("opp_fta_est") if film_games_by_gid[x["game_id"]].get("opp_fta_est") is not None else (film_games_by_gid[x["game_id"]].get("opp_fta") or x["opp_fta"]))) for x in film_opp_g)
+            fo_pts = sum(x["opp_score"] for x in film_opp_g)
+            film_shooting_obj = {
+                "gp": len(film_opp_g),
+                "fg_str": f"{fo_fgm}/{fo_fga}",
+                "fg_pct": round(100.0 * fo_fgm / max(1, fo_fga), 1),
+                "three_str": f"{fo_3pm}/{fo_3pa}",
+                "three_pct": round(100.0 * fo_3pm / max(1, fo_3pa), 1) if fo_3pa > 0 else 0.0,
+                "efg_pct": compute_efg_pct(fo_fgm, fo_3pm, fo_fga) or 0.0,
+                "ts_pct": compute_ts_pct(fo_pts, fo_fga, fo_fta) or 0.0,
+            }
+        else:
+            film_shooting_obj = None
+
+        # 29-Game Rebound-Conservation Imputed opponent shooting across chronological PBP games
+        imp29_opp_g = [live_29g_by_gid[x["game_id"]] for x in gr_list if x["game_id"] in live_29g_by_gid]
+        if imp29_opp_g:
+            i29_fgm = sum(int(r["opp_fgm"]) for r in imp29_opp_g)
+            i29_fga = sum(int(r["opp_imputed_fga"]) for r in imp29_opp_g)
+            i29_3pm = sum(int(r["opp_3pm"]) for r in imp29_opp_g)
+            i29_pts = sum(int(r["opp_pts"]) for r in imp29_opp_g)
+            i29_ftm = sum(x["opp_ftm"] for x in gr_list if x["game_id"] in live_29g_by_gid)
+            i29_fta = int(round(i29_ftm / 0.68)) if i29_ftm > 0 else 0
+            live_pbp_imputed_obj = {
+                "gp": len(imp29_opp_g),
+                "fg_str": f"~{i29_fgm}/{i29_fga}",
+                "fg_pct": round(100.0 * i29_fgm / max(1, i29_fga), 1),
+                "efg_pct": compute_efg_pct(i29_fgm, i29_3pm, i29_fga) or 0.0,
+                "ts_pct": compute_ts_pct(i29_pts, i29_fga, i29_fta) or 0.0,
+            }
+        else:
+            live_pbp_imputed_obj = None
+
         # Aggregate top scorer on this opponent franchise vs CU
         team_pl_map = defaultdict(lambda: {"pts_total": 0, "gp": 0, "max_pts": 0, "jerseys": []})
         for x in gr_list:
@@ -2921,6 +3371,8 @@ def build_franchise_roster(update_crew_master=False):
             "opp_stl_pg": round(o_stl / gp_o, 1),
             "opp_blk_pg": round(o_blk / gp_o, 1),
             "opp_tov_reliable_pg": opp_tov_rel_pg,
+            "film_shooting": film_shooting_obj,
+            "live_pbp_imputed_shooting": live_pbp_imputed_obj,
             "tracked_shooting": tracked_shooting_obj,
             "top_scorer_vs_cu": top_scorer_vs_cu,
             "games": games_for_team,
@@ -3081,6 +3533,24 @@ def build_franchise_roster(update_crew_master=False):
                 "opp_imputed_true_fg_pct": round(100.0 * oa_fgm / max(1, oa_imp_fga), 1),
                 "opp_imputed_true_efg_pct": compute_efg_pct(oa_fgm, oa_3pm, oa_imp_fga),
             },
+            "film_10g_defense": film_10g_defense_summary,
+            "live_pbp_29g_imputed_defense": (
+                {
+                    "gp": live_pbp_29g["opp_defense"]["gp"],
+                    "games_scope": "29 Chronological PBP Games (Regimes A + B + C Rebound-Conservation)",
+                    "opp_fgm": live_pbp_29g["opp_defense"]["fgm"],
+                    "opp_imputed_fga": live_pbp_29g["opp_defense"]["imputed_fga"],
+                    "opp_fg_str": live_pbp_29g["opp_defense"]["fg_str"],
+                    "opp_fg_pct": live_pbp_29g["opp_defense"]["fg_pct"],
+                    "opp_3pm": live_pbp_29g["opp_defense"]["threepm"],
+                    "opp_efg_pct": live_pbp_29g["opp_defense"]["efg_pct"],
+                    "opp_ftm": live_pbp_29g["opp_defense"]["ftm"],
+                    "opp_fta_est": live_pbp_29g["opp_defense"]["fta_est"],
+                    "opp_ts_pct": live_pbp_29g["opp_defense"]["ts_pct"],
+                }
+                if isinstance(live_pbp_29g, dict) and live_pbp_29g.get("opp_defense")
+                else None
+            ),
         },
         "opponent_teams": opponent_teams,
         "opponent_players": opponent_players_top50,
@@ -3104,6 +3574,7 @@ def build_franchise_roster(update_crew_master=False):
         )
 
     regime_a_gids = {5858, 5803}
+    allowed_shooting_gids = regime_a_gids | set(film_games_by_gid.keys())
     for p in active_players:
         assert sum(s["gp"] for s in p["season_stats"]) == p["gp"]
         assert sum(s["pts"] for s in p["season_stats"]) == p["pts"]
@@ -3116,9 +3587,20 @@ def build_franchise_roster(update_crew_master=False):
         # Zero fake TS% on makes-only games/players!
         if p["ts_tracked_gp"] == 0:
             assert p["ts_pct_tracked"] is None and p["efg_pct_tracked"] is None and p["ts_tracked_summary"] is None
+        if p["film_shooting_gp"] == 0:
+            assert p["ts_pct_film"] is None and p["efg_pct_film"] is None and p["fg_pct_film"] is None and p["film_shooting_summary"] is None
+        else:
+            fs10 = p["film_shot_stats_10g"]
+            assert fs10 is not None and fs10["fgm"] <= fs10["fga"] and fs10["threepm"] <= fs10["threepa"], (
+                f"Film FGM<=FGA invariant violated for {p['display_name']}: {fs10}"
+            )
+            if p["fg_pct_film"] is not None:
+                assert 0.0 <= p["fg_pct_film"] <= 100.0, f"Invalid fg_pct_film for {p['display_name']}: {p['fg_pct_film']}"
+            if p["three_pct_film"] is not None:
+                assert 0.0 <= p["three_pct_film"] <= 100.0, f"Invalid three_pct_film for {p['display_name']}: {p['three_pct_film']}"
         for gl in p["game_log"]:
-            if gl["game_id"] not in regime_a_gids:
-                assert gl["ts_pct"] is None, f"Fake TS% leaked on makes-only game {gl['game_id']} for {p['display_name']}"
+            if gl["game_id"] not in allowed_shooting_gids:
+                assert gl["ts_pct"] is None and gl["fg_str"] is None, f"Fake TS%/FG leaked on makes-only game {gl['game_id']} for {p['display_name']}"
         for syn_side in ("assisted_by", "assists_to"):
             for sp_item in p["advanced_analytics"]["synergy_partners"][syn_side]:
                 assert sp_item["player"] in player_by_name and not sp_item["player"].startswith("#"), (
@@ -3128,6 +3610,11 @@ def build_franchise_roster(update_crew_master=False):
     for ot in opponent_teams:
         if ot["opp_name"] not in ("Misfits 2", "Ricecookers"):
             assert ot["tracked_shooting"] is None, f"Fake tracked_shooting leaked onto makes-only opponent {ot['opp_name']}"
+        if len(film_games_by_gid) == 10:
+            if ot["opp_name"] in FILM_10G_OPPONENTS:
+                assert ot["film_shooting"] is not None, f"Missing film_shooting on filmed opponent {ot['opp_name']}"
+            else:
+                assert ot["film_shooting"] is None, f"Unexpected film_shooting on non-filmed opponent {ot['opp_name']}"
 
     # Verify Anti-Sycophancy D1 ordering
     assert active_players[0]["display_name"] != "Nick Switzer", "D1 violation: operator must not be hardcoded #1"
@@ -3164,9 +3651,10 @@ def build_franchise_roster(update_crew_master=False):
             "roster_tier_counts": dict(tier_counts),
             "default_sort": "gp DESC, pts DESC, display_name ASC (Anti-Sycophancy Rule D1)",
             "shooting_hygiene_policy": (
-                "94 of 96 franchise games are MAKES_ONLY (FGM == FGA). Fake career FG%/3PT%/FT%/TS% are never computed; "
-                "all-time cards show 2PM, 3PM, FTM & PTS/FGM, while tracked_shot_regime_stats isolates Holiday '26 G3 & G4 (PARTIAL_FG) "
-                "for TS% & eFG%, paired with majestic_hygiene Possession-Imputed True eFG%/TS%."
+                "94 of 96 raw Majestic games are MAKES_ONLY (FGM == FGA). Fake 96-game career FG%/3PT%/FT%/TS% are never computed; "
+                "all-time cards report 2PM, 3PM, FTM & PTS/FGM, while primary shooting efficiency (ts_pct_film, efg_pct_film, fg_pct_film, three_pct_film) "
+                "is powered by 10-game 1080p CV+VLM Film-Analyzed shot tracking (film_shot_stats_10g), alongside 29-game Rebound-Conservation team imputation "
+                "and 2-game raw iPad PARTIAL_FG (tracked_shot_regime_stats) for direct comparison."
             ),
         },
         "team_advanced_summary": team_advanced_summary,
@@ -3256,6 +3744,13 @@ def build_franchise_roster(update_crew_master=False):
     out_opponents_path = os.path.join(BASE_DIR, "data", "cu_opponents_history.json")
     with open(out_opponents_path, "w", encoding="utf-8") as f:
         json.dump(opponents_payload, f, indent=2, ensure_ascii=False, allow_nan=False)
+
+    # Sync Cloud Run deploy mirrors automatically
+    cr_data_dir = os.path.join(BASE_DIR, "cloud_run_deploy", "data")
+    if os.path.isdir(os.path.join(BASE_DIR, "cloud_run_deploy")):
+        os.makedirs(cr_data_dir, exist_ok=True)
+        shutil.copy2(out_roster_path, os.path.join(cr_data_dir, "cu_franchise_roster.json"))
+        shutil.copy2(out_opponents_path, os.path.join(cr_data_dir, "cu_opponents_history.json"))
 
     if update_crew_master:
         crew_path = os.path.join(BASE_DIR, "crew_master_roster.json")

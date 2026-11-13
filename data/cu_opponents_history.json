@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-11-13T18:21:34Z",
+  "generated_at": "2026-11-13T21:07:31Z",
   "summary": {
     "total_games": 96,
     "unique_opponents_count": 42,
@@ -36,6 +36,35 @@
       "opp_imputed_true_fg_str": "~44/139",
       "opp_imputed_true_fg_pct": 31.7,
       "opp_imputed_true_efg_pct": 36.7
+    },
+    "film_10g_defense": {
+      "gp": 10,
+      "games_scope": "10 Local 1080p Film-Analyzed Games (Fall '25–Holiday '26)",
+      "opp_fgm": 226,
+      "opp_fga": 529,
+      "opp_fg_str": "226/529",
+      "opp_fg_pct": 42.7,
+      "opp_3pm": 78,
+      "opp_3pa": 264,
+      "opp_3pt_str": "78/264",
+      "opp_3pt_pct": 29.5,
+      "opp_ftm": 78,
+      "opp_fta_est": 110,
+      "opp_efg_pct": 50.1,
+      "opp_ts_pct": 52.6
+    },
+    "live_pbp_29g_imputed_defense": {
+      "gp": 29,
+      "games_scope": "29 Chronological PBP Games (Regimes A + B + C Rebound-Conservation)",
+      "opp_fgm": 636,
+      "opp_imputed_fga": 1577,
+      "opp_fg_str": "~636/1577",
+      "opp_fg_pct": 40.3,
+      "opp_3pm": 224,
+      "opp_efg_pct": 47.4,
+      "opp_ftm": 219,
+      "opp_fta_est": 320,
+      "opp_ts_pct": 49.9
     }
   },
   "opponent_teams": [
@@ -74,6 +103,16 @@
       "opp_stl_pg": 5.0,
       "opp_blk_pg": 1.7,
       "opp_tov_reliable_pg": 7.0,
+      "film_shooting": {
+        "gp": 1,
+        "fg_str": "25/70",
+        "fg_pct": 35.7,
+        "three_str": "11/39",
+        "three_pct": 28.2,
+        "efg_pct": 43.6,
+        "ts_pct": 46.5
+      },
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Shinobu Nagata",
@@ -248,6 +287,14 @@
       "opp_stl_pg": 9.5,
       "opp_blk_pg": 0.7,
       "opp_tov_reliable_pg": 5.5,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": {
+        "gp": 1,
+        "fg_str": "~29/66",
+        "fg_pct": 43.9,
+        "efg_pct": 49.2,
+        "ts_pct": 50.7
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Leyton",
@@ -370,6 +417,22 @@
       "opp_stl_pg": 6.7,
       "opp_blk_pg": 3.3,
       "opp_tov_reliable_pg": 6.0,
+      "film_shooting": {
+        "gp": 1,
+        "fg_str": "30/47",
+        "fg_pct": 63.8,
+        "three_str": "8/17",
+        "three_pct": 47.1,
+        "efg_pct": 72.3,
+        "ts_pct": 72.2
+      },
+      "live_pbp_imputed_shooting": {
+        "gp": 5,
+        "fg_str": "~110/268",
+        "fg_pct": 41.0,
+        "efg_pct": 48.9,
+        "ts_pct": 50.8
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Sean Steven",
@@ -491,6 +554,14 @@
       "opp_stl_pg": 3.6,
       "opp_blk_pg": 2.0,
       "opp_tov_reliable_pg": 10.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": {
+        "gp": 1,
+        "fg_str": "~21/52",
+        "fg_pct": 40.4,
+        "efg_pct": 49.0,
+        "ts_pct": 52.0
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Dominic Simpkins",
@@ -598,6 +669,8 @@
       "opp_stl_pg": 6.8,
       "opp_blk_pg": 0.8,
       "opp_tov_reliable_pg": 4.5,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Erick",
@@ -707,6 +780,14 @@
       "opp_stl_pg": 4.0,
       "opp_blk_pg": 0.6,
       "opp_tov_reliable_pg": 3.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": {
+        "gp": 1,
+        "fg_str": "~18/40",
+        "fg_pct": 45.0,
+        "efg_pct": 52.5,
+        "ts_pct": 57.8
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Omar",
@@ -816,6 +897,22 @@
       "opp_stl_pg": 5.5,
       "opp_blk_pg": 2.0,
       "opp_tov_reliable_pg": 8.5,
+      "film_shooting": {
+        "gp": 1,
+        "fg_str": "17/49",
+        "fg_pct": 34.7,
+        "three_str": "8/30",
+        "three_pct": 26.7,
+        "efg_pct": 42.9,
+        "ts_pct": 45.1
+      },
+      "live_pbp_imputed_shooting": {
+        "gp": 2,
+        "fg_str": "~46/121",
+        "fg_pct": 38.0,
+        "efg_pct": 44.2,
+        "ts_pct": 45.5
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Wyatt",
@@ -912,6 +1009,8 @@
       "opp_stl_pg": 8.0,
       "opp_blk_pg": 1.7,
       "opp_tov_reliable_pg": null,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Lani",
@@ -993,6 +1092,22 @@
       "opp_stl_pg": 2.3,
       "opp_blk_pg": 4.3,
       "opp_tov_reliable_pg": 8.0,
+      "film_shooting": {
+        "gp": 1,
+        "fg_str": "29/73",
+        "fg_pct": 39.7,
+        "three_str": "10/35",
+        "three_pct": 28.6,
+        "efg_pct": 46.6,
+        "ts_pct": 48.0
+      },
+      "live_pbp_imputed_shooting": {
+        "gp": 1,
+        "fg_str": "~29/65",
+        "fg_pct": 44.6,
+        "efg_pct": 52.3,
+        "ts_pct": 53.6
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Austin (TEMP)",
@@ -1074,6 +1189,8 @@
       "opp_stl_pg": 6.0,
       "opp_blk_pg": 2.0,
       "opp_tov_reliable_pg": 7.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Rohan Bindu",
@@ -1157,6 +1274,8 @@
       "opp_stl_pg": 4.0,
       "opp_blk_pg": 2.3,
       "opp_tov_reliable_pg": 6.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Julian Conyers",
@@ -1237,6 +1356,14 @@
       "opp_stl_pg": 4.3,
       "opp_blk_pg": 3.7,
       "opp_tov_reliable_pg": 6.5,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": {
+        "gp": 3,
+        "fg_str": "~69/167",
+        "fg_pct": 41.3,
+        "efg_pct": 47.0,
+        "ts_pct": 49.1
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Masa",
@@ -1317,6 +1444,8 @@
       "opp_stl_pg": 11.0,
       "opp_blk_pg": 1.0,
       "opp_tov_reliable_pg": 9.5,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "James",
@@ -1385,6 +1514,8 @@
       "opp_stl_pg": 3.5,
       "opp_blk_pg": 2.5,
       "opp_tov_reliable_pg": 3.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Anthony Piro",
@@ -1453,6 +1584,14 @@
       "opp_stl_pg": 4.5,
       "opp_blk_pg": 1.5,
       "opp_tov_reliable_pg": 6.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": {
+        "gp": 1,
+        "fg_str": "~19/33",
+        "fg_pct": 57.6,
+        "efg_pct": 71.2,
+        "ts_pct": 72.6
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Tianen Chen",
@@ -1520,6 +1659,22 @@
       "opp_stl_pg": 6.0,
       "opp_blk_pg": 2.0,
       "opp_tov_reliable_pg": 10.0,
+      "film_shooting": {
+        "gp": 1,
+        "fg_str": "25/47",
+        "fg_pct": 53.2,
+        "three_str": "8/19",
+        "three_pct": 42.1,
+        "efg_pct": 61.7,
+        "ts_pct": 63.1
+      },
+      "live_pbp_imputed_shooting": {
+        "gp": 2,
+        "fg_str": "~50/121",
+        "fg_pct": 41.3,
+        "efg_pct": 50.8,
+        "ts_pct": 52.4
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Alex Harris",
@@ -1588,6 +1743,8 @@
       "opp_stl_pg": 4.5,
       "opp_blk_pg": 2.0,
       "opp_tov_reliable_pg": 5.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Mike Oliverio",
@@ -1656,6 +1813,22 @@
       "opp_stl_pg": 5.5,
       "opp_blk_pg": 3.0,
       "opp_tov_reliable_pg": 8.0,
+      "film_shooting": {
+        "gp": 1,
+        "fg_str": "19/50",
+        "fg_pct": 38.0,
+        "three_str": "5/21",
+        "three_pct": 23.8,
+        "efg_pct": 43.0,
+        "ts_pct": 50.2
+      },
+      "live_pbp_imputed_shooting": {
+        "gp": 2,
+        "fg_str": "~42/102",
+        "fg_pct": 41.2,
+        "efg_pct": 48.5,
+        "ts_pct": 52.2
+      },
       "tracked_shooting": {
         "gp": 1,
         "fg_str": "19/49",
@@ -1734,6 +1907,8 @@
       "opp_stl_pg": 4.5,
       "opp_blk_pg": 2.0,
       "opp_tov_reliable_pg": 8.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Josiah",
@@ -1802,6 +1977,14 @@
       "opp_stl_pg": 4.0,
       "opp_blk_pg": 1.0,
       "opp_tov_reliable_pg": 9.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": {
+        "gp": 1,
+        "fg_str": "~20/58",
+        "fg_pct": 34.5,
+        "efg_pct": 42.2,
+        "ts_pct": 44.4
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Ariel",
@@ -1869,6 +2052,8 @@
       "opp_stl_pg": 2.0,
       "opp_blk_pg": 0.0,
       "opp_tov_reliable_pg": 9.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Jordan Johnson",
@@ -1936,6 +2121,14 @@
       "opp_stl_pg": 4.5,
       "opp_blk_pg": 3.0,
       "opp_tov_reliable_pg": null,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": {
+        "gp": 2,
+        "fg_str": "~37/95",
+        "fg_pct": 38.9,
+        "efg_pct": 43.7,
+        "ts_pct": 46.9
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Jayden Fowler",
@@ -2003,6 +2196,8 @@
       "opp_stl_pg": 14.0,
       "opp_blk_pg": 2.0,
       "opp_tov_reliable_pg": null,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Zach Stevenson",
@@ -2057,6 +2252,8 @@
       "opp_stl_pg": 6.0,
       "opp_blk_pg": 1.0,
       "opp_tov_reliable_pg": null,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Austin",
@@ -2111,6 +2308,8 @@
       "opp_stl_pg": 4.0,
       "opp_blk_pg": 1.0,
       "opp_tov_reliable_pg": null,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Beattie",
@@ -2165,6 +2364,8 @@
       "opp_stl_pg": 8.0,
       "opp_blk_pg": 3.0,
       "opp_tov_reliable_pg": 6.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Donovan Plunkett",
@@ -2219,6 +2420,14 @@
       "opp_stl_pg": 5.0,
       "opp_blk_pg": 5.0,
       "opp_tov_reliable_pg": 7.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": {
+        "gp": 1,
+        "fg_str": "~25/55",
+        "fg_pct": 45.5,
+        "efg_pct": 54.5,
+        "ts_pct": 56.8
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Tianen Chen",
@@ -2273,6 +2482,22 @@
       "opp_stl_pg": 0.0,
       "opp_blk_pg": 1.0,
       "opp_tov_reliable_pg": null,
+      "film_shooting": {
+        "gp": 1,
+        "fg_str": "25/65",
+        "fg_pct": 38.5,
+        "three_str": "9/36",
+        "three_pct": 25.0,
+        "efg_pct": 45.4,
+        "ts_pct": 47.3
+      },
+      "live_pbp_imputed_shooting": {
+        "gp": 1,
+        "fg_str": "~25/74",
+        "fg_pct": 33.8,
+        "efg_pct": 39.9,
+        "ts_pct": 42.1
+      },
       "tracked_shooting": {
         "gp": 1,
         "fg_str": "25/57",
@@ -2337,6 +2562,8 @@
       "opp_stl_pg": 6.0,
       "opp_blk_pg": 2.0,
       "opp_tov_reliable_pg": null,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Tija",
@@ -2391,6 +2618,8 @@
       "opp_stl_pg": 7.0,
       "opp_blk_pg": 1.0,
       "opp_tov_reliable_pg": 4.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Julian Johnson",
@@ -2445,6 +2674,8 @@
       "opp_stl_pg": 8.0,
       "opp_blk_pg": 3.0,
       "opp_tov_reliable_pg": 2.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Lil Bean",
@@ -2499,6 +2730,8 @@
       "opp_stl_pg": 3.0,
       "opp_blk_pg": 2.0,
       "opp_tov_reliable_pg": null,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Darrell B",
@@ -2553,6 +2786,8 @@
       "opp_stl_pg": 5.0,
       "opp_blk_pg": 1.0,
       "opp_tov_reliable_pg": null,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Josh",
@@ -2607,6 +2842,14 @@
       "opp_stl_pg": 1.0,
       "opp_blk_pg": 1.0,
       "opp_tov_reliable_pg": null,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": {
+        "gp": 1,
+        "fg_str": "~20/43",
+        "fg_pct": 46.5,
+        "efg_pct": 53.5,
+        "ts_pct": 57.0
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Moses Kim",
@@ -2661,6 +2904,8 @@
       "opp_stl_pg": 7.0,
       "opp_blk_pg": 0.0,
       "opp_tov_reliable_pg": null,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Neph Donasco",
@@ -2715,6 +2960,22 @@
       "opp_stl_pg": 5.0,
       "opp_blk_pg": 1.0,
       "opp_tov_reliable_pg": 8.0,
+      "film_shooting": {
+        "gp": 1,
+        "fg_str": "24/38",
+        "fg_pct": 63.2,
+        "three_str": "3/11",
+        "three_pct": 27.3,
+        "efg_pct": 67.1,
+        "ts_pct": 67.9
+      },
+      "live_pbp_imputed_shooting": {
+        "gp": 1,
+        "fg_str": "~24/62",
+        "fg_pct": 38.7,
+        "efg_pct": 41.1,
+        "ts_pct": 42.3
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Danny",
@@ -2769,6 +3030,14 @@
       "opp_stl_pg": 9.0,
       "opp_blk_pg": 4.0,
       "opp_tov_reliable_pg": 5.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": {
+        "gp": 1,
+        "fg_str": "~20/59",
+        "fg_pct": 33.9,
+        "efg_pct": 39.8,
+        "ts_pct": 41.9
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Ben",
@@ -2823,6 +3092,22 @@
       "opp_stl_pg": 4.0,
       "opp_blk_pg": 4.0,
       "opp_tov_reliable_pg": 5.0,
+      "film_shooting": {
+        "gp": 1,
+        "fg_str": "15/39",
+        "fg_pct": 38.5,
+        "three_str": "10/33",
+        "three_pct": 30.3,
+        "efg_pct": 51.3,
+        "ts_pct": 56.5
+      },
+      "live_pbp_imputed_shooting": {
+        "gp": 1,
+        "fg_str": "~15/37",
+        "fg_pct": 40.5,
+        "efg_pct": 54.1,
+        "ts_pct": 57.3
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Justin W",
@@ -2877,6 +3162,8 @@
       "opp_stl_pg": 8.0,
       "opp_blk_pg": 2.0,
       "opp_tov_reliable_pg": 5.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Jacob Boghos",
@@ -2931,6 +3218,8 @@
       "opp_stl_pg": 1.0,
       "opp_blk_pg": 1.0,
       "opp_tov_reliable_pg": 9.0,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Eddie Plascensia",
@@ -2985,6 +3274,22 @@
       "opp_stl_pg": 7.0,
       "opp_blk_pg": 0.0,
       "opp_tov_reliable_pg": 6.0,
+      "film_shooting": {
+        "gp": 1,
+        "fg_str": "17/51",
+        "fg_pct": 33.3,
+        "three_str": "6/23",
+        "three_pct": 26.1,
+        "efg_pct": 39.2,
+        "ts_pct": 42.2
+      },
+      "live_pbp_imputed_shooting": {
+        "gp": 1,
+        "fg_str": "~17/59",
+        "fg_pct": 28.8,
+        "efg_pct": 33.9,
+        "ts_pct": 36.5
+      },
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Zaay",
@@ -3039,6 +3344,8 @@
       "opp_stl_pg": 3.0,
       "opp_blk_pg": 0.0,
       "opp_tov_reliable_pg": null,
+      "film_shooting": null,
+      "live_pbp_imputed_shooting": null,
       "tracked_shooting": null,
       "top_scorer_vs_cu": {
         "name": "Mohamed",
