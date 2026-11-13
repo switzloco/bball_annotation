@@ -1,51 +1,18 @@
 {
-  "#31 Evan Kovarik": {
-    "player_id": "cu_31_evan",
-    "name": "#31 Evan Kovarik",
-    "cu_jersey": "#31",
-    "cu_team": "Campbell United",
-    "biometric_confidence": "99% Ground-Truth Match (Verified in Oct 25 TMT s=991s wearing Red #31 with reddish-blonde hair, beard & identical Bright Orange Shoes + Black Nike White-Swoosh Shorts)",
-    "permanent_traits": "Primary ball-handler & transition floor general in pickup, sharpshooter & slasher, wears bright orange basketball shoes & black Nike shorts",
-    "biometric_anchors": {
-      "hair_and_face": "Reddish-blonde / light-brown hair with beard",
-      "height_build": "6'2\" athletic guard/forward",
-      "footwear_and_gear": "Bright Orange basketball shoes, black Nike shorts with white swoosh, blue graphic tee in Oct 15 pickup",
-      "court_signature": "High-pace transition pushes, drive-and-kick 3PT creation, active perimeter rebounds"
-    },
-    "default_team_role": "Campbell United #31 / Guard-Forward",
-    "outfit_history": {
-      "2026-10-04_CU_vs_Mustangs_Champ": [
-        "#31 Evan Kovarik (CU Red #31)"
-      ],
-      "2026-10-15_Pickup_G1": [
-        "#31 Evan Kovarik (Blue Tee / Orange Shoes)"
-      ],
-      "2026-10-18_CU_vs_HalalHoopers_G1": [
-        "#31 Evan Kovarik (CU Red #31 / Orange Shoes)"
-      ],
-      "2026-10-25_CU_vs_TMT_G2": [
-        "#31 Evan Kovarik (CU Red #31 / Orange Shoes)"
-      ],
-      "2026-11-01_CU_vs_Misfits2_G3": [
-        "#31 Evan Kovarik (CU Red #31)"
-      ]
-    },
-    "updated_at": "2026-11-06T01:45:00Z"
-  },
   "#4 Adam Fecteau": {
     "player_id": "cu_4_adam",
     "name": "#4 Adam Fecteau",
     "cu_jersey": "#4",
     "cu_team": "Campbell United",
     "biometric_confidence": "98% Ground-Truth Match (Verified in Nov 1 Misfits 2 s=861s & Oct 25 TMT s=991s wearing Red #4; explosive 6'3\" wing with medium-brown hair/beard, pull-up 3PT & weak-side rim blocks)",
-    "permanent_traits": "Explosive athletic wing/forward, pull-up 3PT shooter, above-the-rim finisher & weak-side shot blocker",
+    "permanent_traits": "Athletic wing/forward, pull-up 3PT shooter, transition slasher & weak-side shot blocker",
     "biometric_anchors": {
-      "hair_and_face": "Medium brown hair and beard, lean explosive wing build",
-      "height_build": "6'3\" explosive wing/forward",
-      "footwear_and_gear": "Blue pinnie over black tee, single white left-leg compression sleeve/tights, black shorts, white basketball shoes",
-      "court_signature": "Transition pull-up 3-pointers, right-wing jumpers, baseline help blocks & above-the-rim dunks"
+      "hair_and_face": "Medium brown hair and beard, lean athletic wing build",
+      "height_build": "6'3\" wing/forward",
+      "footwear_and_gear": "Campbell United #4 jersey (wore spare #9 in Summer '26 G3906), white left-leg compression sleeve, white shoes",
+      "court_signature": "Transition pull-up 3-pointers, right-wing jumpers, weak-side blocks & above-the-rim finishes"
     },
-    "default_team_role": "Campbell United #4 / Wing Scorer",
+    "default_team_role": "Campbell United #4 / Wing Scorer / Rim Protector",
     "outfit_history": {
       "2026-10-04_CU_vs_Mustangs_Champ": [
         "#4 Adam Fecteau (CU Red #4)"
@@ -63,7 +30,91 @@
         "#4 Adam Fecteau (CU Red #4)"
       ]
     },
-    "updated_at": "2026-11-06T01:45:00Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "display_name": "Adam Fecteau",
+    "all_jerseys": [
+      "#4",
+      "#9"
+    ],
+    "roster_tier": "full_time_core",
+    "majestic_ids": {
+      "Summer 2024 (TID 291)": 3249,
+      "Fall 2024 (TID 559)": 6309,
+      "Holiday 2024 (TID 532)": 5998,
+      "Winter 2025 (TID 510)": 5741,
+      "Spring 2025 (TID 478)": 5400,
+      "Summer 2025 (TID 442)": 4997,
+      "Fall 2025 (TID 409)": 4601,
+      "Holiday 2025 (TID 375)": 4201,
+      "Winter 2026 (TID 13)": 10,
+      "Spring 2026 (TID 58)": 597,
+      "Summer 2026 (TID 1539)": [
+        7963,
+        8953
+      ],
+      "Fall 2026 (TID 1767)": [
+        10052,
+        10255
+      ],
+      "Holiday 2026 (TID 2348)": 14427
+    },
+    "career_summary": {
+      "seasons_played": 13,
+      "gp": 77,
+      "pts": 872,
+      "ppg": 11.3,
+      "reb": 332,
+      "ast": 176,
+      "threepm": 142
+    }
+  },
+  "#22 Matt Mocherman": {
+    "player_id": "cu_22_matt",
+    "name": "#22 Matt Mocherman",
+    "display_name": "Matt Mocherman",
+    "cu_jersey": "#22",
+    "all_jerseys": [
+      "#22"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "full_time_core",
+    "majestic_ids": {
+      "Summer 2024 (TID 291)": 3251,
+      "Fall 2024 (TID 559)": 6311,
+      "Holiday 2024 (TID 532)": 6002,
+      "Winter 2025 (TID 510)": 5745,
+      "Spring 2025 (TID 478)": [
+        5402,
+        5392
+      ],
+      "Summer 2025 (TID 442)": 4991,
+      "Fall 2025 (TID 409)": 4597,
+      "Holiday 2025 (TID 375)": 4197,
+      "Winter 2026 (TID 13)": 253,
+      "Spring 2026 (TID 58)": 603,
+      "Summer 2026 (TID 1539)": 7960,
+      "Fall 2026 (TID 1767)": 10049,
+      "Holiday 2026 (TID 2348)": 14423
+    },
+    "career_summary": {
+      "seasons_played": 13,
+      "gp": 75,
+      "pts": 696,
+      "ppg": 9.3,
+      "reb": 490,
+      "ast": 92,
+      "threepm": 53
+    },
+    "permanent_traits": "Physical interior forward/center, all-time top-2 franchise rebounder, reliable paint finisher & stretch spacer",
+    "biometric_anchors": {
+      "hair_and_face": "Short hair, sturdy interior forward build",
+      "height_build": "6'3\"–6'4\" forward/center",
+      "footwear_and_gear": "Campbell United Red #22 jersey, dark athletic shorts",
+      "court_signature": "Defensive glass control, physical box-outs, pick-and-pop/roll finishes"
+    },
+    "default_team_role": "Campbell United #22 / Forward-Center / Rebounder",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
   },
   "#24 George": {
     "player_id": "cu_24_george",
@@ -75,10 +126,10 @@
     "biometric_anchors": {
       "hair_and_face": "Short dark hair, tall broad-shouldered forward",
       "height_build": "6'4\" power forward / center",
-      "footwear_and_gear": "Light grey sleeveless tank, teal shorts, black right knee sleeve/brace, maroon/red basketball shoes",
+      "footwear_and_gear": "Campbell United Red #24 jersey, black right knee sleeve/brace, maroon/red basketball shoes",
       "court_signature": "High ball-screens, paint floaters/hooks, offensive glass battles"
     },
-    "default_team_role": "Campbell United #24 / Forward",
+    "default_team_role": "Campbell United #24 / Power Forward / Screen Anchor",
     "outfit_history": {
       "2026-10-04_CU_vs_Mustangs_Champ": [
         "#24 George (CU Red #24)"
@@ -93,52 +144,112 @@
         "#24 George (CU Red #24 / Knee Brace)"
       ]
     },
-    "updated_at": "2026-11-06T01:45:00Z"
-  },
-  "#16 Chris": {
-    "player_id": "cu_16_chris",
-    "name": "#16 Chris",
-    "cu_jersey": "#16",
-    "cu_team": "Campbell United",
-    "biometric_confidence": "96% Ground-Truth Match (Tall bearded interior anchor, grey shorts, black socks, white shoes \u2014 matches Campbell United interior anchor)",
-    "permanent_traits": "Tall bearded forward/center, physical screen-setter, dominant defensive rebounder & interior wall",
-    "biometric_anchors": {
-      "hair_and_face": "Dark hair with full dark beard",
-      "height_build": "6'4\" strong interior forward/center",
-      "footwear_and_gear": "Black tee, grey athletic shorts, black crew socks, white basketball shoes",
-      "court_signature": "Vertical rim protection, offensive rebound kick-outs, high-post screens"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "display_name": "George",
+    "all_jerseys": [
+      "#24"
+    ],
+    "roster_tier": "full_time_core",
+    "majestic_ids": {
+      "Fall 2024 (TID 559)": 6319,
+      "Holiday 2024 (TID 532)": 6007,
+      "Winter 2025 (TID 510)": 5748,
+      "Spring 2025 (TID 478)": 5389,
+      "Summer 2025 (TID 442)": 4988,
+      "Fall 2025 (TID 409)": 4594,
+      "Holiday 2025 (TID 375)": 4194,
+      "Winter 2026 (TID 13)": 132,
+      "Spring 2026 (TID 58)": 601,
+      "Summer 2026 (TID 1539)": 7961,
+      "Fall 2026 (TID 1767)": 10050,
+      "Holiday 2026 (TID 2348)": 14424
     },
-    "default_team_role": "Campbell United #16 / Center-Forward",
+    "career_summary": {
+      "seasons_played": 12,
+      "gp": 65,
+      "pts": 356,
+      "ppg": 5.5,
+      "reb": 288,
+      "ast": 42,
+      "threepm": 2
+    }
+  },
+  "#31 Evan Kovarik": {
+    "player_id": "cu_31_evan",
+    "name": "#31 Evan Kovarik",
+    "cu_jersey": "#31",
+    "cu_team": "Campbell United",
+    "biometric_confidence": "99% Ground-Truth Match (Verified in Oct 25 TMT s=991s wearing Red #31 with reddish-blonde hair, beard & identical Bright Orange Shoes + Black Nike White-Swoosh Shorts)",
+    "permanent_traits": "Primary ball-handler & transition facilitator, two-level scorer & perimeter rebounder, wears bright orange shoes",
+    "biometric_anchors": {
+      "hair_and_face": "Reddish-blonde / light-brown hair with beard",
+      "height_build": "6'2\" athletic guard/forward",
+      "footwear_and_gear": "Campbell United Red #31 jersey, bright orange basketball shoes, black Nike shorts with white swoosh",
+      "court_signature": "High-pace transition pushes, drive-and-kick creation, active perimeter rebounds"
+    },
+    "default_team_role": "Campbell United #31 / Guard-Forward / Primary Handler",
     "outfit_history": {
+      "2026-10-04_CU_vs_Mustangs_Champ": [
+        "#31 Evan Kovarik (CU Red #31)"
+      ],
       "2026-10-15_Pickup_G1": [
-        "#16 Chris (Black Tee / Beard)"
+        "#31 Evan Kovarik (Blue Tee / Orange Shoes)"
       ],
       "2026-10-18_CU_vs_HalalHoopers_G1": [
-        "#16 Chris (CU Red #16)"
+        "#31 Evan Kovarik (CU Red #31 / Orange Shoes)"
       ],
       "2026-10-25_CU_vs_TMT_G2": [
-        "#16 Chris (CU Red #16)"
+        "#31 Evan Kovarik (CU Red #31 / Orange Shoes)"
       ],
       "2026-11-01_CU_vs_Misfits2_G3": [
-        "#16 Chris (CU Red #16)"
+        "#31 Evan Kovarik (CU Red #31)"
       ]
     },
-    "updated_at": "2026-11-06T01:45:00Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "display_name": "Evan Kovarik",
+    "all_jerseys": [
+      "#31"
+    ],
+    "roster_tier": "full_time_core",
+    "majestic_ids": {
+      "Summer 2024 (TID 291)": 3244,
+      "Fall 2024 (TID 559)": 6307,
+      "Holiday 2024 (TID 532)": 5999,
+      "Winter 2025 (TID 510)": 5742,
+      "Spring 2025 (TID 478)": 5401,
+      "Summer 2025 (TID 442)": 4998,
+      "Fall 2025 (TID 409)": 4602,
+      "Holiday 2025 (TID 375)": 4202,
+      "Winter 2026 (TID 13)": 122,
+      "Spring 2026 (TID 58)": 7110,
+      "Summer 2026 (TID 1539)": 7962,
+      "Fall 2026 (TID 1767)": 10051,
+      "Holiday 2026 (TID 2348)": 14425
+    },
+    "career_summary": {
+      "seasons_played": 13,
+      "gp": 63,
+      "pts": 658,
+      "ppg": 10.4,
+      "reb": 368,
+      "ast": 113,
+      "threepm": 55
+    }
   },
   "#7 Nick Switzer": {
     "player_id": "cu_7_nick",
     "name": "#7 Nick Switzer",
     "cu_jersey": "#7",
     "cu_team": "Campbell United",
-    "biometric_confidence": "100% Ground-Truth Match (Verified in Nov 1 Misfits 2 s=1040s & s=3147s wearing Red #7 with blonde/reddish-brown top-knot/bun; confirmed NOT present at Oct 15 pickup run)",
-    "permanent_traits": "Elite 3PT sharpshooter (6-for-6 3PT in Nov 1 G3) & high-IQ playmaker, blonde/reddish-brown hair tied in top-knot/bun",
+    "biometric_confidence": "98% Ground-Truth Match (Verified in Nov 1 Misfits 2 s=1040s & s=3147s wearing Red #7 with blonde/reddish-brown top-knot/bun; confirmed absent from Oct 15 pickup run)",
+    "permanent_traits": "Perimeter catch-and-shoot 3PT spacer & secondary ball-mover, blonde/reddish-brown hair tied in top-knot/bun",
     "biometric_anchors": {
       "hair_and_face": "Blonde / reddish-brown hair tied in top-knot / man-bun, beard",
-      "height_build": "6'1\" sharpshooting wing/guard",
+      "height_build": "6'1\" wing/guard",
       "footwear_and_gear": "Campbell United Red #7 jersey, dark shorts, white crew socks, dark basketball shoes",
-      "court_signature": "Left-wing & corner catch-and-shoot 3PT heat checks, transition entry assists"
+      "court_signature": "Wing & corner catch-and-shoot 3-pointers, transition entry passes"
     },
-    "default_team_role": "Campbell United #7 / Wing Sharpshooter",
+    "default_team_role": "Campbell United #7 / Wing Spacer / Secondary Passer",
     "outfit_history": {
       "2026-10-04_CU_vs_Mustangs_Champ": [
         "#7 Nick Switzer (CU Red #7)"
@@ -153,7 +264,36 @@
         "#7 Nick Switzer (CU Red #7)"
       ]
     },
-    "updated_at": "2026-11-06T01:45:00Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "display_name": "Nick Switzer",
+    "all_jerseys": [
+      "#7"
+    ],
+    "roster_tier": "full_time_core",
+    "majestic_ids": {
+      "Summer 2024 (TID 291)": 3252,
+      "Fall 2024 (TID 559)": 6318,
+      "Holiday 2024 (TID 532)": 6006,
+      "Winter 2025 (TID 510)": 5752,
+      "Spring 2025 (TID 478)": 5397,
+      "Summer 2025 (TID 442)": 4994,
+      "Fall 2025 (TID 409)": 4592,
+      "Holiday 2025 (TID 375)": 4192,
+      "Winter 2026 (TID 13)": 292,
+      "Spring 2026 (TID 58)": 605,
+      "Summer 2026 (TID 1539)": 7965,
+      "Fall 2026 (TID 1767)": 10054,
+      "Holiday 2026 (TID 2348)": 14429
+    },
+    "career_summary": {
+      "seasons_played": 12,
+      "gp": 61,
+      "pts": 358,
+      "ppg": 5.9,
+      "reb": 174,
+      "ast": 83,
+      "threepm": 100
+    }
   },
   "#44 Christian Raslowsky": {
     "player_id": "cu_44_christian",
@@ -161,14 +301,14 @@
     "cu_jersey": "#44",
     "cu_team": "Campbell United",
     "biometric_confidence": "100% Ground-Truth Match (Verified in Nov 1 Misfits 2 s=1550s & Oct 18 Halal Hoopers s=2925s wearing Red #44 with blue knee sleeves/tights)",
-    "permanent_traits": "High-rebounding two-way forward/guard, wears blue knee sleeves/compression support, relentless transition finisher",
+    "permanent_traits": "High-volume two-way point forward, franchise all-time leader in points, rebounds & assists, wears blue knee sleeves",
     "biometric_anchors": {
       "hair_and_face": "Short light-brown/blonde hair, athletic forward/guard build",
-      "height_build": "6'1\" two-way guard/forward",
-      "footwear_and_gear": "Campbell United Red #44 jersey, black shorts, blue knee sleeves",
-      "court_signature": "Double-double rebounding, fast-break finishes, interior & perimeter passing"
+      "height_build": "6'1\"–6'2\" two-way guard/forward",
+      "footwear_and_gear": "Campbell United Red #44 jersey (wore spare #3 twice in Fall '25), black shorts, blue knee sleeves",
+      "court_signature": "Double-double rebounding, coast-to-coast drives, interior & perimeter playmaking"
     },
-    "default_team_role": "Campbell United #44 / Guard-Forward",
+    "default_team_role": "Campbell United #44 / Two-Way Point Forward",
     "outfit_history": {
       "2026-10-18_CU_vs_HalalHoopers_G1": [
         "#44 Christian Raslowsky (CU Red #44)"
@@ -180,7 +320,319 @@
         "#44 Christian Raslowsky (CU Red #44)"
       ]
     },
-    "updated_at": "2026-11-06T01:45:00Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "display_name": "Christian Raslowsky",
+    "all_jerseys": [
+      "#44",
+      "#3"
+    ],
+    "roster_tier": "full_time_core",
+    "majestic_ids": {
+      "Summer 2024 (TID 291)": 3250,
+      "Fall 2024 (TID 559)": 6310,
+      "Holiday 2024 (TID 532)": 6001,
+      "Winter 2025 (TID 510)": 5744,
+      "Spring 2025 (TID 478)": 5388,
+      "Summer 2025 (TID 442)": 4987,
+      "Fall 2025 (TID 409)": [
+        4593,
+        4603
+      ],
+      "Holiday 2025 (TID 375)": 4193,
+      "Winter 2026 (TID 13)": 76,
+      "Spring 2026 (TID 58)": 598,
+      "Summer 2026 (TID 1539)": 7964,
+      "Fall 2026 (TID 1767)": 10053,
+      "Holiday 2026 (TID 2348)": 14428
+    },
+    "career_summary": {
+      "seasons_played": 12,
+      "gp": 60,
+      "pts": 1123,
+      "ppg": 18.7,
+      "reb": 567,
+      "ast": 224,
+      "threepm": 131
+    }
+  },
+  "#12 Corey Randolph": {
+    "player_id": "cu_12_corey",
+    "name": "#12 Corey Randolph",
+    "display_name": "Corey Randolph",
+    "cu_jersey": "#12",
+    "all_jerseys": [
+      "#12"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "full_time_core",
+    "majestic_ids": {
+      "Summer 2024 (TID 291)": 3245,
+      "Fall 2024 (TID 559)": 6308,
+      "Holiday 2024 (TID 532)": 6000,
+      "Winter 2025 (TID 510)": 5743,
+      "Spring 2025 (TID 478)": 5391,
+      "Summer 2025 (TID 442)": 4990,
+      "Fall 2025 (TID 409)": 4596,
+      "Holiday 2025 (TID 375)": 4196,
+      "Winter 2026 (TID 13)": 83,
+      "Spring 2026 (TID 58)": 599,
+      "Summer 2026 (TID 1539)": 7956,
+      "Fall 2026 (TID 1767)": 10047,
+      "Holiday 2026 (TID 2348)": 14395
+    },
+    "career_summary": {
+      "seasons_played": 12,
+      "gp": 60,
+      "pts": 412,
+      "ppg": 6.9,
+      "reb": 208,
+      "ast": 80,
+      "threepm": 75
+    },
+    "permanent_traits": "Veteran two-way guard/wing, perimeter 3PT shooter, ball-handler & passing-lane defender",
+    "biometric_anchors": {
+      "hair_and_face": "Athletic guard/wing build",
+      "height_build": "6'0\"–6'1\" guard/wing",
+      "footwear_and_gear": "Campbell United Red #12 jersey, dark athletic shorts",
+      "court_signature": "Spot-up & pull-up 3-pointers, secondary ball-handling, perimeter steals"
+    },
+    "default_team_role": "Campbell United #12 / Two-Way Guard / Wing",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#20 Shane Hoffman": {
+    "player_id": "cu_20_shane",
+    "name": "#20 Shane Hoffman",
+    "cu_jersey": "#20",
+    "cu_team": "Campbell United",
+    "biometric_confidence": "93% Biometric Match (6'2\" brown-haired bearded forward in White Pinnie over Black Tee + Grey Shorts; post turnaround at 02:23 & middle-cut bank runner at 03:37)",
+    "permanent_traits": "Strong forward/wing, perimeter 3PT floor spacer, middle-lane cutter & post finisher",
+    "biometric_anchors": {
+      "hair_and_face": "Short brown hair with trimmed beard",
+      "height_build": "6'2\" strong athletic forward/wing",
+      "footwear_and_gear": "Campbell United Red #20 jersey, dark athletic shorts, black crew socks",
+      "court_signature": "Corner/wing catch-and-shoot 3-pointers, middle lane cuts, bank-shot runners"
+    },
+    "default_team_role": "Campbell United #20 / Forward-Wing / Floor Spacer",
+    "outfit_history": {
+      "2026-10-04_CU_vs_Mustangs_Champ": [
+        "#20 Shane Hoffman (CU Red #20)"
+      ],
+      "2026-10-15_Pickup_G1": [
+        "#20 Shane Hoffman (White Pinnie / Black Sleeves)"
+      ],
+      "2026-11-01_CU_vs_Misfits2_G3": [
+        "#20 Shane Hoffman (CU Red #20)"
+      ]
+    },
+    "updated_at": "2026-11-13T04:58:50Z",
+    "display_name": "Shane Hoffman",
+    "all_jerseys": [
+      "#20"
+    ],
+    "roster_tier": "full_time_core",
+    "majestic_ids": {
+      "Summer 2024 (TID 291)": 3253,
+      "Fall 2024 (TID 559)": 6312,
+      "Holiday 2024 (TID 532)": 6003,
+      "Winter 2025 (TID 510)": 5746,
+      "Spring 2025 (TID 478)": 5393,
+      "Summer 2025 (TID 442)": 4992,
+      "Fall 2025 (TID 409)": 4598,
+      "Holiday 2025 (TID 375)": 4198,
+      "Winter 2026 (TID 13)": 346,
+      "Spring 2026 (TID 58)": 606,
+      "Summer 2026 (TID 1539)": 7959,
+      "Fall 2026 (TID 1767)": 10048,
+      "Holiday 2026 (TID 2348)": 14396
+    },
+    "career_summary": {
+      "seasons_played": 13,
+      "gp": 60,
+      "pts": 306,
+      "ppg": 5.1,
+      "reb": 144,
+      "ast": 53,
+      "threepm": 81
+    }
+  },
+  "#8 Eugene Kim": {
+    "player_id": "cu_8_eugene",
+    "name": "#8 Eugene Kim",
+    "display_name": "Eugene Kim",
+    "cu_jersey": "#8",
+    "all_jerseys": [
+      "#8",
+      "#99",
+      "#1"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "franchise_alumni",
+    "majestic_ids": {
+      "Holiday 2024 (TID 532)": 6009,
+      "Winter 2025 (TID 510)": 5749,
+      "Spring 2025 (TID 478)": 5395,
+      "Summer 2025 (TID 442)": 4993,
+      "Fall 2025 (TID 409)": 4599,
+      "Holiday 2025 (TID 375)": 4199,
+      "Winter 2026 (TID 13)": 118,
+      "Spring 2026 (TID 58)": [
+        7420,
+        7395
+      ],
+      "Summer 2026 (TID 1539)": 7954
+    },
+    "career_summary": {
+      "seasons_played": 8,
+      "gp": 36,
+      "pts": 602,
+      "ppg": 16.7,
+      "reb": 211,
+      "ast": 88,
+      "threepm": 125
+    },
+    "permanent_traits": "High-volume pull-up & catch-and-shoot 3PT guard (franchise single-game record 10x 3PM) and primary creator",
+    "biometric_anchors": {
+      "hair_and_face": "Short dark hair, quick guard build",
+      "height_build": "5'11\"–6'0\" combo guard",
+      "footwear_and_gear": "Wore #99 (Holiday '24), #8 (Winter '25–Fall '25, Spring '26), and #1 (Winter '26)",
+      "court_signature": "Deep pull-up & transition 3-pointers, high-tempo pick-and-roll creation"
+    },
+    "default_team_role": "Campbell United #8 / Combo Guard / Volume 3PT Scorer",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#11 Jeff Dunnam": {
+    "player_id": "cu_11_jeff",
+    "name": "#11 Jeff Dunnam",
+    "display_name": "Jeff Dunnam",
+    "cu_jersey": "#11",
+    "all_jerseys": [
+      "#11"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "franchise_alumni",
+    "majestic_ids": {
+      "Summer 2024 (TID 291)": 3248,
+      "Fall 2024 (TID 559)": 6317,
+      "Holiday 2024 (TID 532)": 6005,
+      "Winter 2025 (TID 510)": 5751,
+      "Spring 2025 (TID 478)": 5390,
+      "Summer 2025 (TID 442)": 4989,
+      "Fall 2025 (TID 409)": 4595,
+      "Holiday 2025 (TID 375)": 4195,
+      "Winter 2026 (TID 13)": 170,
+      "Spring 2026 (TID 58)": 7419
+    },
+    "career_summary": {
+      "seasons_played": 9,
+      "gp": 29,
+      "pts": 131,
+      "ppg": 4.5,
+      "reb": 80,
+      "ast": 38,
+      "threepm": 24
+    },
+    "permanent_traits": "9-season Campbell United original (#11), perimeter 3PT shooter & steady ball-mover",
+    "biometric_anchors": {
+      "hair_and_face": "Guard/wing build",
+      "height_build": "6'0\"–6'1\" guard/wing",
+      "footwear_and_gear": "Campbell United #11 jersey across 9 active seasons (Summer '24–Spring '26)",
+      "court_signature": "Catch-and-shoot 3-pointers, low-mistake team defense & ball movement"
+    },
+    "default_team_role": "Campbell United #11 / Wing Spacer / Veteran Guard",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#30 Wes": {
+    "player_id": "cu_30_wes",
+    "name": "#30 Wes",
+    "display_name": "Wes",
+    "cu_jersey": "#30",
+    "all_jerseys": [
+      "#30",
+      "#8"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "franchise_alumni",
+    "majestic_ids": {
+      "Fall 2024 (TID 559)": 6320,
+      "Holiday 2024 (TID 532)": 6008,
+      "Spring 2025 (TID 478)": 5398,
+      "Summer 2025 (TID 442)": 4995,
+      "Fall 2025 (TID 409)": 4600,
+      "Holiday 2025 (TID 375)": 4200,
+      "Winter 2026 (TID 13)": 384,
+      "Spring 2026 (TID 58)": 7417
+    },
+    "career_summary": {
+      "seasons_played": 8,
+      "gp": 28,
+      "pts": 155,
+      "ppg": 5.5,
+      "reb": 45,
+      "ast": 54,
+      "threepm": 13
+    },
+    "permanent_traits": "8-season Campbell United guard (#8 in 2024, #30 in 2025–2026), steady playmaker & perimeter shooter",
+    "biometric_anchors": {
+      "hair_and_face": "Compact quick guard build",
+      "height_build": "5'10\"–6'0\" guard",
+      "footwear_and_gear": "Campbell United #30 jersey (wore #8 in Fall '24 & Holiday '24)",
+      "court_signature": "Half-court ball distribution, high assist-to-scoring ratio, spot-up 3s"
+    },
+    "default_team_role": "Campbell United #30 / Point Guard / Facilitator",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#16 Chris": {
+    "player_id": "cu_16_chris",
+    "name": "#16 Chris",
+    "cu_jersey": "#16",
+    "cu_team": "Campbell United",
+    "biometric_confidence": "96% Ground-Truth Match (Tall bearded interior anchor, grey shorts, black socks, white shoes — matches Campbell United interior anchor)",
+    "permanent_traits": "Tall bearded forward/center, physical screen-setter, high-rate rebounder & interior wall with pick-and-pop range",
+    "biometric_anchors": {
+      "hair_and_face": "Dark hair with full dark beard",
+      "height_build": "6'4\" strong interior forward/center",
+      "footwear_and_gear": "Campbell United Red #16 jersey, grey athletic shorts, black crew socks, white shoes",
+      "court_signature": "Vertical rim protection, defensive & offensive glass control, high-post cutter feeds"
+    },
+    "default_team_role": "Campbell United #16 / Center-Forward / Interior Anchor",
+    "outfit_history": {
+      "2026-10-15_Pickup_G1": [
+        "#16 Chris (Black Tee / Beard)"
+      ],
+      "2026-10-18_CU_vs_HalalHoopers_G1": [
+        "#16 Chris (CU Red #16)"
+      ],
+      "2026-10-25_CU_vs_TMT_G2": [
+        "#16 Chris (CU Red #16)"
+      ],
+      "2026-11-01_CU_vs_Misfits2_G3": [
+        "#16 Chris (CU Red #16)"
+      ]
+    },
+    "updated_at": "2026-11-13T04:58:50Z",
+    "display_name": "Chris",
+    "all_jerseys": [
+      "#16"
+    ],
+    "roster_tier": "full_time_core",
+    "majestic_ids": {
+      "Summer 2026 (TID 1539)": 8754,
+      "Fall 2026 (TID 1767)": 10133,
+      "Holiday 2026 (TID 2348)": 14465
+    },
+    "career_summary": {
+      "seasons_played": 3,
+      "gp": 16,
+      "pts": 163,
+      "ppg": 10.2,
+      "reb": 131,
+      "ast": 23,
+      "threepm": 14
+    }
   },
   "#9 Aaron": {
     "player_id": "cu_9_aaron",
@@ -188,14 +640,14 @@
     "cu_jersey": "#9",
     "cu_team": "Campbell United",
     "biometric_confidence": "94% Match (Campbell United Red #9 slasher & Oct 15 Blue Pinnie / Grey Sleeves left-baseline reverse layup & walk-off finisher)",
-    "permanent_traits": "Two-way slashing wing/guard, crafty baseline reverse finisher & transition playmaker",
+    "permanent_traits": "Two-way slashing wing/guard, baseline reverse finisher, paint cutter & transition scorer",
     "biometric_anchors": {
       "hair_and_face": "Short dark hair, athletic guard/wing build",
       "height_build": "6'0\" slashing wing/guard",
-      "footwear_and_gear": "Blue pinnie over grey tee in Oct 15 pickup, black shorts, black basketball shoes",
+      "footwear_and_gear": "Campbell United Red #9 jersey, black shorts, black basketball shoes",
       "court_signature": "Left-baseline drives, reverse layups, transition leak-out finishes"
     },
-    "default_team_role": "Campbell United #9 / Two-Way Wing",
+    "default_team_role": "Campbell United #9 / Two-Way Slashing Wing",
     "outfit_history": {
       "2026-10-04_CU_vs_Mustangs_Champ": [
         "#9 Aaron (CU Red #9)"
@@ -213,7 +665,517 @@
         "#9 Aaron (CU Red #9)"
       ]
     },
-    "updated_at": "2026-11-06T01:45:00Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "display_name": "Aaron",
+    "all_jerseys": [
+      "#9"
+    ],
+    "roster_tier": "full_time_core",
+    "majestic_ids": {
+      "Summer 2026 (TID 1539)": 8990,
+      "Fall 2026 (TID 1767)": 10266,
+      "Holiday 2026 (TID 2348)": 14484
+    },
+    "career_summary": {
+      "seasons_played": 3,
+      "gp": 12,
+      "pts": 123,
+      "ppg": 10.2,
+      "reb": 50,
+      "ast": 7,
+      "threepm": 1
+    }
+  },
+  "#8 Jaylen Scott": {
+    "player_id": "cu_8_jaylen",
+    "name": "#8 Jaylen Scott",
+    "display_name": "Jaylen Scott",
+    "cu_jersey": "#8",
+    "all_jerseys": [
+      "#8",
+      "#7"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "franchise_alumni",
+    "majestic_ids": {
+      "Summer 2024 (TID 291)": 3247,
+      "Fall 2024 (TID 559)": 6316,
+      "Holiday 2024 (TID 532)": 6004,
+      "Winter 2025 (TID 510)": 5747,
+      "Spring 2025 (TID 478)": 5394
+    },
+    "career_summary": {
+      "seasons_played": 2,
+      "gp": 8,
+      "pts": 86,
+      "ppg": 10.8,
+      "reb": 28,
+      "ast": 13,
+      "threepm": 14
+    },
+    "permanent_traits": "Inaugural Summer '24 & Fall '24 scoring guard/wing (#8 / #7), 3PT shooter & slasher",
+    "biometric_anchors": {
+      "hair_and_face": "Athletic guard/wing",
+      "height_build": "6'0\"–6'2\" guard/wing",
+      "footwear_and_gear": "Campbell United #8 (Summer '24) & #7 (Fall '24 G1606)",
+      "court_signature": "Perimeter 3-point shooting & transition scoring"
+    },
+    "default_team_role": "Campbell United #8 / Scoring Guard / Wing",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#5 Wyatt S": {
+    "player_id": "cu_5_wyatt",
+    "name": "#5 Wyatt S",
+    "display_name": "Wyatt S",
+    "cu_jersey": "#5",
+    "all_jerseys": [
+      "#5",
+      "#11"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "franchise_alumni",
+    "majestic_ids": {
+      "Spring 2025 (TID 478)": 5399,
+      "Summer 2025 (TID 442)": 4996,
+      "Spring 2026 (TID 58)": 7487
+    },
+    "career_summary": {
+      "seasons_played": 2,
+      "gp": 7,
+      "pts": 119,
+      "ppg": 17.0,
+      "reb": 53,
+      "ast": 22,
+      "threepm": 13
+    },
+    "permanent_traits": "All-around wing/forward scorer & rebounder (led Spring '25 Campbell Divided with 18.0 PPG; returned in Spring '26)",
+    "biometric_anchors": {
+      "hair_and_face": "Athletic wing/forward",
+      "height_build": "6'2\"–6'3\" wing/forward",
+      "footwear_and_gear": "Wore #5 (Spring '25 Campbell Divided) & spare #11 (Spring '26 G1918)",
+      "court_signature": "Three-level scoring, rebounding & secondary playmaking"
+    },
+    "default_team_role": "Campbell United #5 / Scoring Wing / Forward",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#24 Brian Chun": {
+    "player_id": "cu_24_brian_chun",
+    "name": "#24 Brian Chun",
+    "display_name": "Brian Chun",
+    "cu_jersey": "#24",
+    "all_jerseys": [
+      "#24"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "franchise_alumni",
+    "majestic_ids": {
+      "Summer 2024 (TID 291)": [
+        3254,
+        3246
+      ]
+    },
+    "career_summary": {
+      "seasons_played": 1,
+      "gp": 4,
+      "pts": 34,
+      "ppg": 8.5,
+      "reb": 32,
+      "ast": 3,
+      "threepm": 3
+    },
+    "permanent_traits": "Inaugural Summer '24 interior forward (#24), strong rebounder (8.0 RPG across 4 GP) & paint scorer",
+    "biometric_anchors": {
+      "hair_and_face": "Forward build",
+      "height_build": "6'2\"–6'3\" forward",
+      "footwear_and_gear": "Campbell United #24 jersey (Summer 2024)",
+      "court_signature": "Interior rebounding & paint finishes"
+    },
+    "default_team_role": "Campbell United #24 / Forward / Rebounder",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#9 Nic": {
+    "player_id": "cu_9_nic",
+    "name": "#9 Nic",
+    "display_name": "Nic",
+    "cu_jersey": "#9",
+    "all_jerseys": [
+      "#9"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "franchise_alumni",
+    "majestic_ids": {
+      "Spring 2026 (TID 58)": 604
+    },
+    "career_summary": {
+      "seasons_played": 1,
+      "gp": 4,
+      "pts": 16,
+      "ppg": 4.0,
+      "reb": 8,
+      "ast": 2,
+      "threepm": 4
+    },
+    "permanent_traits": "Spring '26 rostered wing (#9), perimeter 3PT shooter across 4 games",
+    "biometric_anchors": {
+      "hair_and_face": "Guard/wing build",
+      "height_build": "6'0\"–6'1\" wing",
+      "footwear_and_gear": "Campbell United #9 jersey (Spring 2026)",
+      "court_signature": "Catch-and-shoot 3-pointers & wing spacing"
+    },
+    "default_team_role": "Campbell United #9 / Wing / Spacer",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#23 Noah": {
+    "player_id": "cu_23_noah",
+    "name": "#23 Noah",
+    "display_name": "Noah",
+    "cu_jersey": "#23",
+    "all_jerseys": [
+      "#23"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "franchise_alumni",
+    "majestic_ids": {
+      "Summer 2025 (TID 442)": 5001,
+      "Fall 2025 (TID 409)": 4604
+    },
+    "career_summary": {
+      "seasons_played": 2,
+      "gp": 3,
+      "pts": 47,
+      "ppg": 15.7,
+      "reb": 38,
+      "ast": 9,
+      "threepm": 10
+    },
+    "permanent_traits": "2-season alumni forward (#23 in Summer '25 & Fall '25), holds Campbell United single-game record with 20 REB",
+    "biometric_anchors": {
+      "hair_and_face": "Tall athletic forward",
+      "height_build": "6'3\"–6'4\" forward",
+      "footwear_and_gear": "Campbell United #23 jersey (Summer '25 & Fall '25)",
+      "court_signature": "Dominant rebounding (12.7 RPG) & stretch 3-point shooting"
+    },
+    "default_team_role": "Campbell United #23 / Forward / Glass Cleaner",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#14 Paul": {
+    "player_id": "cu_14_paul",
+    "name": "#14 Paul",
+    "display_name": "Paul",
+    "cu_jersey": "#14",
+    "all_jerseys": [
+      "#14",
+      "#4"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "franchise_alumni",
+    "majestic_ids": {
+      "Holiday 2024 (TID 532)": 6010,
+      "Winter 2025 (TID 510)": 5750,
+      "Spring 2025 (TID 478)": 5396
+    },
+    "career_summary": {
+      "seasons_played": 1,
+      "gp": 3,
+      "pts": 14,
+      "ppg": 4.7,
+      "reb": 16,
+      "ast": 9,
+      "threepm": 4
+    },
+    "permanent_traits": "Holiday '24 Championship-season guard/wing (#4 / #14), high-assist ball-mover (3.0 APG in 3 GP)",
+    "biometric_anchors": {
+      "hair_and_face": "Guard/wing build",
+      "height_build": "6'0\" guard/wing",
+      "footwear_and_gear": "Wore #4 in Holiday '24 & rostered as #14 in Winter/Spring '25",
+      "court_signature": "Unselfish passing & rebounding"
+    },
+    "default_team_role": "Campbell United #14 / Guard / Facilitator",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#14 Lamar": {
+    "player_id": "cu_14_lamar",
+    "name": "#14 Lamar",
+    "display_name": "Lamar",
+    "cu_jersey": "#14",
+    "all_jerseys": [
+      "#14"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "franchise_alumni",
+    "majestic_ids": {
+      "Spring 2026 (TID 58)": 602
+    },
+    "career_summary": {
+      "seasons_played": 1,
+      "gp": 3,
+      "pts": 4,
+      "ppg": 1.3,
+      "reb": 8,
+      "ast": 1,
+      "threepm": 0
+    },
+    "permanent_traits": "Spring '26 rostered forward/wing (#14), interior rebounder & defender across 3 games",
+    "biometric_anchors": {
+      "hair_and_face": "Athletic wing/forward",
+      "height_build": "6'1\"–6'2\" wing/forward",
+      "footwear_and_gear": "Campbell United #14 jersey (Spring 2026)",
+      "court_signature": "Defensive rebounding & paint effort"
+    },
+    "default_team_role": "Campbell United #14 / Forward / Defender",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#1 Josh (CU Alumni)": {
+    "player_id": "cu_1_josh",
+    "name": "#1 Josh (CU Alumni)",
+    "display_name": "Josh",
+    "cu_jersey": "#1",
+    "all_jerseys": [
+      "#1"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "franchise_alumni",
+    "majestic_ids": {
+      "Holiday 2025 (TID 375)": 4203,
+      "Winter 2026 (TID 13)": 198,
+      "Spring 2026 (TID 58)": 7397
+    },
+    "career_summary": {
+      "seasons_played": 1,
+      "gp": 2,
+      "pts": 27,
+      "ppg": 13.5,
+      "reb": 12,
+      "ast": 5,
+      "threepm": 3
+    },
+    "permanent_traits": "3-season rostered alumni (#1 in Holiday '25–Spring '26), averaged 13.5 PPG across 2 Holiday '25 appearances",
+    "biometric_anchors": {
+      "hair_and_face": "Guard/wing build",
+      "height_build": "6'1\" guard/wing",
+      "footwear_and_gear": "Campbell United #1 jersey",
+      "court_signature": "Perimeter 3-point shooting & rebounding"
+    },
+    "default_team_role": "Campbell United #1 / Scoring Guard / Wing",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#11 Hursh": {
+    "player_id": "cu_11_hursh",
+    "name": "#11 Hursh",
+    "display_name": "Hursh",
+    "cu_jersey": "#11",
+    "all_jerseys": [
+      "#11"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "guest_callup",
+    "majestic_ids": {
+      "Summer 2026 (TID 1539)": 8898
+    },
+    "career_summary": {
+      "seasons_played": 1,
+      "gp": 1,
+      "pts": 10,
+      "ppg": 10.0,
+      "reb": 8,
+      "ast": 5,
+      "threepm": 1
+    },
+    "permanent_traits": "Summer '26 Week 2 guest call-up (#11), posted 10 PTS, 8 REB, 5 AST in 68-67 win vs Selfless",
+    "biometric_anchors": {
+      "footwear_and_gear": "Campbell United spare #11 jersey (Summer '26 G3897)"
+    },
+    "default_team_role": "Campbell United #11 / Guest Call-Up Guard/Wing",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#12 David": {
+    "player_id": "cu_12_david",
+    "name": "#12 David",
+    "display_name": "David",
+    "cu_jersey": "#12",
+    "all_jerseys": [
+      "#12"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "guest_callup",
+    "majestic_ids": {
+      "Summer 2026 (TID 1539)": 8991
+    },
+    "career_summary": {
+      "seasons_played": 1,
+      "gp": 1,
+      "pts": 7,
+      "ppg": 7.0,
+      "reb": 3,
+      "ast": 0,
+      "threepm": 1
+    },
+    "permanent_traits": "Summer '26 Week 4 guest call-up (#12), scored 7 PTS with 3 REB in 74-61 win vs Cone Work",
+    "biometric_anchors": {
+      "footwear_and_gear": "Campbell United spare #12 jersey (Summer '26 G3943)"
+    },
+    "default_team_role": "Campbell United #12 / Guest Call-Up Wing",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#2 Laquavious": {
+    "player_id": "cu_2_laquavious",
+    "name": "#2 Laquavious",
+    "display_name": "Laquavious",
+    "cu_jersey": "#2",
+    "all_jerseys": [
+      "#2"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "guest_callup",
+    "majestic_ids": {
+      "Summer 2025 (TID 442)": 4999
+    },
+    "career_summary": {
+      "seasons_played": 1,
+      "gp": 1,
+      "pts": 7,
+      "ppg": 7.0,
+      "reb": 5,
+      "ast": 3,
+      "threepm": 1
+    },
+    "permanent_traits": "Summer '25 Championship-season call-up (#2), posted 7 PTS, 5 REB, 3 AST in G1266 vs Cone Work",
+    "biometric_anchors": {
+      "footwear_and_gear": "Campbell United #2 jersey (Summer '25 G1266)"
+    },
+    "default_team_role": "Campbell United #2 / Guest Call-Up Guard",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#1 Josue": {
+    "player_id": "cu_1_josue",
+    "name": "#1 Josue",
+    "display_name": "Josue",
+    "cu_jersey": "#1",
+    "all_jerseys": [
+      "#1"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "guest_callup",
+    "majestic_ids": {
+      "Summer 2025 (TID 442)": 5000
+    },
+    "career_summary": {
+      "seasons_played": 1,
+      "gp": 1,
+      "pts": 5,
+      "ppg": 5.0,
+      "reb": 5,
+      "ast": 2,
+      "threepm": 1
+    },
+    "permanent_traits": "Summer '25 Championship-season call-up (#1), posted 5 PTS, 5 REB, 4 STL in G1266 vs Cone Work",
+    "biometric_anchors": {
+      "footwear_and_gear": "Campbell United #1 jersey (Summer '25 G1266)"
+    },
+    "default_team_role": "Campbell United #1 / Guest Call-Up Guard",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#0 Yash": {
+    "player_id": "cu_0_yash",
+    "name": "#0 Yash",
+    "display_name": "Yash",
+    "cu_jersey": "#0",
+    "all_jerseys": [
+      "#0"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "guest_callup",
+    "majestic_ids": {
+      "Summer 2026 (TID 1539)": 8899
+    },
+    "career_summary": {
+      "seasons_played": 1,
+      "gp": 1,
+      "pts": 2,
+      "ppg": 2.0,
+      "reb": 4,
+      "ast": 1,
+      "threepm": 0
+    },
+    "permanent_traits": "Summer '26 Week 2 guest call-up (#0), contributed 2 PTS, 4 REB, 1 AST in 68-67 win vs Selfless",
+    "biometric_anchors": {
+      "footwear_and_gear": "Campbell United #0 jersey (Summer '26 G3897)"
+    },
+    "default_team_role": "Campbell United #0 / Guest Call-Up Guard",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#0 Geoff": {
+    "player_id": "cu_0_geoff",
+    "name": "#0 Geoff",
+    "display_name": "Geoff",
+    "cu_jersey": "#0",
+    "all_jerseys": [
+      "#0"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "guest_callup",
+    "majestic_ids": {
+      "Summer 2025 (TID 442)": 5002
+    },
+    "career_summary": {
+      "seasons_played": 1,
+      "gp": 1,
+      "pts": 0,
+      "ppg": 0.0,
+      "reb": 2,
+      "ast": 2,
+      "threepm": 0
+    },
+    "permanent_traits": "Summer '25 Championship-season call-up (#0), logged 2 REB, 2 AST, 2 STL in G1266 vs Cone Work",
+    "biometric_anchors": {
+      "footwear_and_gear": "Campbell United #0 jersey (Summer '25 G1266)"
+    },
+    "default_team_role": "Campbell United #0 / Guest Call-Up Guard",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
+  },
+  "#2 Mohammed (CU Call-Up)": {
+    "player_id": "cu_2_mohammed",
+    "name": "#2 Mohammed (CU Call-Up)",
+    "display_name": "Mohammed",
+    "cu_jersey": "#2",
+    "all_jerseys": [
+      "#2"
+    ],
+    "cu_team": "Campbell United",
+    "roster_tier": "guest_callup",
+    "majestic_ids": {
+      "Spring 2026 (TID 58)": 7421
+    },
+    "career_summary": {
+      "seasons_played": 1,
+      "gp": 1,
+      "pts": 0,
+      "ppg": 0.0,
+      "reb": 2,
+      "ast": 0,
+      "threepm": 0
+    },
+    "permanent_traits": "Spring '26 Week 4 guest call-up (#2), logged 7.4 MIN and 2 REB in G1893 vs Misfits",
+    "biometric_anchors": {
+      "footwear_and_gear": "#2 jersey (Spring '26 G1893 temp sub)"
+    },
+    "default_team_role": "Campbell United #2 / Guest Call-Up Wing",
+    "outfit_history": {},
+    "updated_at": "2026-11-13T04:58:50Z"
   },
   "#20 Shane Hoffman (White Pinnie / Black Sleeves)": {
     "player_id": "cu_20_shane_pickup",
@@ -240,7 +1202,22 @@
         "#20 Shane Hoffman (CU Red #20)"
       ]
     },
-    "updated_at": "2026-11-06T01:45:00Z"
+    "updated_at": "2026-11-06T01:45:00Z",
+    "majestic_ids": {
+      "Summer 2024 (TID 291)": 3253,
+      "Fall 2024 (TID 559)": 6312,
+      "Holiday 2024 (TID 532)": 6003,
+      "Winter 2025 (TID 510)": 5746,
+      "Spring 2025 (TID 478)": 5393,
+      "Summer 2025 (TID 442)": 4992,
+      "Fall 2025 (TID 409)": 4598,
+      "Holiday 2025 (TID 375)": 4198,
+      "Winter 2026 (TID 13)": 346,
+      "Spring 2026 (TID 58)": 606,
+      "Summer 2026 (TID 1539)": 7959,
+      "Fall 2026 (TID 1767)": 10048,
+      "Holiday 2026 (TID 2348)": 14396
+    }
   },
   "White Pinnie / Grey Sleeves (Nike Shorts)": {
     "player_id": "pickup_white_pinnie_grey",
@@ -488,26 +1465,26 @@
     "permanent_traits": "High-volume wing sharpshooter (29x 3PM in 2026), coast-to-coast defensive rebounder & ball-pusher, active weak-side shot blocker & passing-lane thief",
     "biometric_anchors": {
       "hair_and_face": "Short dark hair, lean athletic guard/wing build",
-      "height_build": "6'1\"\u20136'2\" long-striding athletic guard/wing",
+      "height_build": "6'1\"–6'2\" long-striding athletic guard/wing",
       "footwear_and_gear": "Always wears #2 jersey (White/Red on WeTheNorth; Black/Dark on Crew 7), red/black athletic trim, white/light low-top basketball shoes",
       "court_signature": "High-arc right-handed wing catch-and-shoot & crossover pull-up 3s, grabs defensive board & immediately pushes middle, weak-side paint blocks"
     },
     "default_team_role": "Crew 7 & WeTheNorth #2 / Two-Way Wing Sharpshooter",
     "outfit_history": {
       "2026-01-18_C7_vs_Breadwinners_W2": [
-        "#2 Mohamed (Crew 7 #2 \u2014 14 PTS, 4/4 3PT, 3 STL, 1 BLK)"
+        "#2 Mohamed (Crew 7 #2 — 14 PTS, 4/4 3PT, 3 STL, 1 BLK)"
       ],
       "2026-01-25_C7_vs_BTA_W3": [
-        "#2 Mohamed (Crew 7 #2 \u2014 13 PTS, 11 REB, 5 AST, 1 STL, 1 BLK)"
+        "#2 Mohamed (Crew 7 #2 — 13 PTS, 11 REB, 5 AST, 1 STL, 1 BLK)"
       ],
       "2026-02-01_C7_vs_OutOfShape_W4": [
-        "#2 Mohamed (Crew 7 #2 \u2014 25 PTS, 11/11 FG, 3/3 3PT, 9 REB, 1 BLK)"
+        "#2 Mohamed (Crew 7 #2 — 25 PTS, 11/11 FG, 3/3 3PT, 9 REB, 1 BLK)"
       ],
       "2026-10-25_WTN_vs_NewAvengers_G2": [
-        "#2 Mo (WeTheNorth Red #2 \u2014 7 PTS, 3/3 FG, 7 REB)"
+        "#2 Mo (WeTheNorth Red #2 — 7 PTS, 3/3 FG, 7 REB)"
       ],
       "2026-11-01_WTN_vs_CrunchTime_G3": [
-        "#2 Mo (WeTheNorth White #2 \u2014 15 PTS, 5x 3PM, 5 REB, 1 BLK)"
+        "#2 Mo (WeTheNorth White #2 — 15 PTS, 5x 3PM, 5 REB, 1 BLK)"
       ]
     },
     "updated_at": "2026-11-11T00:00:00Z"

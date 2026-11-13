@@ -145,6 +145,7 @@ def load_feedback():
         "segment_corrections": [],
         "collab_calibrations": {},
         "collab_live_tags": {},
+        "collab_game_anchors": {},
     }
     target = FEEDBACK_FILE if os.path.exists(FEEDBACK_FILE) else "training_feedback.json"
     if not os.path.exists(target):
@@ -173,6 +174,386 @@ def save_feedback(data, log_entry=None):
     if log_entry:
         with open(JSONL_LOG_FILE, "a", encoding="utf-8") as f:
             f.write(json.dumps(log_entry) + "\n")
+
+
+_JSON_MTIME_CACHE = {}
+SAFE_SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-]{0,127}$")
+ALLOWED_VIDEO_DIRS = (
+    "majestic_oct2026",
+    "majestic_games",
+    os.path.join("majestic_games", "reels"),
+    "majestic_wtn",
+    "majestic_crew7",
+)
+
+
+def load_cached_json(rel_path, default_val=None):
+    """Fast mtime-keyed JSON loader so repeated API calls avoid re-parsing large bundles."""
+    if default_val is None:
+        default_val = {}
+    if not os.path.isfile(rel_path):
+        return default_val
+    abs_path = os.path.abspath(rel_path)
+    try:
+        st = os.stat(abs_path)
+        sig = (st.st_mtime_ns, st.st_size)
+        cached = _JSON_MTIME_CACHE.get(abs_path)
+        if cached and cached[0] == sig:
+            return cached[1]
+        with open(abs_path, "r", encoding="utf-8") as f:
+            parsed = json.load(f)
+        _JSON_MTIME_CACHE[abs_path] = (sig, parsed)
+        return parsed
+    except Exception:
+        return default_val
+
+
+def _is_path_within_allowed_dirs(candidate_path):
+    cand_real = os.path.realpath(candidate_path)
+    for d in ALLOWED_VIDEO_DIRS:
+        base_real = os.path.realpath(d)
+        try:
+            if os.path.commonpath([base_real, cand_real]) == base_real:
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def resolve_safe_game_video(game_slug):
+    """Resolve a game slug to a local MP4 path or public GCS URL with strict path-traversal sanitization."""
+    raw = (game_slug or "").strip()
+    if not raw or raw == "pickup":
+        return VIDEO_FILE if (not IS_CLOUD_RUN and os.path.exists(VIDEO_FILE)) else PUBLIC_GCS_VIDEO_URL
+
+    if "\x00" in raw or "/" in raw or "\\" in raw or ".." in raw:
+        raise ValueError("Invalid game slug")
+
+    slug = raw[:-4] if raw.lower().endswith(".mp4") else raw
+    if not SAFE_SLUG_RE.fullmatch(slug):
+        raise ValueError("Invalid game slug")
+
+    if not IS_CLOUD_RUN:
+        for d in ALLOWED_VIDEO_DIRS:
+            base_real = os.path.realpath(d)
+            cand_real = os.path.realpath(os.path.join(d, f"{slug}.mp4"))
+            try:
+                within = os.path.commonpath([base_real, cand_real]) == base_real
+            except ValueError:
+                within = False
+            if within and os.path.isfile(cand_real):
+                return cand_real
+
+        # Check catalog local_mp4_path if mapped under a canonical game_id/slug
+        catalog = load_cached_json(os.path.join("data", "cu_games_catalog.json"), default_val=[])
+        cat_rows = catalog.get("games", []) if isinstance(catalog, dict) else (catalog if isinstance(catalog, list) else [])
+        for row in cat_rows:
+            if isinstance(row, dict) and str(row.get("slug") or "") == slug:
+                lpath = str(row.get("local_mp4_path") or "").strip()
+                if lpath and _is_path_within_allowed_dirs(lpath) and os.path.isfile(os.path.realpath(lpath)):
+                    return os.path.realpath(lpath)
+
+    bundle = load_cached_json("majestic_games_bundle.json", default_val={})
+    if isinstance(bundle, dict) and slug in bundle:
+        g_obj = bundle.get(slug) or {}
+        cfg = g_obj.get("config") if isinstance(g_obj, dict) else {}
+        if isinstance(cfg, dict):
+            v_url = str(cfg.get("video_url") or "").strip()
+            if v_url.startswith("https://storage.googleapis.com/"):
+                return v_url
+        if IS_CLOUD_RUN:
+            return f"https://storage.googleapis.com/basketball-highlights-store/majestic/{slug}.mp4"
+
+    if IS_CLOUD_RUN:
+        return f"https://storage.googleapis.com/basketball-highlights-store/majestic/{slug}.mp4"
+
+    raise FileNotFoundError(f"No local MP4 video found for game slug '{slug}'")
+
+
+def compute_collab_stats(feedback_data):
+    cals = feedback_data.get("collab_calibrations") or {}
+    verified_cals = 0
+    if isinstance(cals, dict):
+        for g_map in cals.values():
+            if isinstance(g_map, dict):
+                for item in g_map.values():
+                    if isinstance(item, dict) and item.get("status", "verified") not in ("pending", "unverified"):
+                        verified_cals += 1
+    anchors = feedback_data.get("collab_game_anchors") or {}
+    anchored_cnt = len(anchors) if isinstance(anchors, dict) else 0
+    live_tags = feedback_data.get("collab_live_tags") or {}
+    live_cnt = sum(len(v) for v in live_tags.values() if isinstance(v, list)) if isinstance(live_tags, dict) else 0
+    plays_fb = feedback_data.get("plays") or {}
+    notes_cnt = 0
+    verified_votes = 0
+    if isinstance(plays_fb, dict):
+        for p_info in plays_fb.values():
+            if isinstance(p_info, dict):
+                notes_cnt += len(p_info.get("notes") or [])
+                if int(p_info.get("accurate_votes") or 0) > 0:
+                    verified_votes += 1
+    return {
+        "verified_calibrations_count": verified_cals,
+        "anchored_games_count": anchored_cnt,
+        "live_tags_count": live_cnt,
+        "peer_notes_count": notes_cnt,
+        "verified_play_votes_count": verified_votes,
+        "total_gold_labels": verified_cals + anchored_cnt + live_cnt + notes_cnt + verified_votes,
+    }
+
+
+def _event_play_key(ev, fallback_idx=0):
+    if not isinstance(ev, dict):
+        return f"idx_{fallback_idx}"
+    for k in ("play_key", "statlog_id", "id", "idx"):
+        val = ev.get(k)
+        if val is not None and str(val).strip() != "":
+            return str(val).strip()
+    return f"s_{int(round(float(ev.get('s') or 0)))}_{fallback_idx}"
+
+
+def _is_play_calibrated(feedback_data, game_slug, play_key):
+    cals = (feedback_data.get("collab_calibrations") or {}).get(game_slug) or {}
+    if isinstance(cals, dict) and play_key in cals:
+        st = str((cals[play_key] or {}).get("status") or "verified").lower()
+        if st in ("verified", "calibrated", "confirmed", "skip", "dismissed", "gold"):
+            return True
+    plays_fb = feedback_data.get("plays") or {}
+    for candidate_key in (f"{game_slug}:{play_key}", play_key):
+        p_obj = plays_fb.get(candidate_key)
+        if isinstance(p_obj, dict):
+            if int(p_obj.get("accurate_votes") or 0) > 0:
+                return True
+            for n in (p_obj.get("notes") or []):
+                if isinstance(n, dict) and int(n.get("facts_votes") or 0) > 0:
+                    return True
+    return False
+
+
+def _apply_anchor_to_sec(orig_s, period_str, anchor_obj):
+    if orig_s is None or not isinstance(anchor_obj, dict):
+        return orig_s, False, 0.0
+    p_str = str(period_str or "").lower()
+    is_p2 = ("2nd" in p_str) or (p_str in ("2", "p2", "h2", "ot"))
+    if is_p2 and anchor_obj.get("p2_delta_s") is not None:
+        delta = float(anchor_obj.get("p2_delta_s") or 0.0)
+    else:
+        delta = float(anchor_obj.get("delta_s") or 0.0)
+    return max(0.0, round(float(orig_s) + delta, 1)), True, round(delta, 2)
+
+
+def build_collab_queue(feedback_data, limit=60, game_filter="", include_verified=False):
+    summary = load_cached_json(os.path.join("data", "cu_franchise_summary.json"), default_val={})
+    bundle = load_cached_json("majestic_games_bundle.json", default_val={})
+    anchors = feedback_data.get("collab_game_anchors") or {}
+
+    seen = set()
+    candidates = []
+    calibrated_skipped = 0
+
+    # 1. Pull precomputed active-learning queue from cu_franchise_summary.json if present
+    summary_queues = []
+    if isinstance(summary, dict):
+        for qk in ("collab_queue", "active_learning_queue", "uncertain_plays", "top_uncertain_plays"):
+            qval = summary.get(qk)
+            if isinstance(qval, list):
+                summary_queues.extend(qval)
+
+    for raw_item in summary_queues:
+        if not isinstance(raw_item, dict):
+            continue
+        g_slug = str(raw_item.get("game_slug") or raw_item.get("slug") or raw_item.get("session_id") or "").strip()
+        if not g_slug or (game_filter and g_slug != game_filter):
+            continue
+        pkey = _event_play_key(raw_item, len(candidates) + 1)
+        dedup_id = (g_slug, pkey)
+        if dedup_id in seen:
+            continue
+        seen.add(dedup_id)
+        is_cal = _is_play_calibrated(feedback_data, g_slug, pkey)
+        if is_cal and not include_verified:
+            calibrated_skipped += 1
+            continue
+
+        orig_s = raw_item.get("orig_s", raw_item.get("s"))
+        try:
+            orig_s_f = round(float(orig_s), 1) if orig_s is not None else None
+        except Exception:
+            orig_s_f = None
+        adj_s, is_anchored, anchor_delta = _apply_anchor_to_sec(
+            orig_s_f, raw_item.get("period"), anchors.get(g_slug)
+        )
+        entropy = float(raw_item.get("entropy") or raw_item.get("uncertainty_score") or 1.25)
+        lev = float(raw_item.get("leverage_score") or (entropy * 40.0 + (25.0 if raw_item.get("has_video") or raw_item.get("has_youtube") or raw_item.get("yt_id") else 0.0)))
+        mm = int(adj_s or 0) // 60
+        ss = int(adj_s or 0) % 60
+        candidates.append({
+            **raw_item,
+            "game_slug": g_slug,
+            "game_id": raw_item.get("game_id") or raw_item.get("majestic_game_id"),
+            "season": raw_item.get("season", ""),
+            "date": raw_item.get("date", ""),
+            "matchup": raw_item.get("matchup") or raw_item.get("short_title") or g_slug,
+            "pbp_regime": raw_item.get("pbp_regime", ""),
+            "play_key": pkey,
+            "event_idx": raw_item.get("event_idx", raw_item.get("idx", 0)),
+            "statlog_id": raw_item.get("statlog_id"),
+            "s": adj_s,
+            "orig_s": orig_s_f,
+            "t": f"{mm:02d}:{ss:02d}" if adj_s is not None else str(raw_item.get("t") or "00:00"),
+            "period": raw_item.get("period", "1st Half"),
+            "game_clock": raw_item.get("game_clock") or raw_item.get("clock") or "0:00",
+            "player": raw_item.get("player") or "Unassigned (Team)",
+            "assist_player": raw_item.get("assist_player"),
+            "action": raw_item.get("action") or "Play",
+            "pts_added": int(raw_item.get("pts_added") or 0),
+            "score_str": raw_item.get("score_str", ""),
+            "desc": raw_item.get("desc", ""),
+            "yt_id": raw_item.get("yt_id") or "",
+            "yt_part2_id": raw_item.get("yt_part2_id"),
+            "has_video": bool(raw_item.get("has_video")),
+            "has_youtube": bool(raw_item.get("has_youtube") or raw_item.get("yt_id")),
+            "uncertainty_reason": raw_item.get("uncertainty_reason") or raw_item.get("collab_status") or "high_entropy_alignment",
+            "entropy": round(entropy, 3),
+            "leverage_score": round(lev, 2),
+            "calibrated": is_cal,
+            "game_anchored": is_anchored,
+            "anchor_delta_s": anchor_delta,
+        })
+
+    # 2. Scan majestic_games_bundle.json for uncertain / zero-clock / needs_video_sync events
+    if isinstance(bundle, dict):
+        for g_slug, g_obj in bundle.items():
+            if not isinstance(g_obj, dict) or "events" not in g_obj:
+                continue
+            if game_filter and g_slug != game_filter:
+                continue
+            cfg = g_obj.get("config") or {}
+            if str(cfg.get("pbp_regime") or "") == "UPCOMING" or str(cfg.get("status") or "").lower() in ("upcoming", "scheduled"):
+                continue
+            is_cu_game = bool(
+                cfg.get("is_campbell_franchise")
+                or str(cfg.get("cu_team_name") or "") in ("Campbell United", "Campbell Divided")
+                or "_CU_vs_" in g_slug
+                or "_CD_vs_" in g_slug
+            )
+            if not is_cu_game and not game_filter:
+                continue
+
+            yt_id = str(cfg.get("yt_id") or "").strip()
+            v_path = str(cfg.get("video_path") or "").strip()
+            has_local_vid = bool(cfg.get("has_video")) or (
+                bool(v_path) and os.path.isfile(os.path.join("majestic_oct2026", f"{g_slug}.mp4"))
+            ) or os.path.isfile(os.path.join("majestic_games", f"{g_slug}.mp4"))
+            has_yt = bool(cfg.get("has_youtube") or yt_id)
+            if not (has_local_vid or has_yt) and cfg.get("archive_mode") == "paper_scorebook":
+                continue
+
+            regime = str(cfg.get("pbp_regime") or (cfg.get("hygiene_summary") or {}).get("regime") or "")
+            events = g_obj.get("events") or []
+            for idx_e, ev in enumerate(events):
+                if not isinstance(ev, dict):
+                    continue
+                if not ev.get("is_cu", True) and int(ev.get("pts_added") or 0) == 0:
+                    continue
+                pkey = _event_play_key(ev, idx_e + 1)
+                dedup_id = (g_slug, pkey)
+                if dedup_id in seen:
+                    continue
+
+                c_status = str(ev.get("collab_status") or "")
+                tags = ev.get("tags") or []
+                g_clk = str(ev.get("game_clock") or "").strip()
+                ev_entropy = ev.get("entropy", ev.get("uncertainty_score"))
+                rim_e = float(ev.get("rim_energy") or 0.0)
+
+                reason = None
+                base_entropy = 0.0
+                if c_status in ("needs_video_sync", "COLLAB_NEEDS_VERIFY", "uncertain", "unverified", "pending") or "COLLAB_NEEDS_VERIFY" in tags:
+                    reason = c_status or "needs_video_sync"
+                    base_entropy = float(ev_entropy) if ev_entropy is not None else 1.65
+                elif ev_entropy is not None and float(ev_entropy) >= 0.75:
+                    reason = "high_viterbi_entropy"
+                    base_entropy = float(ev_entropy)
+                elif g_clk in ("0:00", "00:00") and c_status not in ("verified_1080p", "verified"):
+                    reason = "zero_clock_overrun_or_paper"
+                    base_entropy = 1.35 if "REGIME_D" in regime else 1.15
+                elif int(ev.get("pts_added") or 0) > 0 and rim_e < 2.0 and not ev.get("isMajesticVerified"):
+                    reason = "low_rim_energy_peak"
+                    base_entropy = 0.95
+
+                if not reason:
+                    continue
+
+                seen.add(dedup_id)
+                is_cal = _is_play_calibrated(feedback_data, g_slug, pkey)
+                if is_cal and not include_verified:
+                    calibrated_skipped += 1
+                    continue
+
+                orig_s = ev.get("orig_s", ev.get("s"))
+                try:
+                    orig_s_f = round(float(orig_s), 1) if orig_s is not None else None
+                except Exception:
+                    orig_s_f = None
+                adj_s, is_anchored, anchor_delta = _apply_anchor_to_sec(
+                    orig_s_f, ev.get("period"), anchors.get(g_slug)
+                )
+
+                pts_added = int(ev.get("pts_added") or 0)
+                cu_sc = int(ev.get("cu_score") or 0)
+                op_sc = int(ev.get("opp_score") or 0)
+                margin_bonus = max(0.0, 12.0 - abs(cu_sc - op_sc)) * 1.2 if (cu_sc + op_sc) > 0 else 4.0
+                play_bonus = (pts_added * 5.5) + (6.0 if ev.get("assist_player") else 0.0)
+                film_bonus = 30.0 if has_local_vid else (22.0 if has_yt else 0.0)
+                anchor_discount = -10.0 if is_anchored and reason == "needs_video_sync" else 0.0
+                lev = base_entropy * 35.0 + film_bonus + play_bonus + margin_bonus + anchor_discount
+
+                mm = int(adj_s or 0) // 60
+                ss = int(adj_s or 0) % 60
+                candidates.append({
+                    "game_slug": g_slug,
+                    "game_id": cfg.get("majestic_game_id") or cfg.get("id"),
+                    "season": cfg.get("season", ""),
+                    "date": g_slug[:10] if len(g_slug) >= 10 and g_slug[4] == "-" else cfg.get("date", ""),
+                    "matchup": cfg.get("short_title") or cfg.get("title") or g_slug,
+                    "pbp_regime": regime,
+                    "play_key": pkey,
+                    "event_idx": ev.get("idx", idx_e + 1),
+                    "statlog_id": ev.get("statlog_id"),
+                    "s": adj_s,
+                    "orig_s": orig_s_f,
+                    "t": f"{mm:02d}:{ss:02d}" if adj_s is not None else str(ev.get("t") or "00:00"),
+                    "period": ev.get("period", "1st Half"),
+                    "game_clock": g_clk or "0:00",
+                    "player": ev.get("player") or "Unassigned (Team)",
+                    "assist_player": ev.get("assist_player"),
+                    "action": ev.get("action") or "Play",
+                    "pts_added": pts_added,
+                    "score_str": ev.get("score_str", f"{cu_sc} - {op_sc}"),
+                    "desc": ev.get("desc", ""),
+                    "yt_id": yt_id,
+                    "yt_part2_id": cfg.get("yt_part2_id"),
+                    "has_video": has_local_vid,
+                    "has_youtube": has_yt,
+                    "uncertainty_reason": reason,
+                    "entropy": round(base_entropy, 3),
+                    "leverage_score": round(lev, 2),
+                    "calibrated": is_cal,
+                    "game_anchored": is_anchored,
+                    "anchor_delta_s": anchor_delta,
+                })
+
+    candidates.sort(key=lambda x: (-float(x.get("leverage_score") or 0.0), str(x.get("game_slug") or ""), int(x.get("event_idx") or 0)))
+    stats = compute_collab_stats(feedback_data)
+    return {
+        "ok": True,
+        "total_candidates": len(candidates),
+        "calibrated_excluded_count": calibrated_skipped,
+        "collab_stats": stats,
+        "collab_game_anchors": anchors,
+        "items": candidates[: max(1, min(500, int(limit)))],
+    }
 
 
 PLAY_OG_METADATA = {
@@ -381,6 +762,97 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                 except Exception:
                     pass
 
+        if parsed.path == "/api/cu_franchise":
+            summary = load_cached_json(os.path.join("data", "cu_franchise_summary.json"), default_val={})
+            roster = load_cached_json(os.path.join("data", "cu_franchise_roster.json"), default_val={})
+            benchmark = load_cached_json(os.path.join("data", "pbp_v2_benchmark_results.json"), default_val={})
+            fb = load_feedback()
+            part = (qs.get("part") or [""])[0].strip().lower()
+            if part == "summary":
+                resp_obj = summary
+            elif part == "roster":
+                resp_obj = roster
+            else:
+                seasons_list = (
+                    summary.get("seasons")
+                    if isinstance(summary, dict) and isinstance(summary.get("seasons"), list)
+                    else (roster.get("seasons") if isinstance(roster, dict) and isinstance(roster.get("seasons"), list) else [])
+                )
+                games_list = (
+                    summary.get("games")
+                    if isinstance(summary, dict) and isinstance(summary.get("games"), list)
+                    else []
+                )
+                players_list = (
+                    roster.get("players")
+                    if isinstance(roster, dict) and isinstance(roster.get("players"), list)
+                    else (roster if isinstance(roster, list) else [])
+                )
+                records_obj = (
+                    roster.get("franchise_records")
+                    if isinstance(roster, dict) and roster.get("franchise_records")
+                    else (summary.get("franchise_records") if isinstance(summary, dict) else {})
+                )
+                q_obj = build_collab_queue(fb, limit=60)
+                resp_obj = {
+                    "ok": True,
+                    "summary": summary,
+                    "seasons": seasons_list,
+                    "games": games_list,
+                    "roster": roster,
+                    "players": players_list,
+                    "franchise_records": records_obj or {},
+                    "collab_queue": q_obj.get("items", []),
+                    "benchmark": benchmark,
+                    "collab_game_anchors": fb.get("collab_game_anchors") or {},
+                    "collab_stats": q_obj.get("collab_stats") or compute_collab_stats(fb),
+                }
+            payload = json.dumps(resp_obj).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+
+        if parsed.path == "/api/pbp_benchmark":
+            benchmark = load_cached_json(
+                os.path.join("data", "pbp_v2_benchmark_results.json"),
+                default_val={"ok": False, "status": "pending", "games": []},
+            )
+            payload = json.dumps(benchmark).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+
+        if parsed.path == "/api/collab_queue":
+            try:
+                limit_val = int((qs.get("limit") or ["60"])[0])
+            except ValueError:
+                limit_val = 60
+            game_filter = ((qs.get("game") or [""])[0]).strip()
+            include_verified = ((qs.get("include_verified") or ["0"])[0]).strip() in ("1", "true", "yes")
+            fb = load_feedback()
+            queue_resp = build_collab_queue(
+                fb,
+                limit=limit_val,
+                game_filter=game_filter,
+                include_verified=include_verified,
+            )
+            payload = json.dumps(queue_resp).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+
         if parsed.path == "/api/majestic":
             bundle_path = "majestic_games_bundle.json"
             if os.path.exists(bundle_path):
@@ -411,10 +883,23 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
             if not self.is_authorized(qs):
                 self.send_error(401, "Team Passcode Required to Download Clips")
                 return
-            center_sec = float(qs.get("s", ["0"])[0])
-            duration = float(qs.get("dur", ["11"])[0])
+            try:
+                center_sec = max(0.0, float(qs.get("s", ["0"])[0]))
+                duration = max(1.0, min(60.0, float(qs.get("dur", ["11"])[0])))
+            except ValueError:
+                self.send_error(400, "Invalid clip timestamp or duration")
+                return
             raw_name = qs.get("name", [""])[0]
             game_slug = qs.get("game", ["pickup"])[0]
+            try:
+                src_video = resolve_safe_game_video(game_slug)
+            except ValueError as ve:
+                self.send_error(400, str(ve))
+                return
+            except FileNotFoundError as fnf:
+                self.send_error(404, str(fnf))
+                return
+
             start_sec = max(0.0, center_sec - 6.0)
             mm = int(center_sec) // 60
             ss = int(center_sec) % 60
@@ -441,45 +926,6 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
             tmp_fd, tmp_path = tempfile.mkstemp(suffix=".mp4")
             os.close(tmp_fd)
             try:
-                majestic_allowed = {
-                    "2026-10-04_CU_vs_Mustangs_Champ",
-                    "2026-10-18_CU_vs_HalalHoopers_G1",
-                    "2026-10-25_CU_vs_TMT_G2",
-                    "2026-11-01_CU_vs_Misfits2_G3",
-                    "2026-11-08_CU_vs_Ricecookers_G4",
-                    "2026-10-18_WTN_vs_OTFSelect_G1",
-                    "2026-10-25_WTN_vs_NewAvengers_G2",
-                    "2026-11-01_WTN_vs_CrunchTime_G3",
-                    "2026-11-08_WTN_vs_DomainExpansion_G4",
-                    "2026-01-11_C7_vs_OutOfShape_W1",
-                    "2026-01-18_C7_vs_Breadwinners_W2",
-                    "2026-01-25_C7_vs_BTA_W3",
-                    "2026-02-01_C7_vs_OutOfShape_W4",
-                    "2026-09-20_SB_vs_Mustangs_Eugene41",
-                    "2026-10-18_SB_vs_Tandoori_Eugene29",
-                    "2026-10-15_Pickup_G1",
-                    "2026-02-15_CU_vs_PimpsDown",
-                    "2026-02-08_CU_vs_Eagles",
-                    "2025-11-09_CU_vs_Crew7",
-                    "2026-03-01_CU_vs_LattoTalent_Champ",
-                }
-                if game_slug in majestic_allowed:
-                    local_oct = os.path.join("majestic_oct2026", f"{game_slug}.mp4")
-                    local_wtn = os.path.join("majestic_wtn", f"{game_slug}.mp4")
-                    local_c7 = os.path.join("majestic_crew7", f"{game_slug}.mp4")
-                    local_maj = os.path.join("majestic_games", f"{game_slug}.mp4")
-                    if not IS_CLOUD_RUN and os.path.exists(local_oct):
-                        src_video = local_oct
-                    elif not IS_CLOUD_RUN and os.path.exists(local_wtn):
-                        src_video = local_wtn
-                    elif not IS_CLOUD_RUN and os.path.exists(local_c7):
-                        src_video = local_c7
-                    elif not IS_CLOUD_RUN and os.path.exists(local_maj):
-                        src_video = local_maj
-                    else:
-                        src_video = f"https://storage.googleapis.com/basketball-highlights-store/majestic/{game_slug}.mp4"
-                else:
-                    src_video = VIDEO_FILE if (not IS_CLOUD_RUN and os.path.exists(VIDEO_FILE)) else PUBLIC_GCS_VIDEO_URL
                 cmd = [
                     "ffmpeg", "-y",
                     "-ss", f"{start_sec:.2f}",
@@ -720,9 +1166,11 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                     "hoop_rois_4k": data["session_metadata"].get("hoop_rois_4k"),
                 }
 
-            elif action == "collab_calibrate":
-                session_id = str(body.get("session_id", "2026-10-31"))
-                pkey = str(body.get("play_key", ""))
+            last_action_result = None
+
+            if action == "collab_calibrate":
+                session_id = str(body.get("game_slug") or body.get("session_id") or "2026-10-31").strip()
+                pkey = str(body.get("play_key", "")).strip()
                 if session_id and pkey:
                     if "collab_calibrations" not in data or not isinstance(data["collab_calibrations"], dict):
                         data["collab_calibrations"] = {}
@@ -734,11 +1182,13 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                         "status": body.get("status", prev_cal.get("status", "verified")),
                         "verified_player": body.get("verified_player", prev_cal.get("verified_player", "")),
                         "verified_assist": body.get("verified_assist", prev_cal.get("verified_assist", "")),
+                        "verified_action": body.get("verified_action", prev_cal.get("verified_action", "")),
                         "start_s": body.get("start_s", prev_cal.get("start_s")),
                         "splash_s": body.get("splash_s", prev_cal.get("splash_s")),
                         "orig_s": body.get("orig_s", prev_cal.get("orig_s")),
                         "led_clock": body.get("led_clock", prev_cal.get("led_clock", "")),
-                        "contributor": (body.get("contributor") or prev_cal.get("contributor") or "Crew Collab").strip(),
+                        "note": (body.get("note") or prev_cal.get("note") or "").strip(),
+                        "contributor": (body.get("contributor") or prev_cal.get("contributor") or "Team Reviewer").strip(),
                         "updated_at": now_iso,
                     }
                     data["collab_calibrations"][session_id][pkey] = new_cal
@@ -751,15 +1201,152 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                     log_entry = {
                         "timestamp": now_iso,
                         "session_id": session_id,
+                        "game_slug": session_id,
                         "dataset_split": "collab_gold_verified",
                         "event": "collab_calibrate",
                         "play_key": pkey,
                         "drift_delta_s": drift_s,
                         "calibration": new_cal,
                     }
+                    last_action_result = {
+                        "ok": True,
+                        "action": "collab_calibrate",
+                        "game_slug": session_id,
+                        "play_key": pkey,
+                        "drift_delta_s": drift_s,
+                    }
+
+            elif action in ("collab_anchor_game", "reset_collab_anchor_game"):
+                game_slug = str(body.get("game_slug") or body.get("session_id") or "").strip()
+                if "collab_game_anchors" not in data or not isinstance(data["collab_game_anchors"], dict):
+                    data["collab_game_anchors"] = {}
+
+                if action == "reset_collab_anchor_game" and game_slug:
+                    removed = data["collab_game_anchors"].pop(game_slug, None)
+                    log_entry = {
+                        "timestamp": now_iso,
+                        "session_id": game_slug,
+                        "game_slug": game_slug,
+                        "event": "reset_collab_anchor_game",
+                        "removed_anchor": removed,
+                    }
+                    last_action_result = {
+                        "ok": True,
+                        "action": "reset_collab_anchor_game",
+                        "game_slug": game_slug,
+                    }
+                elif game_slug:
+                    period_raw = str(body.get("part") or body.get("period") or body.get("half") or "P1").strip().lower()
+                    is_p2 = ("2" in period_raw) or ("h2" in period_raw)
+
+                    bundle = load_cached_json("majestic_games_bundle.json", default_val={})
+                    g_obj = (bundle.get(game_slug) or {}) if isinstance(bundle, dict) else {}
+                    cfg = (g_obj.get("config") or {}) if isinstance(g_obj, dict) else {}
+                    events = (g_obj.get("events") or []) if isinstance(g_obj, dict) else []
+
+                    raw_tipoff = body.get(
+                        "new_tipoff_sec",
+                        body.get("tipoff_s", body.get("tipoff_sec", body.get("video_seconds", body.get("anchor_s")))),
+                    )
+                    raw_orig = body.get(
+                        "orig_tipoff_sec",
+                        body.get("orig_tipoff_s", body.get("expected_tipoff_s")),
+                    )
+                    raw_delta = body.get("delta_sec", body.get("delta_s"))
+
+                    if raw_orig is None:
+                        if is_p2:
+                            if cfg.get("p2_tipoff_sec") is not None:
+                                raw_orig = float(cfg.get("p2_tipoff_sec"))
+                            elif cfg.get("p2_first_sec") is not None:
+                                raw_orig = float(cfg.get("p2_first_sec"))
+                            else:
+                                p2_evs = [e for e in events if isinstance(e, dict) and "2nd" in str(e.get("period") or "").lower() and e.get("s") is not None]
+                                raw_orig = float(p2_evs[0]["s"]) if p2_evs else 1200.0
+                        else:
+                            if cfg.get("tipoff_sec") is not None:
+                                raw_orig = float(cfg.get("tipoff_sec"))
+                            elif cfg.get("p1_first_sec") is not None:
+                                raw_orig = float(cfg.get("p1_first_sec"))
+                            else:
+                                p1_evs = [e for e in events if isinstance(e, dict) and e.get("s") is not None]
+                                raw_orig = float(p1_evs[0]["s"]) if p1_evs else 0.0
+
+                    orig_tipoff_s = round(float(raw_orig or 0.0), 2)
+                    if raw_delta is not None and raw_tipoff is None:
+                        delta_s = round(float(raw_delta), 2)
+                        tipoff_s = max(0.0, round(orig_tipoff_s + delta_s, 2))
+                    elif raw_tipoff is not None:
+                        tipoff_s = max(0.0, round(float(raw_tipoff), 2))
+                        delta_s = round(float(raw_delta), 2) if raw_delta is not None else round(tipoff_s - orig_tipoff_s, 2)
+                    else:
+                        tipoff_s = orig_tipoff_s
+                        delta_s = 0.0
+
+                    prev_anchor = dict(data["collab_game_anchors"].get(game_slug) or {})
+                    contributor = (body.get("contributor") or prev_anchor.get("contributor") or "Team Reviewer").strip()
+                    yt_id = str(body.get("yt_id") or cfg.get("yt_id") or prev_anchor.get("yt_id") or "").strip()
+                    shifted_cnt = len(events)
+
+                    p1_tip = prev_anchor.get("tipoff_s", tipoff_s) if is_p2 else tipoff_s
+                    p1_orig = prev_anchor.get("orig_tipoff_s", orig_tipoff_s) if is_p2 else orig_tipoff_s
+                    p1_del = prev_anchor.get("delta_s", delta_s) if is_p2 else delta_s
+                    p2_tip = tipoff_s if is_p2 else prev_anchor.get("p2_tipoff_s")
+                    p2_orig = orig_tipoff_s if is_p2 else prev_anchor.get("p2_orig_tipoff_s")
+                    p2_del = delta_s if is_p2 else prev_anchor.get("p2_delta_s")
+
+                    anchor_record = {
+                        "game_slug": game_slug,
+                        "part": "P2" if is_p2 else "P1",
+                        "tipoff_s": p1_tip,
+                        "new_tipoff_sec": p1_tip,
+                        "orig_tipoff_s": p1_orig,
+                        "orig_tipoff_sec": p1_orig,
+                        "delta_s": p1_del,
+                        "delta_sec": p1_del,
+                        "p2_tipoff_s": p2_tip,
+                        "p2_new_tipoff_sec": p2_tip,
+                        "p2_orig_tipoff_s": p2_orig,
+                        "p2_orig_tipoff_sec": p2_orig,
+                        "p2_delta_s": p2_del,
+                        "p2_delta_sec": p2_del,
+                        "yt_id": yt_id,
+                        "shifted_events_count": shifted_cnt,
+                        "contributor": contributor,
+                        "note": (body.get("note") or prev_anchor.get("note") or "").strip(),
+                        "updated_at": now_iso,
+                    }
+                    data["collab_game_anchors"][game_slug] = anchor_record
+                    log_entry = {
+                        "timestamp": now_iso,
+                        "session_id": game_slug,
+                        "game_slug": game_slug,
+                        "dataset_split": "collab_gold_game_anchor",
+                        "event": "collab_anchor_game",
+                        "period": "P2" if is_p2 else "P1",
+                        "tipoff_s": tipoff_s,
+                        "orig_tipoff_s": orig_tipoff_s,
+                        "delta_s": delta_s,
+                        "shifted_events_count": shifted_cnt,
+                        "yt_id": yt_id,
+                        "contributor": contributor,
+                    }
+                    last_action_result = {
+                        "ok": True,
+                        "action": "collab_anchor_game",
+                        "game_slug": game_slug,
+                        "period": "P2" if is_p2 else "P1",
+                        "tipoff_s": tipoff_s,
+                        "new_tipoff_sec": tipoff_s,
+                        "orig_tipoff_s": orig_tipoff_s,
+                        "orig_tipoff_sec": orig_tipoff_s,
+                        "delta_s": delta_s,
+                        "delta_sec": delta_s,
+                        "shifted_events_count": shifted_cnt,
+                    }
 
             elif action == "collab_tag_live":
-                session_id = str(body.get("session_id", "2026-10-31"))
+                session_id = str(body.get("game_slug") or body.get("session_id") or "2026-10-31").strip()
                 sec = round(float(body.get("video_seconds", 0)), 1)
                 mm = int(sec) // 60
                 ss = int(sec) % 60
@@ -788,10 +1375,10 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                     "s": play_sec,
                     "splash_s": sec,
                     "t": f"{p_mm:02d}:{p_ss:02d}" if linked_key else f"{mm:02d}:{ss:02d}",
-                    "player": body.get("player", "#2 Mohamed"),
+                    "player": (body.get("player") or "Unassigned (Team)").strip(),
                     "action_type": act_type,
                     "pts_added": int(body.get("pts_added", 3 if "3-pt" in str(act_type) else (2 if "2-pt" in str(act_type) else 0))),
-                    "contributor": (body.get("contributor") or "Crew Collab").strip(),
+                    "contributor": (body.get("contributor") or "Team Reviewer").strip(),
                     "note": (body.get("note") or "").strip(),
                     "linked_opp_play_key": linked_key,
                     "opp_offender": (body.get("opp_offender") or "").strip(),
@@ -813,7 +1400,7 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                 }
 
             elif action == "remove_collab_live_tag":
-                session_id = str(body.get("session_id", "2026-10-31"))
+                session_id = str(body.get("game_slug") or body.get("session_id") or "2026-10-31").strip()
                 tag_id = str(body.get("tag_id") or "").strip()
                 linked_key = str(body.get("linked_opp_play_key") or "").strip()
                 if "collab_live_tags" in data and isinstance(data["collab_live_tags"], dict) and session_id in data["collab_live_tags"]:
@@ -834,7 +1421,11 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                     }
 
             save_feedback(data, log_entry)
-            payload = json.dumps(data).encode("utf-8")
+            resp_data = dict(data)
+            resp_data["collab_stats"] = compute_collab_stats(data)
+            if last_action_result is not None:
+                resp_data["last_action_result"] = last_action_result
+            payload = json.dumps(resp_data).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(payload)))
@@ -851,6 +1442,10 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
 
         if parsed.path.startswith("/majestic_games/") and parsed.path.endswith(".mp4"):
             fname = os.path.basename(parsed.path)
+            stem = fname[:-4]
+            if not SAFE_SLUG_RE.fullmatch(stem):
+                self.send_error(400, "Invalid video filename")
+                return None
             sub_dir = "reels/" if "/reels/" in parsed.path else ""
             if IS_CLOUD_RUN:
                 self.send_response(302)
