@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-11-13T21:07:31Z",
+  "generated_at": "2026-11-13T21:24:23Z",
   "summary": {
     "total_games": 96,
     "unique_opponents_count": 42,
@@ -41,17 +41,17 @@
       "gp": 10,
       "games_scope": "10 Local 1080p Film-Analyzed Games (Fall '25–Holiday '26)",
       "opp_fgm": 226,
-      "opp_fga": 529,
-      "opp_fg_str": "226/529",
-      "opp_fg_pct": 42.7,
+      "opp_fga": 586,
+      "opp_fg_str": "226/586",
+      "opp_fg_pct": 38.6,
       "opp_3pm": 78,
-      "opp_3pa": 264,
-      "opp_3pt_str": "78/264",
-      "opp_3pt_pct": 29.5,
+      "opp_3pa": 294,
+      "opp_3pt_str": "78/294",
+      "opp_3pt_pct": 26.5,
       "opp_ftm": 78,
       "opp_fta_est": 110,
-      "opp_efg_pct": 50.1,
-      "opp_ts_pct": 52.6
+      "opp_efg_pct": 45.2,
+      "opp_ts_pct": 47.9
     },
     "live_pbp_29g_imputed_defense": {
       "gp": 29,
@@ -107,8 +107,8 @@
         "gp": 1,
         "fg_str": "25/70",
         "fg_pct": 35.7,
-        "three_str": "11/39",
-        "three_pct": 28.2,
+        "three_str": "11/37",
+        "three_pct": 29.7,
         "efg_pct": 43.6,
         "ts_pct": 46.5
       },
@@ -419,12 +419,12 @@
       "opp_tov_reliable_pg": 6.0,
       "film_shooting": {
         "gp": 1,
-        "fg_str": "30/47",
-        "fg_pct": 63.8,
-        "three_str": "8/17",
-        "three_pct": 47.1,
-        "efg_pct": 72.3,
-        "ts_pct": 72.2
+        "fg_str": "30/50",
+        "fg_pct": 60.0,
+        "three_str": "8/19",
+        "three_pct": 42.1,
+        "efg_pct": 68.0,
+        "ts_pct": 68.2
       },
       "live_pbp_imputed_shooting": {
         "gp": 5,
@@ -901,8 +901,8 @@
         "gp": 1,
         "fg_str": "17/49",
         "fg_pct": 34.7,
-        "three_str": "8/30",
-        "three_pct": 26.7,
+        "three_str": "8/34",
+        "three_pct": 23.5,
         "efg_pct": 42.9,
         "ts_pct": 45.1
       },
@@ -1094,12 +1094,12 @@
       "opp_tov_reliable_pg": 8.0,
       "film_shooting": {
         "gp": 1,
-        "fg_str": "29/73",
-        "fg_pct": 39.7,
-        "three_str": "10/35",
-        "three_pct": 28.6,
-        "efg_pct": 46.6,
-        "ts_pct": 48.0
+        "fg_str": "29/82",
+        "fg_pct": 35.4,
+        "three_str": "10/42",
+        "three_pct": 23.8,
+        "efg_pct": 41.5,
+        "ts_pct": 42.9
       },
       "live_pbp_imputed_shooting": {
         "gp": 1,
@@ -1661,12 +1661,12 @@
       "opp_tov_reliable_pg": 10.0,
       "film_shooting": {
         "gp": 1,
-        "fg_str": "25/47",
-        "fg_pct": 53.2,
-        "three_str": "8/19",
-        "three_pct": 42.1,
-        "efg_pct": 61.7,
-        "ts_pct": 63.1
+        "fg_str": "25/52",
+        "fg_pct": 48.1,
+        "three_str": "8/24",
+        "three_pct": 33.3,
+        "efg_pct": 55.8,
+        "ts_pct": 57.6
       },
       "live_pbp_imputed_shooting": {
         "gp": 2,
@@ -2962,12 +2962,12 @@
       "opp_tov_reliable_pg": 8.0,
       "film_shooting": {
         "gp": 1,
-        "fg_str": "24/38",
-        "fg_pct": 63.2,
-        "three_str": "3/11",
-        "three_pct": 27.3,
-        "efg_pct": 67.1,
-        "ts_pct": 67.9
+        "fg_str": "24/66",
+        "fg_pct": 36.4,
+        "three_str": "3/20",
+        "three_pct": 15.0,
+        "efg_pct": 38.6,
+        "ts_pct": 39.8
       },
       "live_pbp_imputed_shooting": {
         "gp": 1,
@@ -3094,12 +3094,12 @@
       "opp_tov_reliable_pg": 5.0,
       "film_shooting": {
         "gp": 1,
-        "fg_str": "15/39",
-        "fg_pct": 38.5,
+        "fg_str": "15/40",
+        "fg_pct": 37.5,
         "three_str": "10/33",
         "three_pct": 30.3,
-        "efg_pct": 51.3,
-        "ts_pct": 56.5
+        "efg_pct": 50.0,
+        "ts_pct": 55.2
       },
       "live_pbp_imputed_shooting": {
         "gp": 1,
@@ -3276,12 +3276,12 @@
       "opp_tov_reliable_pg": 6.0,
       "film_shooting": {
         "gp": 1,
-        "fg_str": "17/51",
-        "fg_pct": 33.3,
-        "three_str": "6/23",
-        "three_pct": 26.1,
-        "efg_pct": 39.2,
-        "ts_pct": 42.2
+        "fg_str": "17/62",
+        "fg_pct": 27.4,
+        "three_str": "6/28",
+        "three_pct": 21.4,
+        "efg_pct": 32.3,
+        "ts_pct": 35.1
       },
       "live_pbp_imputed_shooting": {
         "gp": 1,
