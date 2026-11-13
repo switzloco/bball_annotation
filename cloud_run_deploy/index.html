@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow, noarchive" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='48'%3E%F0%9F%8F%80%3C/text%3E%3C/svg%3E" />
   <title>Campbell United Film Room &amp; Scouting Hub | CPSN</title>
   <meta property="og:site_name" content="Campbell United × CPSN Film Room" />
   <meta property="og:type" content="website" />
@@ -3274,11 +3275,15 @@
       </div>
 
       <!-- Always-Visible Active Auto-Reel Playback Banner -->
-      <div id="autoReelBanner" style="display:none;background:linear-gradient(90deg,#990000,#cc0000);color:#fff;padding:7px 12px;font-size:0.76rem;font-weight:700;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(255,255,255,0.2);flex-shrink:0;">
-        <span id="autoReelText" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🎬 AUTO-REEL PLAYING...</span>
-        <div style="display:flex;gap:6px;flex-shrink:0;">
-          <button class="mini-btn" onclick="nextReelItem()" style="background:#111;color:#fff;">⏭️ Next</button>
-          <button class="mini-btn" onclick="stopAutoReel()" style="background:#111;color:#ff8888;">⏹️ Stop</button>
+      <div id="autoReelBanner" style="display:none;background:linear-gradient(90deg,#990000,#cc0000);color:#fff;padding:7px 12px;font-size:0.76rem;font-weight:700;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,0.2);flex-shrink:0;max-width:100%;box-sizing:border-box;">
+        <span id="autoReelText" style="flex:1 1 190px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🎬 AUTO-REEL PLAYING...</span>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap;max-width:100%;">
+          <div id="autoReelOrderToggle" role="group" aria-label="Highlight Reel Order" style="display:inline-flex;align-items:center;background:rgba(0,0,0,0.42);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:1px;gap:2px;">
+            <button type="button" id="reelOrderBestBtn" class="mini-btn" onclick="setReelOrderMode('best')" title="Play highest-excitement highlights first" style="border:0;border-radius:999px;padding:3px 8px;font-size:0.69rem;font-weight:800;background:#fde047;color:#111827;">🔥 Best Plays</button>
+            <button type="button" id="reelOrderChronoBtn" class="mini-btn" onclick="setReelOrderMode('chrono')" title="Play highlights in chronological game order" style="border:0;border-radius:999px;padding:3px 8px;font-size:0.69rem;font-weight:800;background:transparent;color:#f1f5f9;">⏱️ Chronological</button>
+          </div>
+          <button type="button" class="mini-btn" onclick="nextReelItem()" style="background:#111;color:#fff;">⏭️ Next</button>
+          <button type="button" class="mini-btn" onclick="stopAutoReel()" style="background:#111;color:#ff8888;">⏹️ Stop</button>
         </div>
       </div>
 
@@ -3713,11 +3718,11 @@
     let PLAYERS = [...PICKUP_PLAYERS];
 
     const PICKUP_TOP_5_PLAYS = [
-      { rank: '#1', t: '23:05', s: 1385, player: 'Black Tee / Black Pants (Teal Shoes)', title: 'WALK-OFF FAST-BREAK GAME WINNER 🔥: Josh skies for the DREB at the Near Hoop (23:00), fires a full-court outlet pass (23:02.5) to Kenny leaking out, who finishes the walk-off layup (15–14 Final)!' },
-      { rank: '#2', t: '22:35', s: 1355, player: 'Black Tee / Mint Green Shorts', title: 'CLUTCH ASSIST & BUCKET: Rock dishes at 22:33 to Timor on the right wing, who drains the jumper at 22:36 to tie it 14–14!' },
-      { rank: '#3', t: '21:37', s: 1297, player: 'Maroon Tee', title: 'TWO-WAY TRANSITION BUCKET: Timor strips the ball at midcourt & leads Damien for the fast-break finish!' },
-      { rank: '#4', t: '08:54', s: 539, player: 'Maroon Tee', title: 'COAST-TO-COAST STEAL & FAST-BREAK: Damien intercepts Kenny\'s pass at the Far Hoop (08:54) and goes coast-to-coast on a 2-on-0 break with Timor to finish the layup at the Near Hoop (08:59)!' },
-      { rank: '#5', t: '37:18', s: 2238, player: 'Black Tee (Blonde Hair)', title: 'SHOOTER\'S TOUCH RUNNER: Brian slashes hard down the left lane & floats a runner that bounces high and drops in!' }
+      { rank: '#1', t: '23:05', s: 1385, splashS: 1385.5, reelEndS: 1389.0, highlightScore: 185, tags: ['MADE', 'SPECIAL'], player: 'Black Tee / Black Pants (Teal Shoes)', desc: 'WALK-OFF FAST-BREAK GAME WINNER 🔥: Josh skies for the DREB at the Near Hoop (23:00), fires a full-court outlet pass (23:02.5) to Kenny leaking out, who finishes the walk-off layup (15–14 Final)!', title: 'WALK-OFF FAST-BREAK GAME WINNER 🔥: Josh skies for the DREB at the Near Hoop (23:00), fires a full-court outlet pass (23:02.5) to Kenny leaking out, who finishes the walk-off layup (15–14 Final)!' },
+      { rank: '#2', t: '22:35', s: 1355, splashS: 1356.2, reelEndS: 1359.5, highlightScore: 115, tags: ['MADE', 'SPECIAL'], player: 'Black Tee / Mint Green Shorts', desc: 'CLUTCH ASSIST & BUCKET: Rock dishes at 22:33 to Timor on the right wing, who drains the jumper at 22:36 to tie it 14–14!', title: 'CLUTCH ASSIST & BUCKET: Rock dishes at 22:33 to Timor on the right wing, who drains the jumper at 22:36 to tie it 14–14!' },
+      { rank: '#3', t: '21:37', s: 1297, splashS: 1297.0, reelEndS: 1304.2, highlightScore: 95, tags: ['MADE', 'DEF'], player: 'Maroon Tee', desc: 'TWO-WAY TRANSITION BUCKET: Timor strips the ball at midcourt & leads Damien for the fast-break finish!', title: 'TWO-WAY TRANSITION BUCKET: Timor strips the ball at midcourt & leads Damien for the fast-break finish!' },
+      { rank: '#4', t: '08:54', s: 539, splashS: 539.2, reelEndS: 542.5, highlightScore: 88, tags: ['MADE', 'DEF', 'SPECIAL'], player: 'Maroon Tee', desc: 'COAST-TO-COAST STEAL & FAST-BREAK: Damien intercepts Kenny\'s pass at the Far Hoop (08:54) and goes coast-to-coast on a 2-on-0 break with Timor to finish the layup at the Near Hoop (08:59)!', title: 'COAST-TO-COAST STEAL & FAST-BREAK: Damien intercepts Kenny\'s pass at the Far Hoop (08:54) and goes coast-to-coast on a 2-on-0 break with Timor to finish the layup at the Near Hoop (08:59)!' },
+      { rank: '#5', t: '37:18', s: 2238, splashS: 2238.0, reelEndS: 2241.5, highlightScore: 65, tags: ['MADE'], player: 'Black Tee (Blonde Hair)', desc: 'SHOOTER\'S TOUCH RUNNER: Brian slashes hard down the left lane & floats a runner that bounces high and drops in!', title: 'SHOOTER\'S TOUCH RUNNER: Brian slashes hard down the left lane & floats a runner that bounces high and drops in!' }
     ];
     let TOP_5_PLAYS = [...PICKUP_TOP_5_PLAYS];
 
@@ -3846,11 +3851,38 @@
       { g: 'G3', segLabel: 'Next Game', t: '37:11', s: 2231, hoop: 'Far', player: 'Grey Sleeveless Tank', tags: ['MADE', 'PUTBACK'], s12: '4 – 4', s23: '8 – 8', desc: 'Grabs OREB off Maroon Tee\'s missed fast-break floater (37:09) and scores his 3rd putback!' },
       { g: 'G3', segLabel: 'Next Game', t: '37:18', s: 2238, hoop: 'Near', player: 'Black Tee (Blonde Hair)', tags: ['MADE'], s12: '5 – 4', s23: '10 – 8', desc: 'Drives left wing into the lane and hits a runner that bounces high off the iron/glass and drops GOOD!' },
       { g: 'G3', segLabel: 'Next Game', t: '37:32', s: 2252, hoop: 'Far', player: 'Navy/Grey Tee (Black Knee Brace)', tags: ['DEF'], s12: '5 – 4', s23: '10 – 8', desc: 'Deflects and steals Luigi\'s Tee\'s interior pass at 37:33 as recording ends at 37:34.50.' }
-    ];
+    ].map((rawP, idx) => {
+      const specialSplashMap = { 539: 539.2, 1355: 1356.2, 1385: 1385.5 };
+      const specialEndMap = { 539: 542.5, 1297: 1304.2, 1355: 1359.5, 1385: 1389.0 };
+      const baseS = Number(rawP.s || 0);
+      const splashS = specialSplashMap[baseS] != null
+        ? specialSplashMap[baseS]
+        : resolveEventSplashS(rawP, baseS);
+      const reelEndS = specialEndMap[baseS] != null
+        ? specialEndMap[baseS]
+        : (rawP.reel_end_s ? Number(rawP.reel_end_s) : Number((splashS + 3.2).toFixed(2)));
+      const isAnd1 = Boolean(rawP.is_and1 || /\band-1\b|\band 1\b/i.test(rawP.desc || ''));
+      return {
+        ...rawP,
+        playKey: String(rawP.playKey || `${baseS}_${idx}`),
+        origS: baseS,
+        splashS,
+        videoS: splashS,
+        reelEndS,
+        isAnd1,
+        highlightScore: Number(rawP.highlight_score || 0)
+      };
+    });
+    PICKUP_BASE_PLAYS.forEach(p => {
+      p.highlightScore = computePlayExcitementScore(p, PICKUP_BASE_PLAYS);
+    });
     let BASE_PLAYS = [...PICKUP_BASE_PLAYS];
     let activeSessionId = '2026-11-08_CU_vs_Ricecookers_G4';
     let majesticBundle = null;
     let activeMajesticGame = null;
+    let activeReelOrderMode = (new URLSearchParams(window.location.search).get('order') === 'chrono') ? 'chrono' : 'best';
+    let activeReelSourceType = '';
+    let activePlayerReelTarget = null;
 
     let feedbackState = {
       plays: {},
@@ -3880,6 +3912,11 @@
     let lockedTargetMax = 0;
     const videoEl = document.getElementById('bballVideo');
 
+    function shouldTryLocalServerVideo() {
+      const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      return isLocalHost && (!window.location.port || window.location.port === '8080');
+    }
+
     function getMasterRoster() {
       return { ...DEFAULT_CREW_MASTER, ...(feedbackState.crew_master_roster || {}) };
     }
@@ -3895,6 +3932,105 @@
     function fmtSecMmSs(sec) {
       const v = Math.max(0, Math.round(Number(sec) || 0));
       return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`;
+    }
+
+    function resolveEventSplashS(ev, fallbackS) {
+      if (!ev) return Math.max(0, Number(fallbackS || 0) || 0);
+      const rawS = Number(ev.s ?? fallbackS ?? 0);
+      const safeBase = isNaN(rawS) ? 0 : rawS;
+      if (ev.splash_s !== undefined && ev.splash_s !== null && !isNaN(Number(ev.splash_s))) {
+        const sp = Number(ev.splash_s);
+        const refS = (ev.s !== undefined && ev.s !== null && !isNaN(Number(ev.s))) ? Number(ev.s) : sp;
+        if (Math.abs(sp - refS) <= 15) {
+          return Math.max(0, sp);
+        }
+      }
+      if (ev.video_s !== undefined && ev.video_s !== null && !isNaN(Number(ev.video_s))) {
+        const vs = Number(ev.video_s);
+        if (Math.abs(vs - safeBase) <= 15) {
+          return Math.max(0, vs);
+        }
+      }
+      return Math.max(0, safeBase);
+    }
+
+    function findFastBreakFollowupMake(defPlay, allPlaysInGame) {
+      if (!defPlay || !Array.isArray(allPlaysInGame)) return null;
+      const tags = defPlay.tags || [];
+      const isStlOrBlk = !tags.includes('MADE') && !tags.includes('CHG') && (
+        tags.includes('DEF') ||
+        /^(Steal|Block)$/i.test(defPlay.rawAction || '') ||
+        Boolean(defPlay.isSteal || defPlay.isBlock)
+      );
+      if (!isStlOrBlk) return null;
+      const defSplash = Number(defPlay.splashS ?? defPlay.s ?? 0);
+      const defTeam = defPlay.isCu === undefined ? null : Boolean(defPlay.isCu);
+      for (let i = 0; i < allPlaysInGame.length; i++) {
+        const cand = allPlaysInGame[i];
+        if (!cand || cand === defPlay) continue;
+        const cTags = cand.tags || [];
+        if (!cTags.includes('MADE') || cTags.includes('FT') || /\[AI FALSE POSITIVE\]/i.test(cand.desc || '')) continue;
+        if (defTeam !== null && cand.isCu !== undefined && Boolean(cand.isCu) !== defTeam) continue;
+        if (defPlay.g && cand.g && cand.g !== defPlay.g) continue;
+        const candSplash = Number(cand.splashS ?? cand.s ?? 0);
+        const dt = candSplash - defSplash;
+        if (dt >= 0 && dt <= 8.0) {
+          return cand;
+        }
+      }
+      return null;
+    }
+
+    function computePlayExcitementScore(p, allPlaysSorted) {
+      if (!p || !isHighlightEligiblePlay(p)) return 0;
+      const tags = p.tags || [];
+      const desc = String(p.desc || '');
+      if (tags.includes('FT') || /free throw/i.test(desc)) {
+        return p.isClutchFt ? 42 : 0;
+      }
+      const hasAssist = Boolean(
+        p.assistPlayer ||
+        /\b(AST\b|Assist:|kick-out pass|off pass|lead pass|dish from|outlet pass|entry pass|feeds\b)/i.test(desc)
+      );
+      const isThree = tags.includes('3PT') || Number(p.shotValue) === 3;
+      const isChg = tags.includes('CHG') || /charge drawn|draws the charge|took a charge/i.test(desc);
+      const isAnd1 = Boolean(p.isAnd1 || /\band-1\b|\band 1\b/i.test(desc));
+      const isBlk = Boolean(p.isBlock || /^Block$/i.test(p.rawAction || '') || (tags.includes('DEF') && !isChg && /\b(block|blocks|swat|reject|rejection)\b/i.test(desc)));
+      const isStl = Boolean(!isChg && !isBlk && (p.isSteal || /^Steal$/i.test(p.rawAction || '') || tags.includes('DEF')));
+      const followMake = (isStl || isBlk) ? findFastBreakFollowupMake(p, allPlaysSorted) : null;
+
+      let score = 20;
+      if (isChg) {
+        score = 85;
+      } else if (isAnd1) {
+        score = 65 + (isThree ? 8 : 0) + (hasAssist ? 4 : 0);
+      } else if (tags.includes('MADE') && isThree) {
+        score = hasAssist ? 55 : 48;
+      } else if ((isStl || isBlk) && (tags.includes('MADE') || followMake)) {
+        const nextThreeBonus = followMake && ((followMake.tags || []).includes('3PT') || Number(followMake.shotValue) === 3) ? 6 : 0;
+        score = 52 + nextThreeBonus;
+      } else if (isBlk) {
+        score = 50;
+      } else if (tags.includes('MADE')) {
+        if (hasAssist) score = 36;
+        else if (tags.includes('PUTBACK')) score = 32;
+        else score = 20;
+      } else if (isStl) {
+        score = 30;
+      } else if (tags.includes('SPECIAL')) {
+        score = 28;
+      }
+
+      if (/game-winner|game winner|walk-off|buzzer-beat|miracle at the horn/i.test(desc)) {
+        score += 125;
+      } else if (p.g === 'OT') {
+        score += 110;
+      } else if (p.isFinal90sClutch || /\(final\)|tie it 14–14|clutch triple|go-ahead/i.test(desc)) {
+        score += 75;
+      } else if (p.isLateClutch4m || /\bclutch\b/i.test(desc)) {
+        score += 35;
+      }
+      return score;
     }
 
     function getGameAnchorDeltaSec(sessionId) {
@@ -3913,24 +4049,54 @@
       const sessionCals = (feedbackState.collab_calibrations || {})[activeSessionId] || {};
       const cal = sessionCals[pKey] || sessionCals[legacyKey];
       const anchorDelta = p.isPaperOrderOnly ? 0 : getGameAnchorDeltaSec(activeSessionId);
+      const baseSplash = Number(p.splashS ?? p.videoS ?? p.s ?? 0);
+      const baseReelEnd = Number(p.reelEndS || (baseSplash + 3.2));
       if (!cal) {
         if (anchorDelta !== 0) {
           const shiftedS = Math.max(0, Math.round(Number(p.s) + anchorDelta));
-          const shiftedVideoS = p.videoS != null ? Math.max(0, Number(p.videoS) + anchorDelta) : shiftedS;
-          return { ...p, playKey: pKey, s: shiftedS, videoS: shiftedVideoS, t: fmtSecMmSs(shiftedS), isGameAnchored: true };
+          const shiftedSplashS = Math.max(0, Number((baseSplash + anchorDelta).toFixed(2)));
+          const shiftedReelEndS = Math.max(shiftedSplashS + 3.2, Number((baseReelEnd + anchorDelta).toFixed(2)));
+          const shiftedVideoS = p.videoS != null ? Math.max(0, Number(p.videoS) + anchorDelta) : shiftedSplashS;
+          return {
+            ...p,
+            playKey: pKey,
+            s: shiftedS,
+            splashS: shiftedSplashS,
+            reelEndS: shiftedReelEndS,
+            videoS: shiftedVideoS,
+            t: fmtSecMmSs(shiftedSplashS),
+            isGameAnchored: true
+          };
         }
-        return { ...p, playKey: pKey };
+        return {
+          ...p,
+          playKey: pKey,
+          splashS: baseSplash,
+          reelEndS: Math.max(baseSplash + 3.2, baseReelEnd)
+        };
       }
-      const updated = { ...p, playKey: pKey, collabCal: cal };
+      const updated = {
+        ...p,
+        playKey: pKey,
+        collabCal: cal,
+        splashS: baseSplash,
+        reelEndS: Math.max(baseSplash + 3.2, baseReelEnd)
+      };
       const calSplash = cal.splash_s !== undefined && cal.splash_s !== null ? cal.splash_s : cal.calibrated_s;
       if (calSplash !== undefined && calSplash !== null && !isNaN(Number(calSplash))) {
-        updated.videoS = Math.max(0, Number(calSplash));
-        updated.s = Math.max(0, Math.round(Number(calSplash)));
-        updated.t = fmtSecMmSs(updated.s);
+        const nextSplash = Math.max(0, Number(calSplash));
+        const splashDelta = nextSplash - baseSplash;
+        updated.splashS = nextSplash;
+        updated.videoS = nextSplash;
+        updated.s = Math.max(0, Math.round(nextSplash));
+        updated.reelEndS = Math.max(nextSplash + 3.2, Number((baseReelEnd + splashDelta).toFixed(2)));
+        updated.t = fmtSecMmSs(nextSplash);
       } else if (anchorDelta !== 0) {
         updated.s = Math.max(0, Math.round(Number(p.s) + anchorDelta));
+        updated.splashS = Math.max(0, Number((baseSplash + anchorDelta).toFixed(2)));
+        updated.reelEndS = Math.max(updated.splashS + 3.2, Number((baseReelEnd + anchorDelta).toFixed(2)));
         if (updated.videoS != null) updated.videoS = Math.max(0, Number(updated.videoS) + anchorDelta);
-        updated.t = fmtSecMmSs(updated.s);
+        updated.t = fmtSecMmSs(updated.splashS);
         updated.isGameAnchored = true;
       }
       const verPlayer = cal.verified_player || cal.player;
@@ -3964,6 +4130,7 @@
         }
         const verAst = cal.verified_assist || cal.assist_player;
         if (verAst) {
+          updated.assistPlayer = verAst;
           if (/Assist:/i.test(updated.desc)) {
             updated.desc = updated.desc.replace(/Assist:\s*[^(\[]+/, `Assist: ${verAst} `);
           } else {
@@ -3989,14 +4156,24 @@
         const richDesc = isChargeTag
           ? `🛡️ ELITE DEFENSIVE STOP — ${pLabel} plants outside the restricted arc and DRAWS THE CHARGE${lt.opp_offender ? ' on ' + lt.opp_offender : ''}! (Offensive Foul Turnover${lt.note ? ' • ' + lt.note : ''})`
           : `${pLabel} — ${lt.action_type || 'Highlight'}${lt.note ? ': ' + lt.note : ''}`;
-        const playSec = Math.round(Number(lt.linked_opp_play_key ? (lt.s ?? lt.splash_s) : (lt.splash_s || lt.s || 0)));
+        const rawSplash = Number(lt.linked_opp_play_key ? (lt.splash_s ?? lt.s ?? 0) : (lt.splash_s ?? lt.s ?? 0));
+        const splashS = Math.max(0, isNaN(rawSplash) ? 0 : rawSplash);
+        const playSec = Math.round(splashS);
+        const reelEndS = lt.reel_end_s ? Math.max(splashS + 3.2, Number(lt.reel_end_s)) : Number((splashS + 3.2).toFixed(2));
+        const isAnd1 = Boolean(lt.is_and1 || /\band-1\b|\band 1\b/i.test(richDesc));
         return {
           g: (lt.seg_label && /1st Half/i.test(lt.seg_label)) ? 'H1' : (lt.seg_label && /Overtime/i.test(lt.seg_label)) ? 'OT' : 'H2',
           isCu: true,
           segLabel: lt.seg_label ? `${lt.seg_label} • 🤝 Tagged by ${lt.contributor || 'Crew'}` : `🤝 Collab Live Tag by ${lt.contributor || 'Crew'}`,
-          t: lt.t || fmtSecMmSs(playSec),
+          t: lt.t || fmtSecMmSs(splashS),
           s: playSec,
           origS: playSec,
+          splashS,
+          videoS: splashS,
+          reelEndS,
+          isAnd1,
+          serverHighlightScore: Number(lt.highlight_score || 0),
+          highlightScore: Number(lt.highlight_score || 0),
           playKey: lt.id || String(playSec),
           liveTagId: lt.id || '',
           linkedOppKey: lt.linked_opp_play_key || '',
@@ -4017,13 +4194,23 @@
         .map(cp => {
           const evType = cp.event_type || 'MADE';
           const cTags = evType === 'CHG' ? ['CHG', 'DEF', 'SPECIAL'] : [evType];
+          const splashS = resolveEventSplashS(cp, cp.s);
+          const playSec = Math.round(Number(cp.s ?? splashS) || 0);
+          const reelEndS = cp.reel_end_s ? Math.max(splashS + 3.2, Number(cp.reel_end_s)) : Number((splashS + 3.2).toFixed(2));
+          const isAnd1 = Boolean(cp.is_and1 || /\band-1\b|\band 1\b/i.test(cp.desc || ''));
           return {
             g: cp.g || 'G2',
             isCu: true,
             segLabel: 'Player Added',
-            t: cp.t,
-            s: cp.s,
-            origS: cp.s,
+            t: cp.t || fmtSecMmSs(splashS),
+            s: playSec,
+            origS: playSec,
+            splashS,
+            videoS: splashS,
+            reelEndS,
+            isAnd1,
+            serverHighlightScore: Number(cp.highlight_score || 0),
+            highlightScore: Number(cp.highlight_score || 0),
             playKey: String(cp.s),
             hoop: cp.hoop || 'Near',
             player: cp.player,
@@ -4035,7 +4222,21 @@
           };
         });
 
-      return [...calibratedBase, ...customs, ...liveSessionTags].sort((a, b) => a.s - b.s);
+      const cfg = (activeMajesticGame && activeMajesticGame.config) || {};
+      const hasTwoPartYt = Boolean(cfg.yt_part2_id || (activeMajesticGame && activeMajesticGame.yt_part2_id));
+      const periodRank = (pl) => pl.g === 'H1' ? 1 : (pl.g === 'OT' ? 3 : 2);
+
+      const merged = [...calibratedBase, ...customs, ...liveSessionTags].sort((a, b) => {
+        if (hasTwoPartYt && periodRank(a) !== periodRank(b)) {
+          return periodRank(a) - periodRank(b);
+        }
+        return (a.s - b.s) || ((a.splashS ?? a.s) - (b.splashS ?? b.s));
+      });
+      merged.forEach(pl => {
+        const srvScore = Number(pl.serverHighlightScore || 0);
+        pl.highlightScore = srvScore > 0 ? srvScore : computePlayExcitementScore(pl, merged);
+      });
+      return merged;
     }
 
     async function ensureMajesticBundleLoaded() {
@@ -4059,6 +4260,8 @@
 
     function isHighlightEligiblePlay(p) {
       if (!p || !p.tags) return false;
+      if (/\[AI FALSE POSITIVE\]/i.test(p.desc || '')) return false;
+      if (p.isCvRecoveredMiss || p.isShotMiss || p.tags.includes('MISS') || p.tags.includes('TOV')) return false;
       if (p.tags.includes('FT') || /free throw/i.test(p.desc || '')) {
         return !!p.isClutchFt;
       }
@@ -4066,46 +4269,377 @@
     }
 
     function getEffectiveTop5Plays() {
-      const chargePlays = getAllPlaysSorted().filter(p => p.isCu !== false && p.tags && p.tags.includes('CHG'));
-      if (!chargePlays.length) return TOP_5_PLAYS;
-      const existingSecs = new Set(TOP_5_PLAYS.map(tp => Number(tp.s)));
+      const allPlays = getAllPlaysSorted();
+      const calibratedTop5 = TOP_5_PLAYS.map(tp => {
+        const rawSplash = Number(tp.splashS ?? tp.s ?? 0);
+        const matched = allPlays.find(ap =>
+          (tp.playKey && ap.playKey === tp.playKey) ||
+          Math.abs(Number(ap.splashS ?? ap.s) - rawSplash) <= 1.6 ||
+          Number(ap.s) === Number(tp.s)
+        );
+        const splashS = matched ? Number(matched.splashS ?? rawSplash) : rawSplash;
+        const reelEndS = Math.max(
+          splashS + 3.2,
+          Number(tp.reelEndS || 0),
+          matched ? Number(matched.reelEndS || 0) : 0
+        );
+        return {
+          ...tp,
+          playS: matched ? matched.s : tp.s,
+          g: matched ? matched.g : (tp.g || ''),
+          segLabel: matched ? matched.segLabel : (tp.segLabel || ''),
+          isCu: matched ? matched.isCu : (tp.isCu !== false),
+          splashS,
+          reelEndS,
+          isAnd1: Boolean(tp.isAnd1 || (matched && matched.isAnd1)),
+          highlightScore: Math.max(Number(tp.highlightScore || 0), matched ? Number(matched.highlightScore || 0) : 0)
+        };
+      });
+      const chargePlays = allPlays.filter(p => p.isCu !== false && p.tags && p.tags.includes('CHG'));
+      if (!chargePlays.length) return calibratedTop5;
+      const existingSecs = new Set(calibratedTop5.map(tp => Math.round(Number(tp.splashS ?? tp.s))));
       const promotedCharges = chargePlays
-        .filter(cp => !existingSecs.has(Number(cp.s)))
+        .filter(cp => !existingSecs.has(Math.round(Number(cp.splashS ?? cp.s))))
         .map(cp => ({
           rank: '#1',
           t: cp.t,
           s: cp.s,
+          playS: cp.s,
+          playKey: cp.playKey,
+          g: cp.g,
+          segLabel: cp.segLabel,
+          isCu: cp.isCu,
+          splashS: Number(cp.splashS ?? cp.s),
+          reelEndS: Math.max(Number(cp.splashS ?? cp.s) + 3.2, Number(cp.reelEndS || 0)),
+          highlightScore: Math.max(85, Number(cp.highlightScore || 0)),
+          isAnd1: Boolean(cp.isAnd1),
           player: cp.player,
           tags: ['CHG', 'DEF', 'SPECIAL'],
           desc: cp.desc,
           title: `${cp.desc}${cp.s12 && cp.s12 !== '🛡️ CHG' ? ' (' + cp.s12 + ')' : ''}`
         }));
-      if (!promotedCharges.length) return TOP_5_PLAYS;
+      if (!promotedCharges.length) return calibratedTop5;
       // Keep any walk-off / OT game-winner at #1 if present, otherwise lead with Elite Charge Drawn!
-      const hasGameWinnerAt1 = TOP_5_PLAYS.length > 0 && /game-winner|walk-off|buzzer/i.test(TOP_5_PLAYS[0].title || '');
+      const hasGameWinnerAt1 = calibratedTop5.length > 0 && /game-winner|walk-off|buzzer/i.test(calibratedTop5[0].title || '');
       const combined = hasGameWinnerAt1
-        ? [TOP_5_PLAYS[0], ...promotedCharges, ...TOP_5_PLAYS.slice(1)]
-        : [...promotedCharges, ...TOP_5_PLAYS];
+        ? [calibratedTop5[0], ...promotedCharges, ...calibratedTop5.slice(1)]
+        : [...promotedCharges, ...calibratedTop5];
       return combined.slice(0, 5).map((item, idx) => ({ ...item, rank: `#${idx + 1}` }));
     }
 
-    function filterCuTeamHighlights() {
+    function getTeamHighlightEligiblePool(allPlaysInput) {
+      const allPlays = Array.isArray(allPlaysInput) ? allPlaysInput : getAllPlaysSorted();
+      if (!activeMajesticGame) {
+        return allPlays.filter(p => isHighlightEligiblePlay(p));
+      }
+      const hasExplicitTeam = allPlays.some(p => p.isCu === true);
+      return allPlays.filter(p => (hasExplicitTeam ? p.isCu : p.isCu !== false) && isHighlightEligiblePlay(p));
+    }
+
+    function sortPlaysChronologically(playsList) {
+      const cfg = (activeMajesticGame && activeMajesticGame.config) || {};
+      const hasTwoPartYt = Boolean(cfg.yt_part2_id || (activeMajesticGame && activeMajesticGame.yt_part2_id));
+      const pOrder = (pl) => pl.g === 'H1' || pl.g === 'G1' ? 1 : (pl.g === 'OT' || pl.g === 'G3' ? 3 : 2);
+      return [...playsList].sort((a, b) => {
+        if (hasTwoPartYt && pOrder(a) !== pOrder(b)) {
+          return pOrder(a) - pOrder(b);
+        }
+        return (Number(a.splashS ?? a.s) - Number(b.splashS ?? b.s)) || (Number(a.s) - Number(b.s));
+      });
+    }
+
+    function getSelectedTeamHighlights(orderMode) {
+      const resolvedOrder = (orderMode === 'chrono' || orderMode === 'chronological' || orderMode === 'game') ? 'chrono' : 'best';
+      const allPlays = getAllPlaysSorted();
+      const eligible = getTeamHighlightEligiblePool(allPlays);
+      if (!eligible.length) return [];
+
+      const effTop5 = getEffectiveTop5Plays();
+      const top5BonusByPlay = new Map();
+      effTop5.forEach((tp, idx) => {
+        const tpSplash = Number(tp.splashS ?? tp.s ?? 0);
+        const matched = eligible.find(ep =>
+          (tp.playKey && ep.playKey === tp.playKey) ||
+          Math.abs(Number(ep.splashS ?? ep.s) - tpSplash) <= 1.8 ||
+          Number(ep.s) === Number(tp.s)
+        );
+        if (matched && !top5BonusByPlay.has(matched)) {
+          top5BonusByPlay.set(matched, 95 + (5 - idx) * 12);
+        }
+      });
+
+      // Pre-link Steal/Block -> <=8.0s same-team FG make so fast breaks don't consume 2 slots in the Top 15
+      const absorbedMakes = new Set();
+      const fastBreakPartner = new Map();
+      eligible.forEach(p => {
+        const nextMake = findFastBreakFollowupMake(p, allPlays);
+        if (nextMake) {
+          fastBreakPartner.set(p, nextMake);
+          if (eligible.includes(nextMake)) {
+            absorbedMakes.add(nextMake);
+          }
+        }
+      });
+
+      const candidatePool = eligible.filter(p => !absorbedMakes.has(p)).map(p => {
+        const partner = fastBreakPartner.get(p);
+        const top5Floor = Math.max(top5BonusByPlay.get(p) || 0, partner ? (top5BonusByPlay.get(partner) || 0) : 0);
+        const partnerScore = partner ? Number(partner.highlightScore || 0) : 0;
+        const combinedScore = Math.max(
+          Number(p.highlightScore || 0),
+          partner ? Math.max(52, partnerScore + 2) : 0,
+          top5Floor
+        );
+        return { play: p, score: combinedScore };
+      });
+
+      // Check if server bundle already supplies excitement-ranked cu_highlight_events with highlight_score
+      const rawServerHl = (activeMajesticGame && Array.isArray(activeMajesticGame.cu_highlight_events))
+        ? activeMajesticGame.cu_highlight_events
+        : [];
+      const hasServerRanked = rawServerHl.length > 0 && rawServerHl.some(ev => ev && Number(ev.highlight_score) > 0);
+
+      let selectedBest = [];
+      if (hasServerRanked) {
+        const usedSet = new Set();
+        // Promote any live Collab Charge Drawn tags not in static bundle
+        candidatePool
+          .filter(c => c.play.isCustom && (c.play.tags || []).includes('CHG'))
+          .forEach(c => {
+            if (!usedSet.has(c.play)) {
+              usedSet.add(c.play);
+              selectedBest.push(c.play);
+            }
+          });
+        const orderedServerHl = (rawServerHl.length > 2 && Number(rawServerHl[0].highlight_score || 0) + 15 < Number(rawServerHl[rawServerHl.length - 1].highlight_score || 0))
+          ? [...rawServerHl].sort((a, b) => Number(b.highlight_score || 0) - Number(a.highlight_score || 0))
+          : rawServerHl;
+        orderedServerHl.forEach(ev => {
+          if (selectedBest.length >= 15) return;
+          const evSplash = resolveEventSplashS(ev, ev.s);
+          const evOrigS = Number(ev.s ?? evSplash);
+          const matchCand = candidatePool.find(c => {
+            const pl = c.play;
+            if (usedSet.has(pl)) return false;
+            if (ev.play_key && pl.playKey === String(ev.play_key)) return true;
+            if (ev.statlog_id && pl.statlogId && Number(ev.statlog_id) === Number(pl.statlogId)) return true;
+            if (Math.abs(Number(pl.splashS ?? pl.s) - evSplash) <= 1.8) return true;
+            if (Math.abs(Number(pl.origS ?? pl.s) - evOrigS) <= 1.8 && (!ev.player || pl.player === ev.player)) return true;
+            const partner = fastBreakPartner.get(pl);
+            if (partner && (
+              (ev.statlog_id && partner.statlogId && Number(ev.statlog_id) === Number(partner.statlogId)) ||
+              Math.abs(Number(partner.splashS ?? partner.s) - evSplash) <= 1.8 ||
+              (Math.abs(Number(partner.origS ?? partner.s) - evOrigS) <= 1.8 && (!ev.player || partner.player === ev.player))
+            )) return true;
+            return false;
+          });
+          if (matchCand && !usedSet.has(matchCand.play)) {
+            usedSet.add(matchCand.play);
+            selectedBest.push(matchCand.play);
+          }
+        });
+        // Ensure #1 game-winner stays at index 0 if live charge was prepended
+        if (selectedBest.length > 1) {
+          const gwIdx = selectedBest.findIndex(pl => /game-winner|game winner|walk-off/i.test(pl.desc || ''));
+          if (gwIdx > 0) {
+            const [gwPlay] = selectedBest.splice(gwIdx, 1);
+            selectedBest.unshift(gwPlay);
+          }
+        }
+        // Backfill up to 15 if coalescing merged fast-break pairs
+        if (selectedBest.length < 15) {
+          const backfill = [...candidatePool]
+            .filter(c => !usedSet.has(c.play))
+            .sort((a, b) => (b.score - a.score) || (Number(b.play.splashS ?? b.play.s) - Number(a.play.splashS ?? a.play.s)));
+          for (const bf of backfill) {
+            if (selectedBest.length >= 15) break;
+            usedSet.add(bf.play);
+            selectedBest.push(bf.play);
+          }
+        }
+      } else {
+        const remaining = [...candidatePool];
+        const playerCounts = {};
+        while (selectedBest.length < 15 && remaining.length > 0) {
+          let bestIdx = 0;
+          let bestEff = -Infinity;
+          for (let i = 0; i < remaining.length; i++) {
+            const cand = remaining[i];
+            const pCanon = typeof canonicalPlayerName === 'function'
+              ? String(canonicalPlayerName(cand.play.player || '')).toLowerCase()
+              : String(cand.play.player || '').toLowerCase();
+            const priorCnt = pCanon ? (playerCounts[pCanon] || 0) : 0;
+            const effScore = cand.score - (6 * priorCnt);
+            const candSplash = Number(cand.play.splashS ?? cand.play.s ?? 0);
+            const curBestSplash = Number(remaining[bestIdx].play.splashS ?? remaining[bestIdx].play.s ?? 0);
+            if (effScore > bestEff || (effScore === bestEff && candSplash > curBestSplash)) {
+              bestEff = effScore;
+              bestIdx = i;
+            }
+          }
+          const chosen = remaining.splice(bestIdx, 1)[0];
+          selectedBest.push(chosen.play);
+          const pCanon = typeof canonicalPlayerName === 'function'
+            ? String(canonicalPlayerName(chosen.play.player || '')).toLowerCase()
+            : String(chosen.play.player || '').toLowerCase();
+          if (pCanon) playerCounts[pCanon] = (playerCounts[pCanon] || 0) + 1;
+        }
+      }
+
+      return resolvedOrder === 'chrono' ? sortPlaysChronologically(selectedBest) : selectedBest;
+    }
+
+    function buildHighlightReelQueue(orderedPlays, allPlaysInGame, options = {}) {
+      const allPlays = Array.isArray(allPlaysInGame) ? allPlaysInGame : getAllPlaysSorted();
+      const coalesce = options.coalesceFastBreaks !== false;
+      const maxItems = options.limit || orderedPlays.length || 15;
+      const labelFn = typeof options.labelFormatter === 'function'
+        ? options.labelFormatter
+        : (p) => `${displayPlayerName(p.player)} — ${p.desc}`;
+
+      const playUid = (pl) => String((pl && pl.playKey) || `${pl ? pl.s : 0}_${pl ? (pl.splashS ?? pl.s) : 0}_${pl ? (pl.player || '') : ''}`);
+
+      // Map fast-break pairs by stable playUid so whether defPlay or makePlay appears first (even from separate clones), they coalesce into 1 seamless cut
+      const defUidToMake = new Map();
+      const makeUidToDef = new Map();
+      if (coalesce) {
+        allPlays.forEach(pl => {
+          const nm = findFastBreakFollowupMake(pl, allPlays);
+          if (nm) {
+            const dId = playUid(pl);
+            const mId = playUid(nm);
+            if (!makeUidToDef.has(mId)) {
+              defUidToMake.set(dId, nm);
+              makeUidToDef.set(mId, pl);
+            }
+          }
+        });
+      }
+
+      const orderedUids = new Set(orderedPlays.map(pl => playUid(pl)));
+      const consumedKeys = new Set();
+      const queue = [];
+
+      for (const rawPlay of orderedPlays) {
+        if (!rawPlay || queue.length >= maxItems) break;
+        const uid = playUid(rawPlay);
+        if (consumedKeys.has(uid)) continue;
+
+        let anchorPlay = rawPlay;
+        let finishMake = coalesce ? (defUidToMake.get(uid) || null) : null;
+        const leadingDef = coalesce ? (makeUidToDef.get(uid) || null) : null;
+
+        if (leadingDef && orderedUids.has(playUid(leadingDef)) && !consumedKeys.has(playUid(leadingDef))) {
+          anchorPlay = leadingDef;
+          finishMake = rawPlay;
+        }
+
+        consumedKeys.add(playUid(anchorPlay));
+        if (finishMake) {
+          consumedKeys.add(playUid(finishMake));
+        }
+
+        const rawSplash = Math.max(0, Number(anchorPlay.splashS ?? anchorPlay.videoS ?? anchorPlay.s ?? 0));
+        const splashS = Number((rawSplash <= 0.2 ? 0.5 : rawSplash).toFixed(2));
+        const startS = rawSplash <= 5.2 ? 0 : Number((splashS - 5.2).toFixed(2));
+        const makeEndS = finishMake
+          ? Math.max(Number(finishMake.splashS ?? finishMake.s ?? 0) + 3.2, Number(finishMake.reelEndS || 0))
+          : 0;
+        const endS = Number(Math.max(
+          splashS + 3.2,
+          Number(anchorPlay.reelEndS || 0),
+          makeEndS
+        ).toFixed(2));
+
+        let itemLabel = String(labelFn(anchorPlay, finishMake) || '');
+        if (finishMake && !/Fast-Break Finish!/i.test(itemLabel)) {
+          itemLabel = `${itemLabel} → Fast-Break Finish!`;
+        }
+
+        queue.push({
+          s: splashS,
+          playS: anchorPlay.s,
+          playKey: anchorPlay.playKey || String(anchorPlay.s),
+          splashS,
+          startS,
+          endS,
+          t: anchorPlay.t || fmtSecMmSs(splashS),
+          g: anchorPlay.g || '',
+          segLabel: anchorPlay.segLabel || '',
+          label: itemLabel
+        });
+      }
+      return queue;
+    }
+
+    function syncAutoReelOrderPillUI() {
+      const wrap = document.getElementById('autoReelOrderToggle');
+      const bestBtn = document.getElementById('reelOrderBestBtn');
+      const chronoBtn = document.getElementById('reelOrderChronoBtn');
+      if (wrap) {
+        wrap.style.display = (activeReelSourceType === 'turnover' || activeReelSourceType === 'mp4_reel') ? 'none' : 'inline-flex';
+      }
+      const isChrono = activeReelOrderMode === 'chrono';
+      if (bestBtn) {
+        bestBtn.style.background = isChrono ? 'transparent' : '#fde047';
+        bestBtn.style.color = isChrono ? '#f1f5f9' : '#111827';
+        bestBtn.setAttribute('aria-pressed', isChrono ? 'false' : 'true');
+      }
+      if (chronoBtn) {
+        chronoBtn.style.background = isChrono ? '#fde047' : 'transparent';
+        chronoBtn.style.color = isChrono ? '#111827' : '#f1f5f9';
+        chronoBtn.setAttribute('aria-pressed', isChrono ? 'true' : 'false');
+      }
+    }
+
+    function setReelOrderMode(nextMode) {
+      const normalized = (nextMode === 'chrono' || nextMode === 'chronological' || nextMode === 'game') ? 'chrono' : 'best';
+      activeReelOrderMode = normalized;
+      syncAutoReelOrderPillUI();
+      if (activeReelSourceType === 'player' && activePlayerReelTarget) {
+        startPlayerReel(activePlayerReelTarget.visualOutfit, activePlayerReelTarget.crewName, normalized);
+        return;
+      }
+      if (activeReelSourceType === 'top5') {
+        startTop5Reel(normalized);
+        return;
+      }
+      filterCuTeamHighlights(normalized);
+    }
+
+    function filterCuTeamHighlights(orderMode = activeReelOrderMode || 'best') {
+      const normalizedOrder = (orderMode === 'chrono' || orderMode === 'chronological' || orderMode === 'game') ? 'chrono' : 'best';
+      activeReelOrderMode = normalizedOrder;
+      activeReelSourceType = 'team_highlights';
+      syncAutoReelOrderPillUI();
+
       const gSelect = document.getElementById('gameFilter');
+      const tSelect = document.getElementById('typeFilter');
       if (gSelect && Array.from(gSelect.options).some(o => o.value === 'CU_HIGHLIGHTS')) {
         gSelect.value = 'CU_HIGHLIGHTS';
+        if (tSelect && (tSelect.value.startsWith('TOV') || tSelect.value === 'MISS' || tSelect.value === 'SHOTS_ALL')) {
+          tSelect.value = 'ALL';
+        }
+      } else if (gSelect && !activeMajesticGame) {
+        gSelect.value = 'ALL';
+        if (tSelect) tSelect.value = 'MADE';
       }
       renderPlays();
-      const cuHighlights = getAllPlaysSorted().filter(p => p.isCu && isHighlightEligiblePlay(p));
-      // Lead with Elite Charges Drawn (CHG) & non-FT buckets/stops; late-game clutch FTs stay at the end
-      const nonFt = cuHighlights.filter(p => !p.tags.includes('FT'));
-      const chargesFirst = nonFt.filter(p => p.tags.includes('CHG'));
-      const otherNonFt = nonFt.filter(p => !p.tags.includes('CHG'));
-      const clutchFt = cuHighlights.filter(p => p.tags.includes('FT'));
-      const orderedHighlights = [...chargesFirst, ...otherNonFt, ...clutchFt];
+
+      const allPlays = getAllPlaysSorted();
+      const orderedHighlights = getSelectedTeamHighlights(normalizedOrder);
       if (orderedHighlights.length > 0) {
-        autoReelQueue = orderedHighlights.slice(0, 15).map(p => ({ s: p.s, t: p.t, label: `${p.player} — ${p.desc}` }));
+        const teamTitle = activeMajesticGame
+          ? ((activeMajesticGame.config && activeMajesticGame.config.cu_team_name) || 'Campbell United')
+          : 'Campbell Park Pickup';
+        const modeBadge = normalizedOrder === 'chrono' ? 'GAME ORDER' : 'BEST PLAYS';
+        autoReelQueue = buildHighlightReelQueue(orderedHighlights, allPlays, {
+          limit: 15,
+          coalesceFastBreaks: true,
+          labelFormatter: (p) => `${displayPlayerName(p.player)} — ${p.desc}`
+        });
         autoReelIdx = 0;
-        autoReelLabel = 'CAMPBELL UNITED TEAM HIGHLIGHTS';
+        autoReelLabel = `${teamTitle.toUpperCase()} HIGHLIGHTS • ${modeBadge}`;
         playCurrentReelItem();
       }
     }
@@ -4533,7 +5067,7 @@
             const bBg = isScore ? 'rgba(34,197,94,0.15)' : 'rgba(249,115,22,0.15)';
             const bBd = isScore ? 'rgba(74,222,128,0.45)' : 'rgba(251,146,60,0.45)';
             const bCol = isScore ? '#bbf7d0' : '#fed7aa';
-            return `<button type="button" onclick="seekTo(${Number(cl.s) || 0}, true)" style="cursor:pointer;background:${bBg};border:1px solid ${bBd};color:${bCol};font-size:0.7rem;font-weight:800;padding:2px 7px;border-radius:999px;">🎬 ${escapeHtml(cl.t)} ${escapeHtml(cl.label)}</button>`;
+            return `<button type="button" onclick="seekTo(${Number(cl.splash_s ?? cl.s) || 0}, true)" style="cursor:pointer;background:${bBg};border:1px solid ${bBd};color:${bCol};font-size:0.7rem;font-weight:800;padding:2px 7px;border-radius:999px;">🎬 ${escapeHtml(cl.t)} ${escapeHtml(cl.label)}</button>`;
           }).join('');
           return `
             <div style="background:#0d1526;border:1px solid #223049;border-radius:8px;padding:8px 10px;">
@@ -5421,7 +5955,9 @@
     async function jumpFromAnalyticsToPlay(sessionId, sec) {
       await switchGameSession(sessionId);
       setTimeout(() => {
-        seekTo(Number(sec) || 0, true);
+        const rawSec = Number(sec) || 0;
+        const matched = getAllPlaysSorted().find(p => p.s === rawSec);
+        seekTo(matched ? Number(matched.splashS ?? rawSec) : rawSec, true, matched || null);
       }, 280);
     }
 
@@ -5778,8 +6314,7 @@
       const reelUrl = 'https://storage.googleapis.com/basketball-highlights-store/majestic/reels/2026-11-08_CU_vs_Ricecookers_G4_OT_Win_Reel.mp4?v=1080p1';
       const localReelUrl = '/majestic_games/reels/2026-02-01_NOT_LOCAL_REEL_PLACEHOLDER';
       const localActual = '/majestic_games/reels/2026-11-08_CU_vs_Ricecookers_G4_OT_Win_Reel.mp4?v=1080p1';
-      const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      videoEl.src = isLocalHost ? localActual : reelUrl;
+      videoEl.src = shouldTryLocalServerVideo() ? localActual : reelUrl;
       videoEl.onerror = () => {
         if (videoEl.src !== reelUrl) {
           videoEl.src = reelUrl;
@@ -5790,6 +6325,8 @@
       playReelWithMutedFallback();
       const banner = document.getElementById('autoReelBanner');
       const txt = document.getElementById('autoReelText');
+      activeReelSourceType = 'mp4_reel';
+      syncAutoReelOrderPillUI();
       if (banner) banner.style.display = 'flex';
       if (txt) txt.textContent = '🎬 PLAYING CAMPBELL UNITED 66, RICECOOKERS 63 (OT) COMEBACK REEL (14 PLAYS • 1080p FULL HD • #44 CHRISTIAN 61-61 BUZZER 3PT + #20 SHANE OT WINNER!)';
       activeReelCardKey = 'cu_ot_reel';
@@ -5812,8 +6349,7 @@
       stopAutoReel();
       const reelUrl = 'https://storage.googleapis.com/basketball-highlights-store/majestic/reels/2026-02-01_C7_Mo_Winter26_Reel.mp4?v=1080p1';
       const localReelUrl = '/majestic_games/reels/2026-02-01_C7_Mo_Winter26_Reel.mp4?v=1080p1';
-      const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      videoEl.src = isLocalHost ? localReelUrl : reelUrl;
+      videoEl.src = shouldTryLocalServerVideo() ? localReelUrl : reelUrl;
       videoEl.onerror = () => {
         if (videoEl.src !== reelUrl) {
           videoEl.src = reelUrl;
@@ -5824,6 +6360,8 @@
       playReelWithMutedFallback();
       const banner = document.getElementById('autoReelBanner');
       const txt = document.getElementById('autoReelText');
+      activeReelSourceType = 'mp4_reel';
+      syncAutoReelOrderPillUI();
       if (banner) banner.style.display = 'flex';
       if (txt) txt.textContent = '🎬 PLAYING #2 MOHAMED CREW 7 WINTER \'26 REEL (14 PLAYS • 1080p FULL HD • 58 PTS, 10× 3PM, 30 REB, 10 AST)';
       activeReelCardKey = 'mo_c7_reel';
@@ -5846,8 +6384,7 @@
       stopAutoReel();
       const reelUrl = 'https://storage.googleapis.com/basketball-highlights-store/majestic/reels/2026-11-01_WTN_Mo_Highlight_Reel.mp4?v=1080p3';
       const localReelUrl = '/majestic_games/reels/2026-11-01_WTN_Mo_Highlight_Reel.mp4?v=1080p3';
-      const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      videoEl.src = isLocalHost ? localReelUrl : reelUrl;
+      videoEl.src = shouldTryLocalServerVideo() ? localReelUrl : reelUrl;
       videoEl.onerror = () => {
         if (videoEl.src !== reelUrl) {
           videoEl.src = reelUrl;
@@ -5858,6 +6395,8 @@
       playReelWithMutedFallback();
       const banner = document.getElementById('autoReelBanner');
       const txt = document.getElementById('autoReelText');
+      activeReelSourceType = 'mp4_reel';
+      syncAutoReelOrderPillUI();
       if (banner) banner.style.display = 'flex';
       if (txt) txt.textContent = '🎬 PLAYING #2 MO HOLIDAY \'26 HIGHLIGHT REEL (14 PLAYS • 1080p FULL HD • G2 3× FGM, G3 5× 3PT & G4 55-53 WIN!)';
       activeReelCardKey = 'mo_wtn_reel';
@@ -6299,16 +6838,19 @@
         ytPlayer = new window.YT.Player('ytEmbedIframe', {
           events: {
             onReady: () => {
+              if (autoReelQueue.length > 0 && ytPlayer && typeof ytPlayer.playVideo === 'function') {
+                try { ytPlayer.playVideo(); } catch (_) {}
+              }
               if (ytTimePollTimer) clearInterval(ytTimePollTimer);
               ytTimePollTimer = setInterval(() => {
                 if (mode !== 'yt' || !ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
-                const cur = Math.floor(Number(ytPlayer.getCurrentTime()) || 0);
+                const cur = Number(ytPlayer.getCurrentTime()) || 0;
                 if (cur > 0) {
                   updateLiveScoreboard(cur);
                   const tipInp = document.getElementById('ytAnchorMmSsInput');
-                  if (tipInp && document.activeElement !== tipInp) tipInp.value = fmtSecMmSs(cur);
+                  if (tipInp && document.activeElement !== tipInp) tipInp.value = fmtSecMmSs(Math.floor(cur));
                 }
-              }, 350);
+              }, 280);
             }
           }
         });
@@ -6333,9 +6875,11 @@
       activeYtVideoId = targetVid;
       const ytCont = document.getElementById('ytPlayerContainer');
       const startInt = Math.max(0, Math.floor(Number(startSec) || 0));
+      const autoplayParam = autoReelQueue.length > 0 ? '&autoplay=1' : '';
       const originParam = (window.location.origin && window.location.origin.startsWith('http')) ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
+      ytPlayer = null;
       if (ytCont && targetVid) {
-        ytCont.innerHTML = `<iframe id="ytEmbedIframe" title="Campbell United Synced YouTube Game Film" src="https://www.youtube.com/embed/${encodeURIComponent(targetVid)}?enablejsapi=1&playsinline=1&rel=0&start=${startInt}${originParam}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:0;display:block;"></iframe>`;
+        ytCont.innerHTML = `<iframe id="ytEmbedIframe" title="Campbell United Synced YouTube Game Film" src="https://www.youtube.com/embed/${encodeURIComponent(targetVid)}?enablejsapi=1&playsinline=1&rel=0&start=${startInt}${autoplayParam}${originParam}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:0;display:block;"></iframe>`;
       }
       ensureYouTubeApiScript();
       if (window.YT && window.YT.Player) setTimeout(bindActiveYouTubeIframePlayer, 80);
@@ -6849,9 +7393,11 @@
           dlBtn.download = '20261031_full_game.mp4';
         }
         if (top5Title) top5Title.textContent = 'CAMPBELL PARK PLAYS OF THE RUN';
+        const pickupHlCount = getSelectedTeamHighlights('best').length;
         if (gSelect) {
           gSelect.innerHTML = `
             <option value="ALL">All Segments (Full Video)</option>
+            <option value="CU_HIGHLIGHTS">🏀 Pickup Highlights (${pickupHlCount})</option>
             <option value="G1">00:00–06:20 Game 1 (to 12 — Ends 9–12)</option>
             <option value="G2">06:42–23:05 Game 2 (to 15 — Ends 15–14)</option>
             <option value="G3">29:01–37:34 Game 3 (after Shootaround)</option>
@@ -6859,12 +7405,13 @@
         }
         if (chapterBar) {
           chapterBar.innerHTML = `
+            <span class="chapter-pill" style="background:#990000;color:#fff;font-weight:800;" onclick="filterCuTeamHighlights()">🎬 Auto-Play Pickup Highlights</span>
             <span class="chapter-pill" onclick="seekTo(1, false)">00:01 Opening Layup</span>
             <span class="chapter-pill" onclick="seekTo(404, true)">06:44 Full Game Tip-Off</span>
-            <span class="chapter-pill" onclick="seekTo(539, true)">08:54 Damien Steal &amp; Fast-Break</span>
+            <span class="chapter-pill" onclick="seekTo(539.2, true)">08:54 Damien Steal &amp; Fast-Break</span>
             <span class="chapter-pill" onclick="seekTo(975, false)">16:15 Mid-Game Check (13-8)</span>
-            <span class="chapter-pill" onclick="seekTo(1355, true)">22:35 Rock → Timor Jumper</span>
-            <span class="chapter-pill" onclick="seekTo(1385, true)">23:05 Kenny Game-Winner! 🔥</span>
+            <span class="chapter-pill" onclick="seekTo(1356.2, true)">22:35 Rock → Timor Jumper</span>
+            <span class="chapter-pill" onclick="seekTo(1385.5, true)">23:05 Kenny Game-Winner! 🔥</span>
             <span class="chapter-pill" onclick="seekTo(1390, false)">23:10 Shootaround Break</span>
             <span class="chapter-pill" onclick="seekTo(1758, true)">29:18 Game 2 Tip-Off</span>
             <span class="chapter-pill" onclick="seekTo(2238, true)">37:18 Brian Bounce Runner</span>
@@ -6906,14 +7453,14 @@
       const tipoffMmSs = cfg.tipoff_mmss || fmtSecMmSs(tipoffSec);
       const gcsUrl = cfg.video_url || `https://storage.googleapis.com/basketball-highlights-store/majestic/${activeSessionId}.mp4`;
       const localUrl = `/majestic_games/${activeSessionId}.mp4`;
-      const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      const useLocalVideo = shouldTryLocalServerVideo();
 
       if (isDirectMp4) {
         setFilmPlaybackSurface('local');
         const effectiveTip = ytId ? tipoffSec : 0;
         const gcsPlayUrl = effectiveTip > 0 ? `${gcsUrl}#t=${effectiveTip}` : gcsUrl;
         const localPlayUrl = effectiveTip > 0 ? `${localUrl}#t=${effectiveTip}` : localUrl;
-        videoEl.src = isLocalHost ? localPlayUrl : gcsPlayUrl;
+        videoEl.src = useLocalVideo ? localPlayUrl : gcsPlayUrl;
         const cueToTipoff = () => {
           const curV = videoEl.currentSrc || videoEl.src || '';
           if (!curV.includes('/reels/') && curV.includes(activeSessionId) && pendingSeekTarget === null && effectiveTip > 0 && videoEl.currentTime < effectiveTip - 5) {
@@ -6964,7 +7511,7 @@
         const m = String(c || '').match(/^(\d+):(\d+)$/);
         return m ? (Number(m[1]) * 60 + Number(m[2])) : 999;
       };
-      BASE_PLAYS = (gData.events || []).map((ev, evIdx) => {
+      BASE_PLAYS = (gData.events || []).map((ev, evIdx, evArr) => {
         const mappedTags = [];
         const rawTags = ev.tags || [];
         const isCvRecoveredMiss = Boolean(ev.is_cv_recovered_miss || rawTags.includes('CV_FILM_MISS'));
@@ -7000,25 +7547,64 @@
         const isFt = mappedTags.includes('FT');
         const isFgMake = mappedTags.includes('MADE') && !isFt;
         const isFgMiss = isExplicitMiss && !isFt;
+        const clkSec = parseClkSec(ev.game_clock);
+        const scoreMargin = Math.abs((Number(ev.cu_score) || 0) - (Number(ev.opp_score) || 0));
         const isClutchFt = isFt && mappedTags.includes('MADE') &&
           (ev.period === '2nd Half' || ev.period === 'Overtime') &&
-          parseClkSec(ev.game_clock) <= 90 &&
-          Math.abs((Number(ev.cu_score) || 0) - (Number(ev.opp_score) || 0)) <= 6;
+          clkSec <= 90 &&
+          scoreMargin <= 6;
 
         const rawSec = Number(ev.s ?? (evIdx + 1));
-        const exactVideoSec = ev.video_s != null && !isNaN(Number(ev.video_s)) ? Number(ev.video_s) : rawSec;
+        const splashS = isPaperMode ? rawSec : resolveEventSplashS(ev, rawSec);
+        const reelEndS = (!isPaperMode && ev.reel_end_s != null && !isNaN(Number(ev.reel_end_s)) && Number(ev.reel_end_s) > splashS)
+          ? Number(ev.reel_end_s)
+          : Number((splashS + 3.2).toFixed(2));
         const tovLeadSec = (!isPaperMode && isTovEv) ? Math.max(0, rawSec - 6) : rawSec;
         const tovLeadMmSs = isPaperMode
           ? (ev.t || `#${evIdx + 1}`)
-          : (isTovEv ? fmtSecMmSs(tovLeadSec) : (ev.t || fmtSecMmSs(rawSec)));
+          : (isTovEv ? fmtSecMmSs(tovLeadSec) : (ev.t || fmtSecMmSs(splashS)));
         const playKeyStr = String(ev.play_key || ev.statlog_id || ev.id || `${rawSec}_${evIdx}`);
         const attrTier = String(ev.attribution_tier || '');
+        const isBlock = rawTags.includes('BLK') || /^Block$/i.test(ev.action || '') || (mappedTags.includes('DEF') && !isChargeEv && /\b(block|swat|reject|rejection)\b/i.test(ev.desc || ''));
+        const isSteal = !isChargeEv && !isBlock && (rawTags.includes('STL') || /^Steal$/i.test(ev.action || '') || mappedTags.includes('DEF'));
+
+        let isAnd1 = Boolean(ev.is_and1 || /\band-1\b|\band 1\b/i.test(ev.desc || ''));
+        if (!isAnd1 && isFgMake) {
+          const n1 = evArr[evIdx + 1];
+          const n2 = evArr[evIdx + 2];
+          const checkFoulOrFt = (nx) => {
+            if (!nx || nx.period !== ev.period) return false;
+            const nxSplash = resolveEventSplashS(nx, nx.s);
+            const dtVid = Math.abs(nxSplash - splashS);
+            const dtClk = Math.abs(clkSec - parseClkSec(nx.game_clock));
+            const oppFoul = Boolean(nx.is_cu) !== Boolean(ev.is_cu) && /foul/i.test(nx.action || '') && (dtVid <= 6.5 || dtClk <= 3);
+            const samePlayerFt = Boolean(nx.player && ev.player && nx.player === ev.player) && (/^FT /i.test(nx.action || '') || (nx.tags || []).includes('FT')) && dtClk <= 25;
+            return oppFoul || samePlayerFt;
+          };
+          if ((n1 && checkFoulOrFt(n1)) && (
+            (n2 && Boolean(n2.player && ev.player && n2.player === ev.player) && (/^FT /i.test(n2.action || '') || (n2.tags || []).includes('FT'))) ||
+            (n1 && Boolean(n1.is_cu) !== Boolean(ev.is_cu) && /foul/i.test(n1.action || ''))
+          )) {
+            isAnd1 = true;
+          }
+        }
+
+        const isSecondHalf = ev.period === '2nd Half';
+        const isFinal90sClutch = (isFgMake || isChargeEv || isBlock || isSteal) && isSecondHalf && clkSec <= 90 && scoreMargin <= 6;
+        const isLateClutch4m = (isFgMake || isChargeEv || isBlock || isSteal) && isSecondHalf && clkSec <= 240 && scoreMargin <= 6;
+        const serverHlScore = Number(ev.highlight_score || 0);
 
         return {
           playKey: playKeyStr,
+          statlogId: ev.statlog_id ?? null,
           g: ev.period === '1st Half' ? 'H1' : (ev.period === 'Overtime' || ev.period === 'OT') ? 'OT' : 'H2',
           isCu: !!ev.is_cu,
           isClutchFt,
+          isAnd1,
+          isBlock,
+          isSteal,
+          isFinal90sClutch,
+          isLateClutch4m,
           isPaperOrderOnly: isPaperMode,
           isCvRecoveredMiss,
           isShotMiss: isFgMiss,
@@ -7028,7 +7614,11 @@
           attributionTier: attrTier,
           candidatePlayers: Array.isArray(ev.candidate_players) ? ev.candidate_players : [],
           contactSheet: ev.contact_sheet || null,
-          videoS: isTovEv ? tovLeadSec : exactVideoSec,
+          splashS,
+          reelEndS,
+          serverHighlightScore: serverHlScore,
+          highlightScore: serverHlScore,
+          videoS: isTovEv ? tovLeadSec : splashS,
           segLabel: isPaperMode
             ? `${ev.period || 'Scorebook'}${ev.game_clock && ev.game_clock !== '00:00' ? ' (' + ev.game_clock + ')' : ' • Official Stat Sequence'}`
             : `${ev.period || 'Game'}${ev.game_clock && ev.game_clock !== '00:00' ? ' (' + ev.game_clock + ')' : ''}${ev.wall_clock ? ' • Wall ' + ev.wall_clock : ''}`,
@@ -7049,20 +7639,64 @@
           isMajesticVerified: ev.isMajesticVerified !== false && attrTier !== 'NEEDS_COLLAB_VERIFY'
         };
       });
+      BASE_PLAYS.forEach(p => {
+        if (!(p.highlightScore > 0)) {
+          p.highlightScore = computePlayExcitementScore(p, BASE_PLAYS);
+        }
+      });
 
-      const teamTop5 = (gData.top5_team_events && gData.top5_team_events.length > 0)
-        ? gData.top5_team_events
-        : (gData.events || []).filter(ev => ev.is_cu && (ev.action === 'Charge Drawn' || (ev.tags || []).includes('CHG') || ev.pts_added >= 2 || ev.action === 'Steal' || ev.action === 'Block')).slice(0, 5);
-
-      TOP_5_PLAYS = teamTop5.slice(0, 5).map((ev, idx) => ({
-        rank: `#${idx + 1}`,
-        t: ev.t || fmtSecMmSs(ev.s || 0),
-        s: ev.s ?? idx,
-        player: ev.player || 'Campbell United',
-        tags: (ev.action === 'Charge Drawn' || (ev.tags || []).includes('CHG')) ? ['CHG', 'DEF', 'SPECIAL'] : ev.pts_added === 3 ? ['MADE', '3PT'] : ev.pts_added === 2 ? ['MADE'] : ['DEF'],
-        desc: ev.desc || '',
-        title: `${ev.desc || ''} (${ev.cu_score}–${ev.opp_score})`
-      }));
+      if (gData.top5_team_events && gData.top5_team_events.length > 0) {
+        TOP_5_PLAYS = gData.top5_team_events.slice(0, 5).map((ev, idx) => {
+          const sp = isPaperMode ? Number(ev.s ?? idx) : resolveEventSplashS(ev, ev.s ?? idx);
+          const re = (!isPaperMode && ev.reel_end_s != null && !isNaN(Number(ev.reel_end_s)) && Number(ev.reel_end_s) > sp)
+            ? Number(ev.reel_end_s)
+            : Number((sp + 3.2).toFixed(2));
+          const pKey = String(ev.play_key || ev.statlog_id || ev.id || '');
+          const matchedBase = BASE_PLAYS.find(bp =>
+            (pKey && bp.playKey === pKey) ||
+            Math.abs(Number(bp.splashS ?? bp.s) - sp) <= 1.8
+          );
+          return {
+            rank: `#${idx + 1}`,
+            t: ev.t || fmtSecMmSs(sp),
+            s: ev.s ?? Math.round(sp),
+            playS: matchedBase ? matchedBase.s : (ev.s ?? Math.round(sp)),
+            playKey: matchedBase ? matchedBase.playKey : pKey,
+            g: matchedBase ? matchedBase.g : (ev.period === '1st Half' ? 'H1' : (ev.period === 'Overtime' || ev.period === 'OT') ? 'OT' : 'H2'),
+            segLabel: matchedBase ? matchedBase.segLabel : (ev.period || ''),
+            splashS: sp,
+            reelEndS: matchedBase ? Math.max(re, Number(matchedBase.reelEndS || 0)) : re,
+            isAnd1: Boolean(ev.is_and1 || (matchedBase && matchedBase.isAnd1)),
+            highlightScore: Math.max(Number(ev.highlight_score || 0), matchedBase ? Number(matchedBase.highlightScore || 0) : 0),
+            player: ev.player || (cfg.cu_team_name || 'Campbell United'),
+            tags: (ev.action === 'Charge Drawn' || (ev.tags || []).includes('CHG')) ? ['CHG', 'DEF', 'SPECIAL'] : ev.pts_added === 3 ? ['MADE', '3PT'] : ev.pts_added === 2 ? ['MADE'] : ['DEF'],
+            desc: ev.desc || '',
+            title: `${ev.desc || ''} (${ev.cu_score}–${ev.opp_score})`
+          };
+        });
+      } else {
+        const fallbackTop = [...BASE_PLAYS]
+          .filter(bp => bp.isCu && isHighlightEligiblePlay(bp))
+          .sort((a, b) => (b.highlightScore - a.highlightScore) || (Number(b.splashS ?? b.s) - Number(a.splashS ?? a.s)))
+          .slice(0, 5);
+        TOP_5_PLAYS = fallbackTop.map((bp, idx) => ({
+          rank: `#${idx + 1}`,
+          t: bp.t,
+          s: bp.s,
+          playS: bp.s,
+          playKey: bp.playKey,
+          g: bp.g,
+          segLabel: bp.segLabel,
+          splashS: bp.splashS,
+          reelEndS: bp.reelEndS,
+          isAnd1: bp.isAnd1,
+          highlightScore: bp.highlightScore,
+          player: bp.player,
+          tags: bp.tags,
+          desc: bp.desc,
+          title: `${bp.desc}${bp.s12 ? ' (' + bp.s12.replace(/\s+/g, '') + ')' : ''}`
+        }));
+      }
 
       const parsedBox = [];
       const tables = gData.box_score_tables || [];
@@ -7139,16 +7773,13 @@
         renderPaperScorebookBanner(gData, parsedBox);
       }
 
-      const cuHighList = (gData.cu_highlight_events && gData.cu_highlight_events.length > 0)
-        ? gData.cu_highlight_events
-        : (gData.events || []).filter(e => e.is_cu && (e.action === 'Charge Drawn' || (e.tags || []).includes('CHG') || e.pts_added >= 2 || e.action === 'Steal' || e.action === 'Block')).slice(0, 14);
-
+      const selectedTeamHl = getSelectedTeamHighlights('best');
       const hasOt = BASE_PLAYS.some(p => p.g === 'OT');
       if (gSelect) {
         const evWord = isPaperMode ? 'Scorebook Entries' : 'Synced Events';
         gSelect.innerHTML = `
           <option value="ALL">All Plays (${BASE_PLAYS.length} ${evWord})</option>
-          <option value="CU_HIGHLIGHTS">🏀 ${escapeHtml(cfg.cu_team_name || 'Campbell United')} Highlights (${cuHighList.length})</option>
+          <option value="CU_HIGHLIGHTS">🏀 ${escapeHtml(cfg.cu_team_name || 'Campbell United')} Highlights (${selectedTeamHl.length})</option>
           <option value="H1">1st Half Only</option>
           <option value="H2">2nd Half Only</option>
           ${hasOt ? '<option value="OT">Overtime Only</option>' : ''}
@@ -7159,7 +7790,7 @@
         if (isPaperMode) {
           chapterBar.innerHTML = `
             <span class="chapter-pill" style="background:#1e293b;color:#fde68a;font-weight:800;border-color:rgba(251,191,36,0.45);" onclick="document.getElementById('lowerStatsSection')?.scrollIntoView({behavior:'smooth'})">📊 Jump to Full Official Box Score</span>
-            <span class="chapter-pill" onclick="setPbpViewTab('HIGHLIGHTS')">🏀 Filter ${escapeHtml(cfg.cu_team_name || 'Campbell United')} Buckets (${cuHighList.length})</span>
+            <span class="chapter-pill" onclick="setPbpViewTab('HIGHLIGHTS')">🏀 Filter ${escapeHtml(cfg.cu_team_name || 'Campbell United')} Buckets (${selectedTeamHl.length})</span>
             <span class="chapter-pill" onclick="setPrimaryHubTab('seasons')">🏆 All 13 Seasons Schedule</span>
           `;
         } else {
@@ -7185,9 +7816,12 @@
                 : activeSessionId === '2026-10-18_SB_vs_Tandoori_Eugene29'
                   ? `<a class="chapter-pill" href="https://storage.googleapis.com/basketball-highlights-store/majestic/reels/2026-10-18_SB_vs_Tandoori_Eugene29_Highlights.mp4" target="_blank" download="2026-10-18_SB_vs_Tandoori_Eugene29_Highlights.mp4" style="background:linear-gradient(135deg,#059669,#047857);color:#fff;font-weight:800;text-decoration:none;border-color:#6ee7b7;">🔥 Download #99 Eugene Kim 29-PT (5× 3PM) Reel MP4</a>`
                   : '';
-          const teamPills = cuHighList.slice(0, 12).map(ev => {
-            const shortAct = (ev.action === 'Charge Drawn' || (ev.tags || []).includes('CHG')) ? '🛡️ CHG' : ev.pts_added === 3 ? '🎯 3PT' : ev.pts_added === 2 ? '🏀 2PT' : ev.action === 'Steal' ? '🔒 STL' : ev.action === 'Block' ? '🚫 BLK' : '🔥 FT';
-            return `<span class="chapter-pill" style="border-color:#fde68a;color:#fde68a;" onclick="seekTo(${ev.s}, true)">${ev.t || fmtSecMmSs(ev.s)} ${escapeHtml(ev.player)} ${shortAct} (${ev.cu_score}-${ev.opp_score})</span>`;
+          const teamPills = selectedTeamHl.slice(0, 12).map(pl => {
+            const pTags = pl.tags || [];
+            const shortAct = pTags.includes('CHG') ? '🛡️ CHG' : pTags.includes('3PT') ? '🎯 3PT' : pl.isAnd1 ? '💪 AND-1' : pTags.includes('MADE') && !pTags.includes('FT') ? '🏀 2PT' : pl.isBlock ? '🚫 BLK' : pTags.includes('DEF') ? '🔒 STL' : '🔥 FT';
+            const pillSplash = Number(pl.splashS ?? pl.s ?? 0);
+            const scoreCompact = String(pl.s12 || '').replace(/\s*–\s*/g, '-');
+            return `<span class="chapter-pill" style="border-color:#fde68a;color:#fde68a;" onclick="seekTo(${pillSplash}, true)">${pl.t || fmtSecMmSs(pillSplash)} ${escapeHtml(pl.player)} ${shortAct} (${escapeHtml(scoreCompact)})</span>`;
           }).join('');
           const shotChartPill = (gData.shot_chart && gData.shot_chart.shots && gData.shot_chart.shots.length > 0)
             ? `<span class="chapter-pill" style="background:#0369a1;color:#fff;font-weight:800;border-color:#38bdf8;" onclick="document.getElementById('singleGameShotChartMount')?.scrollIntoView({behavior:'smooth',block:'start'})">🎯 Interactive Shot Chart (${gData.shot_chart.zone_verified_fga} FGA)</span>`
@@ -7214,7 +7848,7 @@
       const blTrack = document.getElementById('bottomlineTrack');
       if (blTrack && TOP_5_PLAYS.length > 0) {
         blTrack.innerHTML = TOP_5_PLAYS.map(tp =>
-          `<span class="ticker-item" onclick="seekTo(${tp.s}, true)"><strong>${escapeHtml(tp.rank)} (${escapeHtml(tp.t)})</strong> ${escapeHtml(tp.desc)}</span>`
+          `<span class="ticker-item" onclick="seekTo(${Number(tp.splashS ?? tp.s ?? 0)}, true)"><strong>${escapeHtml(tp.rank)} (${escapeHtml(tp.t)})</strong> ${escapeHtml(tp.desc)}</span>`
         ).join('<span class="ticker-sep">•</span>');
       }
 
@@ -8415,26 +9049,36 @@
       }
       await switchPrimaryCuTab('film_room', true);
       await switchGameSession(gameSlug, false);
+      const loadedPlays = getAllPlaysSorted();
+      const matchedPlay = loadedPlays.find(pl =>
+        isHighlightEligiblePlay(pl) && (
+          Math.abs(Number(pl.splashS ?? pl.s) - targetSec) <= 2.5 ||
+          Number(pl.s) === Math.round(targetSec) ||
+          Number(pl.origS) === Math.round(targetSec)
+        )
+      );
+      const resolvedSplash = matchedPlay ? Number(matchedPlay.splashS ?? targetSec) : targetSec;
       if (window.history && window.history.replaceState) {
         const u = new URL(window.location.href);
-        u.searchParams.set('play', String(Math.round(targetSec)));
+        u.searchParams.set('play', String(Math.round(resolvedSplash)));
         window.history.replaceState({}, '', u.toString());
       }
       const applySeek = () => {
-        seekTo(targetSec, true);
+        seekTo(resolvedSplash, true, matchedPlay || null);
         if (mode === 'yt' && (!ytPlayer || typeof ytPlayer.seekTo !== 'function') && activeMajesticGame) {
           const prEl = document.getElementById('prerollToggle');
           const preRoll = (prEl && prEl.checked) ? PREROLL_SECONDS : 0;
-          const effStart = targetSec <= 2 ? 0.5 : Math.max(0, targetSec - preRoll);
+          const effStart = resolvedSplash <= 2 && preRoll > 0 ? 0.5 : Math.max(0, resolvedSplash - preRoll);
           const cfg = activeMajesticGame.config || {};
           const hasP2 = Boolean(cfg.yt_part2_id || activeMajesticGame.yt_part2_id);
+          const hasExplicitOffset = cfg.p2_game_sec_offset !== undefined && cfg.p2_game_sec_offset !== null;
           const h2Offset = Number(cfg.p2_game_sec_offset || 1200);
-          const adjStart = (hasP2 && activeYtPart === 'P2' && effStart >= h2Offset) ? Math.max(0, effStart - h2Offset) : effStart;
+          const adjStart = (hasP2 && activeYtPart === 'P2' && hasExplicitOffset && effStart >= h2Offset) ? Math.max(0, effStart - h2Offset) : effStart;
           activateYoutubePlaybackMode(activeMajesticGame, adjStart);
         }
       };
       applySeek();
-      setTimeout(() => seekTo(targetSec, true), 220);
+      setTimeout(() => seekTo(resolvedSplash, true, matchedPlay || null), 220);
     }
 
     async function openPlayerShotsInFilmRoom(playerIdOrName, shotTypeFilter = 'SHOTS_ALL', preferredGameSlug = '') {
@@ -8563,7 +9207,7 @@
           ${highlights.map(h => {
             const cat = String(h.category || 'BUCKET').toUpperCase();
             const st = catColorMap[cat] || catColorMap.BUCKET;
-            const vSec = Number(h.video_s || 0);
+            const vSec = Number(h.splash_s ?? h.video_s ?? 0);
             const mmss = fmtSecMmSs(Math.floor(vSec));
             const modeTag = h.playback_mode === 'local' ? '🎬 1080p MP4' : '📺 Synced YT';
             return `
@@ -9548,7 +10192,11 @@
       if (!gameSlug) return;
       await setPrimaryHubTab('film', true);
       await switchGameSession(gameSlug);
-      setTimeout(() => seekTo(Number(playSec) || 0, true), 180);
+      setTimeout(() => {
+        const rawSec = Number(playSec) || 0;
+        const matched = getAllPlaysSorted().find(p => p.s === rawSec);
+        seekTo(matched ? Number(matched.splashS ?? rawSec) : rawSec, true, matched || null);
+      }, 180);
     }
 
     async function collabVerifyQueueNudge(idx, deltaSec) {
@@ -10331,15 +10979,17 @@
       const effTop5 = getEffectiveTop5Plays();
       if (blTrack && effTop5.length > 0 && activeMajesticGame) {
         blTrack.innerHTML = effTop5.map(tp =>
-          `<span class="ticker-item" onclick="seekTo(${tp.s}, true)"><strong>${escapeHtml(tp.rank)} (${escapeHtml(tp.t)})</strong> ${escapeHtml(tp.desc)}</span>`
+          `<span class="ticker-item" onclick="seekTo(${Number(tp.splashS ?? tp.s ?? 0)}, true)"><strong>${escapeHtml(tp.rank)} (${escapeHtml(tp.t)})</strong> ${escapeHtml(tp.desc)}</span>`
         ).join('<span class="ticker-sep">•</span>');
       }
       const gSelect = document.getElementById('gameFilter');
-      if (gSelect && activeMajesticGame) {
+      if (gSelect) {
         const cuOpt = Array.from(gSelect.options).find(o => o.value === 'CU_HIGHLIGHTS');
         if (cuOpt) {
-          const liveCuHighCount = getAllPlaysSorted().filter(p => p.isCu && isHighlightEligiblePlay(p)).length;
-          const tName = (activeMajesticGame.config && activeMajesticGame.config.cu_team_name) || 'Campbell United';
+          const liveCuHighCount = getSelectedTeamHighlights(activeReelOrderMode).length;
+          const tName = activeMajesticGame
+            ? ((activeMajesticGame.config && activeMajesticGame.config.cu_team_name) || 'Campbell United')
+            : 'Pickup';
           cuOpt.textContent = `🏀 ${tName} Highlights (${liveCuHighCount})`;
         }
       }
@@ -10347,17 +10997,15 @@
       renderDropdownsAndBoxScore();
       renderPlays();
       if (lockedPlaySec !== null && Date.now() < lockedPlayUntil) {
-        updateLiveScoreboard(lockedPlaySec);
+        updateLiveScoreboard(lockedPlaySec, true);
       } else {
-        updateLiveScoreboard(videoEl.currentTime || 0);
+        updateLiveScoreboard(videoEl.currentTime || 0, true);
       }
     }
 
     function syncPbpTabState() {
       const allPlays = getAllPlaysSorted();
-      const hlCount = activeMajesticGame
-        ? allPlays.filter(p => p.isCu && isHighlightEligiblePlay(p)).length
-        : allPlays.filter(p => p.tags && (p.tags.includes('MADE') || p.tags.includes('CHG') || p.tags.includes('DEF') || p.tags.includes('SPECIAL'))).length;
+      const hlCount = getSelectedTeamHighlights(activeReelOrderMode).length;
 
       const tabAll = document.getElementById('pbpTabAll');
       const tabHl = document.getElementById('pbpTabHighlights');
@@ -10518,8 +11166,10 @@
       list.innerHTML = effectiveTop5.map(tp => {
         const fb = (feedbackState.plays || {})[String(tp.s)] || { fire_votes: 0 };
         const clipName = buildClipFilename(tp, tp.s);
+        const topSplash = Number(tp.splashS ?? tp.s ?? 0);
+        const clipStartSec = Math.round(topSplash);
         return `
-          <div class="top5-card" id="top5-s-${tp.s}" onclick="seekTo(${tp.s}, true)">
+          <div class="top5-card" id="top5-s-${tp.s}" onclick="seekTo(${topSplash}, true)">
             <div class="top5-rank">${tp.rank}</div>
             <div class="top5-time">${tp.t}</div>
             <div class="top5-text" title="${escapeHtml(tp.title)}">
@@ -10527,9 +11177,9 @@
             </div>
             <div class="top5-actions" onclick="event.stopPropagation()">
               <button class="mini-btn" onclick="votePlay(${tp.s}, 'fire')">🔥 ${fb.fire_votes || 0}</button>
-              <button class="mini-btn" onclick="sharePlayLink(${tp.s}, this)" title="Copy direct link to this highlight">🔗 Share</button>
-              <button class="mini-btn wa-btn" onclick="shareToWhatsApp(${tp.s}, this)" title="Share highlight to WhatsApp">📲 WhatsApp</button>
-              <a class="mini-btn dl-btn" href="/api/clip?game=${encodeURIComponent(activeSessionId)}&s=${tp.s}&dur=11&name=${encodeURIComponent(clipName)}" download="${clipName}.mp4">⬇️ Clip</a>
+              <button class="mini-btn" onclick="sharePlayLink(${clipStartSec}, this)" title="Copy direct link to this highlight">🔗 Share</button>
+              <button class="mini-btn wa-btn" onclick="shareToWhatsApp(${clipStartSec}, this)" title="Share highlight to WhatsApp">📲 WhatsApp</button>
+              <a class="mini-btn dl-btn" href="/api/clip?game=${encodeURIComponent(activeSessionId)}&s=${clipStartSec}&dur=11&name=${encodeURIComponent(clipName)}" download="${clipName}.mp4">⬇️ Clip</a>
             </div>
           </div>
         `;
@@ -10738,10 +11388,9 @@
     }
 
     function initVideoSource() {
-      const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      // On Cloud Run, stream directly from Google Cloud Storage Edge CDN (HTTP 206 byte ranges, zero FUSE latency).
-      // On localhost, stream from local server (20261031_full_game_web.mp4) with automatic fallback to GCS CDN.
-      videoEl.src = isLocalHost ? LOCAL_SERVER_VIDEO : PUBLIC_GCS_CDN_VIDEO;
+      // On Cloud Run (or isolated test ports without local multi-GB MP4s), stream directly from Google Cloud Storage Edge CDN (HTTP 206 byte ranges, zero FUSE latency).
+      // On localhost:8080, stream from local server (20261031_full_game_web.mp4) with automatic fallback to GCS CDN.
+      videoEl.src = shouldTryLocalServerVideo() ? LOCAL_SERVER_VIDEO : PUBLIC_GCS_CDN_VIDEO;
       videoEl.addEventListener('error', () => {
         if (videoEl.src !== PUBLIC_GCS_CDN_VIDEO) {
           videoEl.src = PUBLIC_GCS_CDN_VIDEO;
@@ -10758,6 +11407,7 @@
       window.eventTypeFilter = document.getElementById('typeFilter');
       loadFeedbackFromServer().then(() => handleUrlDeepLinks());
       videoEl.addEventListener('timeupdate', () => updateLiveScoreboard(videoEl.currentTime));
+      videoEl.addEventListener('seeked', () => updateLiveScoreboard(videoEl.currentTime));
     }
 
     function init() {
@@ -10916,38 +11566,47 @@
         PLAYERS.map(p => `<option value="${p.replace(/"/g, '&quot;')}">${escapeHtml(displayPlayerName(p))}</option>`).join('');
 
       const allPlays = getAllPlaysSorted();
+      const isTovFilter = type === 'TOV_CU' || type === 'TOV_OPP' || type === 'TOV_ALL';
+      const isShotOverrideFilter = type === 'SHOTS_ALL' || type === 'MISS';
 
-      const filtered = allPlays.filter(p => {
-        const fb = (feedbackState.plays || {})[String(p.s)] || { accurate_votes: 0, wrong_votes: 0, notes: [] };
-        const isTovFilter = type === 'TOV_CU' || type === 'TOV_OPP' || type === 'TOV_ALL';
-        const isShotOverrideFilter = type === 'SHOTS_ALL' || type === 'MISS';
-        if (g === 'CU_HIGHLIGHTS' && !isTovFilter && !isShotOverrideFilter) {
-          if (!p.isCu || !isHighlightEligiblePlay(p)) return false;
-        } else if (g !== 'ALL' && g !== 'CU_HIGHLIGHTS' && p.g !== g) {
-          return false;
+      let filtered;
+      if (g === 'CU_HIGHLIGHTS' && !isTovFilter && !isShotOverrideFilter && player === 'ALL' && type === 'ALL' && !q) {
+        filtered = getSelectedTeamHighlights(activeReelOrderMode);
+      } else {
+        const basePool = (g === 'CU_HIGHLIGHTS' && !isTovFilter && !isShotOverrideFilter)
+          ? getTeamHighlightEligiblePool(allPlays)
+          : allPlays;
+        filtered = basePool.filter(p => {
+          const fb = (feedbackState.plays || {})[String(p.s)] || { accurate_votes: 0, wrong_votes: 0, notes: [] };
+          if (g !== 'ALL' && g !== 'CU_HIGHLIGHTS' && p.g !== g) {
+            return false;
+          }
+          if (player !== 'ALL' && p.player !== player && canonicalPlayerName(p.player).toLowerCase() !== canonicalPlayerName(player).toLowerCase()) return false;
+          if (type === 'DISPUTED' && fb.wrong_votes === 0 && (!fb.notes || fb.notes.length === 0) && !p.isCustom) return false;
+          const isFgMakePlay = Boolean(p.isShotMake || (p.tags.includes('MADE') && !p.tags.includes('FT')));
+          const isFgMissPlay = Boolean(p.isShotMiss || p.isCvRecoveredMiss || (p.tags.includes('MISS') && !p.tags.includes('FT')));
+          if (type === 'SHOTS_ALL' && !(isFgMakePlay || isFgMissPlay)) return false;
+          if (type === 'MISS' && !isFgMissPlay) return false;
+          if (type === 'MADE' && !p.tags.includes('MADE')) return false;
+          if (type === '3PT' && !p.tags.includes('3PT')) return false;
+          if (type === 'PUTBACK' && !p.tags.includes('PUTBACK')) return false;
+          if (type === 'CHG' && !p.tags.includes('CHG')) return false;
+          if (type === 'DEF' && !p.tags.includes('DEF') && !p.tags.includes('CHG')) return false;
+          if (type === 'TOV_CU' && (!p.tags.includes('TOV') || !p.isCu)) return false;
+          if (type === 'TOV_OPP' && (!p.tags.includes('TOV') || p.isCu)) return false;
+          if (type === 'TOV_ALL' && !p.tags.includes('TOV')) return false;
+          if (q) {
+            const dispName = displayPlayerName(p.player).toLowerCase();
+            const inNotes = (fb.notes || []).some(n => (n.comment || '').toLowerCase().includes(q) || (n.author || '').toLowerCase().includes(q));
+            const tierTxt = String(p.attributionTier || '').toLowerCase();
+            if (!p.desc.toLowerCase().includes(q) && !dispName.includes(q) && !p.t.includes(q) && !tierTxt.includes(q) && !inNotes) return false;
+          }
+          return true;
+        });
+        if (g === 'CU_HIGHLIGHTS' && !isTovFilter && !isShotOverrideFilter && activeReelOrderMode !== 'chrono') {
+          filtered = [...filtered].sort((a, b) => (Number(b.highlightScore || 0) - Number(a.highlightScore || 0)) || (Number(b.splashS ?? b.s) - Number(a.splashS ?? a.s)));
         }
-        if (player !== 'ALL' && p.player !== player && canonicalPlayerName(p.player).toLowerCase() !== canonicalPlayerName(player).toLowerCase()) return false;
-        if (type === 'DISPUTED' && fb.wrong_votes === 0 && (!fb.notes || fb.notes.length === 0) && !p.isCustom) return false;
-        const isFgMakePlay = Boolean(p.isShotMake || (p.tags.includes('MADE') && !p.tags.includes('FT')));
-        const isFgMissPlay = Boolean(p.isShotMiss || p.isCvRecoveredMiss || (p.tags.includes('MISS') && !p.tags.includes('FT')));
-        if (type === 'SHOTS_ALL' && !(isFgMakePlay || isFgMissPlay)) return false;
-        if (type === 'MISS' && !isFgMissPlay) return false;
-        if (type === 'MADE' && !p.tags.includes('MADE')) return false;
-        if (type === '3PT' && !p.tags.includes('3PT')) return false;
-        if (type === 'PUTBACK' && !p.tags.includes('PUTBACK')) return false;
-        if (type === 'CHG' && !p.tags.includes('CHG')) return false;
-        if (type === 'DEF' && !p.tags.includes('DEF') && !p.tags.includes('CHG')) return false;
-        if (type === 'TOV_CU' && (!p.tags.includes('TOV') || !p.isCu)) return false;
-        if (type === 'TOV_OPP' && (!p.tags.includes('TOV') || p.isCu)) return false;
-        if (type === 'TOV_ALL' && !p.tags.includes('TOV')) return false;
-        if (q) {
-          const dispName = displayPlayerName(p.player).toLowerCase();
-          const inNotes = (fb.notes || []).some(n => (n.comment || '').toLowerCase().includes(q) || (n.author || '').toLowerCase().includes(q));
-          const tierTxt = String(p.attributionTier || '').toLowerCase();
-          if (!p.desc.toLowerCase().includes(q) && !dispName.includes(q) && !p.t.includes(q) && !tierTxt.includes(q) && !inNotes) return false;
-        }
-        return true;
-      });
+      }
 
       const list = document.getElementById('playList');
       list.innerHTML = filtered.map(p => {
@@ -11036,7 +11695,10 @@
           : [];
         const heroTeamShort = (activeMajesticGame && activeMajesticGame.config && activeMajesticGame.config.cu_team_name) || 'CU';
 
-        const seekSec = p.videoS != null ? Number(p.videoS) : Number(p.s);
+        const seekSec = p.tags.includes('TOV')
+          ? Number(p.videoS ?? p.s)
+          : Number(p.splashS ?? p.videoS ?? p.s);
+        const calibSplashSec = Number(p.splashS ?? p.s);
         const clipSec = Math.max(0, Math.round(seekSec));
         const editKey = String(p.playKey || p.s);
         const isCardEditOpen = Boolean(openCardEdits[editKey] || openCardEdits[p.s]);
@@ -11067,12 +11729,12 @@
             <div class="play-actions-bar">
               <div class="action-btns">
                 <button class="mini-btn" onclick="votePlay(${p.s}, 'fire')">🔥 (${fb.fire_votes || 0})</button>
-                <button class="mini-btn wa-btn" onclick="shareToWhatsApp(${p.s}, this)" title="Share play to WhatsApp">📲 WhatsApp</button>
+                <button class="mini-btn wa-btn" onclick="shareToWhatsApp(${clipSec}, this)" title="Share play to WhatsApp">📲 WhatsApp</button>
                 ${needsMissVerify ? `<button class="mini-btn" style="border-color:rgba(251,191,36,0.65);color:#fde68a;font-weight:800;" onclick="toggleMissCardVerify('${escapeJsAttr(editKey)}', ${seekSec})">🤝 Verify Shooter</button>` : ''}
                 <button class="mini-btn" onclick="toggleCardEditMode('${escapeJsAttr(editKey)}')" title="Sync shot timestamp, reassign scorer/shooter, or log a note">✏️ Fix</button>
-                <button class="mini-btn ok-btn play-calib-only" onclick="${isCvMiss ? `collabVerifyMissInFilmRoom('${escapeJsAttr(editKey)}', ${seekSec}, ${p.origS !== undefined ? p.origS : p.s}, '${escapeJsAttr(p.player)}', ${missVal})` : `collabConfirmPlay('${escapeJsAttr(editKey)}', ${p.s}, ${p.origS !== undefined ? p.origS : p.s}, '${escapeJsAttr(p.player)}')`}">✅ Spot-On${p.isCollabGold ? ' ✓' : ''}</button>
-                <button class="mini-btn play-calib-only" onclick="collabNudgeTime('${escapeJsAttr(editKey)}', ${p.s}, ${p.origS !== undefined ? p.origS : p.s}, -2)" title="Shift shot timestamp 2.0s earlier">⏪ -2s</button>
-                <button class="mini-btn play-calib-only" onclick="collabNudgeTime('${escapeJsAttr(editKey)}', ${p.s}, ${p.origS !== undefined ? p.origS : p.s}, 2)" title="Shift shot timestamp 2.0s later">+2s ⏩</button>
+                <button class="mini-btn ok-btn play-calib-only" onclick="${isCvMiss ? `collabVerifyMissInFilmRoom('${escapeJsAttr(editKey)}', ${seekSec}, ${p.origS !== undefined ? p.origS : p.s}, '${escapeJsAttr(p.player)}', ${missVal})` : `collabConfirmPlay('${escapeJsAttr(editKey)}', ${calibSplashSec}, ${p.origS !== undefined ? p.origS : p.s}, '${escapeJsAttr(p.player)}')`}">✅ Spot-On${p.isCollabGold ? ' ✓' : ''}</button>
+                <button class="mini-btn play-calib-only" onclick="collabNudgeTime('${escapeJsAttr(editKey)}', ${calibSplashSec}, ${p.origS !== undefined ? p.origS : p.s}, -2)" title="Shift shot timestamp 2.0s earlier">⏪ -2s</button>
+                <button class="mini-btn play-calib-only" onclick="collabNudgeTime('${escapeJsAttr(editKey)}', ${calibSplashSec}, ${p.origS !== undefined ? p.origS : p.s}, 2)" title="Shift shot timestamp 2.0s later">+2s ⏩</button>
                 <button class="mini-btn play-calib-only" onclick="collabSetCurrentVideoTime('${escapeJsAttr(editKey)}', ${p.origS !== undefined ? p.origS : p.s})" title="Set current paused video time as the exact shot timestamp!">📍 Sync Here</button>
                 <button class="mini-btn flag-btn ${notes.length > 0 ? '' : 'play-calib-only'}" onclick="toggleNoteForm(${p.s})">👕 Scorer / Note (${notes.length})</button>
                 ${p.liveTagId ? `<button class="mini-btn flag-btn" onclick="removeCollabLiveTag('${escapeHtml(p.liveTagId)}')" title="Remove this live tag">✕ Undo Tag</button>` : ''}
@@ -11109,11 +11771,11 @@
             </div>` : ((p.collabNeedsVerify || activeSessionId.includes('_C7_')) && !isCvMiss ? `
             <div class="play-collab-inline play-calib-row">
               <span style="font-size:0.7rem;color:#6ee7b7;font-weight:700;">🤝 Who scored @ ${p.t}?</span>
-              <select style="font-size:0.7rem;padding:2px 5px;max-width:165px;" onchange="if(this.value) collabReassignPlayer('${escapeJsAttr(editKey)}', ${p.s}, ${p.origS !== undefined ? p.origS : p.s}, this.value)">
+              <select style="font-size:0.7rem;padding:2px 5px;max-width:165px;" onchange="if(this.value) collabReassignPlayer('${escapeJsAttr(editKey)}', ${calibSplashSec}, ${p.origS !== undefined ? p.origS : p.s}, this.value)">
                 <option value="">👕 Confirm / Switch Scorer...</option>
                 ${(activeMajesticGame && activeMajesticGame.config && activeMajesticGame.config.active_roster ? activeMajesticGame.config.active_roster : PLAYERS.slice(0, 8)).map(rp => `<option value="${escapeHtml(rp)}" ${rp === p.player ? 'selected' : ''}>${escapeHtml(rp)}</option>`).join('')}
               </select>
-              <select style="font-size:0.7rem;padding:2px 5px;max-width:155px;" onchange="collabReassignAssist('${escapeJsAttr(editKey)}', ${p.s}, ${p.origS !== undefined ? p.origS : p.s}, this.value)">
+              <select style="font-size:0.7rem;padding:2px 5px;max-width:155px;" onchange="collabReassignAssist('${escapeJsAttr(editKey)}', ${calibSplashSec}, ${p.origS !== undefined ? p.origS : p.s}, this.value)">
                 <option value="">🤝 + Add Assist...</option>
                 ${(activeMajesticGame && activeMajesticGame.config && activeMajesticGame.config.active_roster ? activeMajesticGame.config.active_roster : PLAYERS.slice(0, 8)).map(rp => `<option value="${escapeHtml(rp)}">${escapeHtml(rp)}</option>`).join('')}
               </select>
@@ -11210,17 +11872,37 @@
 
     const PREROLL_SECONDS = 5.0; // Starts ~5s before shot completion (~3s before the pass/gather so you never miss the dish!)
 
-    function seekTo(seconds, applyPreroll) {
-      const usePreroll = document.getElementById('prerollToggle').checked && applyPreroll;
+    function seekTo(seconds, applyPreroll, metaPlay) {
+      const numSec = Math.max(0, Number(seconds) || 0);
+      const prerollEl = document.getElementById('prerollToggle');
+      const usePreroll = Boolean(prerollEl && prerollEl.checked && applyPreroll);
       // For the opening play at 00:01 (s=1), avoid clamping to 0.0 when videoEl.currentTime is already 0.0
-      const target = seconds <= 2 ? 0.5 : Math.max(0, seconds - (usePreroll ? PREROLL_SECONDS : 0));
+      const target = (usePreroll && numSec <= 2)
+        ? 0.5
+        : ((activeSessionId === '2026-10-31' && numSec === 1 && !applyPreroll)
+            ? 0.5
+            : Math.max(0, Number((numSec - (usePreroll ? PREROLL_SECONDS : 0)).toFixed(2))));
 
-      // Lock the clicked play card & scoreboard during the 5.0s pre-roll window so timeupdate at (seconds - 5.0)
+      const allPlaysNow = getAllPlaysSorted();
+      const clickedPlay = (metaPlay && metaPlay.playKey
+        ? allPlaysNow.find(x => String(x.playKey || x.s) === String(metaPlay.playKey))
+        : null)
+        || allPlaysNow.find(x => Number(x.splashS ?? x.s) === numSec || Number(x.s) === numSec)
+        || allPlaysNow.find(x => Math.abs(Number(x.splashS ?? x.s) - numSec) <= 2.0);
+
+      const cardPlayS = (metaPlay && metaPlay.playS != null)
+        ? metaPlay.playS
+        : (clickedPlay ? clickedPlay.s : numSec);
+      const anchorSplash = (metaPlay && metaPlay.splashS != null)
+        ? Number(metaPlay.splashS)
+        : (clickedPlay ? Number(clickedPlay.splashS ?? numSec) : numSec);
+
+      // Lock the clicked play card & scoreboard during the pre-roll + splash window so timeupdate at startS
       // doesn't snap the active highlight back to the previous play!
-      lockedPlaySec = seconds;
-      lockedPlayUntil = Date.now() + 7000;
-      lockedTargetMin = Math.max(0, target - 0.75);
-      lockedTargetMax = seconds + 2.0;
+      lockedPlaySec = cardPlayS;
+      lockedPlayUntil = Date.now() + 12000;
+      lockedTargetMin = Math.max(0, target - 1.0);
+      lockedTargetMax = Math.max(anchorSplash + 4.0, (metaPlay && metaPlay.endS != null) ? Number(metaPlay.endS) + 0.5 : 0);
 
       if (mode === 'local') {
         pendingSeekTarget = target;
@@ -11278,14 +11960,14 @@
       } else if (mode === 'yt') {
         const cfg = (activeMajesticGame && activeMajesticGame.config) || {};
         const hasP2 = Boolean(cfg.yt_part2_id || (activeMajesticGame && activeMajesticGame.yt_part2_id));
-        const clickedPlay = getAllPlaysSorted().find(x => x.s === seconds);
-        const segTxt = String((clickedPlay && (clickedPlay.segLabel || clickedPlay.g)) || '');
+        const segSource = metaPlay || clickedPlay;
+        const segTxt = String((segSource && (segSource.segLabel || segSource.g)) || '');
         const wantsP2 = hasP2 && (/\b(2nd|2H|P2|OT)\b/i.test(segTxt));
         const wantsP1 = hasP2 && !wantsP2 && (/\b(1st|1H|P1)\b/i.test(segTxt));
         let partTarget = target;
-        if (hasP2 && wantsP2) {
-          const h2Offset = Number(cfg.p2_game_sec_offset || 1200);
-          if (target >= h2Offset) partTarget = Math.max(0, target - h2Offset);
+        if (hasP2 && wantsP2 && cfg.p2_game_sec_offset != null) {
+          const h2Offset = Number(cfg.p2_game_sec_offset);
+          if (h2Offset > 0 && target >= h2Offset) partTarget = Math.max(0, Number((target - h2Offset).toFixed(2)));
         }
         if (wantsP2 && activeYtPart !== 'P2') {
           activeYtPart = 'P2';
@@ -11306,7 +11988,7 @@
             const ytIframe = document.getElementById('ytEmbedIframe');
             if (ytIframe && ytIframe.contentWindow) {
               try {
-                ytIframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [Math.floor(partTarget), true] }), '*');
+                ytIframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [Number(partTarget.toFixed(2)), true] }), '*');
                 ytIframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
               } catch (_) {}
             }
@@ -11316,8 +11998,8 @@
         }
       }
 
-      updateLiveScoreboard(seconds);
-      const activeCard = document.getElementById(`play-s-${seconds}`);
+      updateLiveScoreboard(anchorSplash, true);
+      const activeCard = document.getElementById(`play-s-${cardPlayS}`);
       const playListEl = document.getElementById('playList');
       if (activeCard && playListEl) {
         const listStyle = window.getComputedStyle(playListEl);
@@ -11407,16 +12089,27 @@
     let autoReelIdx = 0;
     let autoReelLabel = '';
 
-    function startTop5Reel() {
+    function startTop5Reel(orderMode = activeReelOrderMode || 'best') {
+      const normalizedOrder = (orderMode === 'chrono' || orderMode === 'chronological' || orderMode === 'game') ? 'chrono' : 'best';
+      activeReelOrderMode = normalizedOrder;
+      activeReelSourceType = 'top5';
+      syncAutoReelOrderPillUI();
       const effTop5 = getEffectiveTop5Plays();
-      autoReelQueue = effTop5.map(tp => ({ s: tp.s, t: tp.t, label: `${tp.rank} ${displayPlayerName(tp.player)}` }));
+      const orderedTop5 = normalizedOrder === 'chrono' ? sortPlaysChronologically(effTop5) : effTop5;
+      autoReelQueue = buildHighlightReelQueue(orderedTop5, getAllPlaysSorted(), {
+        limit: 5,
+        coalesceFastBreaks: true,
+        labelFormatter: (tp) => `${tp.rank || '🔥'} ${displayPlayerName(tp.player)} — ${tp.desc || tp.title || ''}`
+      });
       autoReelIdx = 0;
-      autoReelLabel = 'CPSN TOP 5 COUNTDOWN';
+      autoReelLabel = normalizedOrder === 'chrono' ? 'CPSN TOP 5 • GAME ORDER' : 'CPSN TOP 5 COUNTDOWN';
       playCurrentReelItem();
     }
 
     function startTurnoverReel(mode, optPlayer) {
       const isOpp = mode === 'OPP';
+      activeReelSourceType = 'turnover';
+      syncAutoReelOrderPillUI();
       const allPlays = getAllPlaysSorted();
       const matching = allPlays.filter(p => {
         if (!p.tags || !p.tags.includes('TOV')) return false;
@@ -11444,11 +12137,23 @@
       if (matching.length === 0) return;
       const vEl = document.getElementById('videoWrapper');
       if (vEl) vEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      autoReelQueue = matching.map(p => ({
-        s: p.s,
-        t: p.t,
-        label: `${displayPlayerName(p.player)} — ${p.segLabel || p.g}`
-      }));
+      autoReelQueue = matching.map(p => {
+        const tovSplash = Number(Math.max(0.5, Number(p.origS ?? p.splashS ?? p.s ?? 0)).toFixed(2));
+        const startS = tovSplash <= 5.2 ? 0 : Number((tovSplash - 5.2).toFixed(2));
+        const endS = Number((tovSplash + 3.2).toFixed(2));
+        return {
+          s: tovSplash,
+          playS: p.s,
+          playKey: p.playKey || String(p.s),
+          splashS: tovSplash,
+          startS,
+          endS,
+          t: p.t,
+          g: p.g || '',
+          segLabel: p.segLabel || '',
+          label: `${displayPlayerName(p.player)} — ${p.segLabel || p.g}`
+        };
+      });
       autoReelIdx = 0;
       autoReelLabel = optPlayer
         ? `${displayPlayerName(optPlayer).toUpperCase()} TURNOVER FILM (${matching.length})`
@@ -11458,26 +12163,33 @@
       playCurrentReelItem();
     }
 
-    function startPlayerReel(visualOutfit, crewName) {
+    function startPlayerReel(visualOutfit, crewName, orderMode = activeReelOrderMode || 'best') {
+      const normalizedOrder = (orderMode === 'chrono' || orderMode === 'chronological' || orderMode === 'game') ? 'chrono' : 'best';
+      activeReelOrderMode = normalizedOrder;
+      activeReelSourceType = 'player';
+      activePlayerReelTarget = { visualOutfit, crewName };
+      syncAutoReelOrderPillUI();
+
       const allPlays = getAllPlaysSorted();
       const rawHighlights = allPlays.filter(p =>
         (p.player === visualOutfit || canonicalPlayerName(p.player).toLowerCase() === crewName.toLowerCase()) &&
         isHighlightEligiblePlay(p)
       );
-      // Lead with Elite Charges Drawn (CHG), then field goals & steals/blocks, with any FTs last
-      const highlights = [
-        ...rawHighlights.filter(p => p.tags.includes('CHG')),
-        ...rawHighlights.filter(p => !p.tags.includes('FT') && !p.tags.includes('CHG')),
-        ...rawHighlights.filter(p => p.tags.includes('FT'))
-      ];
+      const highlights = normalizedOrder === 'chrono'
+        ? sortPlaysChronologically(rawHighlights)
+        : [...rawHighlights].sort((a, b) => (Number(b.highlightScore || 0) - Number(a.highlightScore || 0)) || (Number(b.splashS ?? b.s) - Number(a.splashS ?? a.s)));
       if (highlights.length === 0) {
         filterByPlayer(visualOutfit);
         return;
       }
       filterByPlayer(visualOutfit);
-      autoReelQueue = highlights.map((p, i) => ({ s: p.s, t: p.t, label: `${p.t} (${p.tags.join('/')})` }));
+      autoReelQueue = buildHighlightReelQueue(highlights, allPlays, {
+        limit: highlights.length,
+        coalesceFastBreaks: true,
+        labelFormatter: (p) => `${p.t} (${p.tags.join('/')}) — ${p.desc}`
+      });
       autoReelIdx = 0;
-      autoReelLabel = `${crewName.toUpperCase()} HIGHLIGHT REEL`;
+      autoReelLabel = `${crewName.toUpperCase()} HIGHLIGHT REEL • ${normalizedOrder === 'chrono' ? 'GAME ORDER' : 'BEST PLAYS'}`;
       playCurrentReelItem();
     }
 
@@ -11489,9 +12201,13 @@
         return;
       }
       const item = autoReelQueue[autoReelIdx];
+      syncAutoReelOrderPillUI();
       if (banner) banner.style.display = 'flex';
       if (txt) txt.textContent = `🎬 ${autoReelLabel} (${autoReelIdx + 1}/${autoReelQueue.length}): @ ${item.t} — ${item.label}`;
-      seekTo(item.s, true);
+      const startSec = item.startS != null
+        ? Number(item.startS)
+        : Math.max(0, Number(item.splashS ?? item.s ?? 0) - 5.2);
+      seekTo(startSec, false, item);
     }
 
     function nextReelItem() {
@@ -11528,23 +12244,23 @@
     function prevPlayInFeed(e) {
       if (e) e.stopPropagation();
       const curSec = lockedPlaySec !== null && Date.now() < lockedPlayUntil ? lockedPlaySec : getCurrentVideoSeconds();
-      const highlights = getAllPlaysSorted().filter(p => p.tags.includes('MADE') || p.tags.includes('DEF') || p.tags.includes('SPECIAL'));
+      const highlights = getAllPlaysSorted().filter(p => isHighlightEligiblePlay(p));
       if (!highlights.length) return;
       let prev = highlights[0];
       for (const p of highlights) {
-        if (p.s < curSec - 2) prev = p;
+        if (Number(p.splashS ?? p.s) < curSec - 2) prev = p;
         else break;
       }
-      seekTo(prev.s, true);
+      seekTo(Number(prev.splashS ?? prev.s), true);
     }
 
     function nextPlayInFeed(e) {
       if (e) e.stopPropagation();
       const curSec = lockedPlaySec !== null && Date.now() < lockedPlayUntil ? lockedPlaySec : getCurrentVideoSeconds();
-      const highlights = getAllPlaysSorted().filter(p => p.tags.includes('MADE') || p.tags.includes('DEF') || p.tags.includes('SPECIAL'));
+      const highlights = getAllPlaysSorted().filter(p => isHighlightEligiblePlay(p));
       if (!highlights.length) return;
-      const next = highlights.find(p => p.s > curSec + 1) || highlights[0];
-      seekTo(next.s, true);
+      const next = highlights.find(p => Number(p.splashS ?? p.s) > curSec + 1) || highlights[0];
+      seekTo(Number(next.splashS ?? next.s), true);
     }
 
     function toggleLandscapePlays(e) {
@@ -11818,8 +12534,8 @@
         return;
       }
       if (typeof togglePbpEditMode === 'function') togglePbpEditMode(true);
-      const nextPlay = unv.find(p => p.s > curSec + 2) || unv[0];
-      seekTo(nextPlay.s, true);
+      const nextPlay = unv.find(p => Number(p.splashS ?? p.s) > curSec + 2) || unv[0];
+      seekTo(Number(nextPlay.splashS ?? nextPlay.s), true, nextPlay);
       const card = document.getElementById(`play-s-${nextPlay.s}`);
       if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
@@ -11891,7 +12607,7 @@
     }
 
     function collabNudgeTime(playKey, curS, origS, deltaSec) {
-      const nextS = Math.max(0, Math.round(Number(curS) + Number(deltaSec)));
+      const nextS = Math.max(0, Number((Number(curS) + Number(deltaSec)).toFixed(1)));
       postFeedback({
         action: 'collab_calibrate',
         session_id: activeSessionId,
@@ -12048,14 +12764,21 @@
       } else if (reelParam === 'highlights' || reelParam === 'cu') {
         setTimeout(() => filterCuTeamHighlights(), 400);
       } else if (playSec && !isNaN(Number(playSec))) {
-        setTimeout(() => seekTo(Number(playSec), true), 300);
+        setTimeout(() => {
+          const rawSec = Number(playSec);
+          const matched = getAllPlaysSorted().find(p => p.s === rawSec);
+          seekTo(matched ? Number(matched.splashS ?? rawSec) : rawSec, true, matched || null);
+        }, 300);
       }
     }
 
-    function updateLiveScoreboard(currentTime) {
-      if (autoReelQueue.length > 0 && autoReelIdx < autoReelQueue.length) {
+    function updateLiveScoreboard(currentTime, skipReelAdvance = false) {
+      if (!skipReelAdvance && autoReelQueue.length > 0 && autoReelIdx < autoReelQueue.length) {
         const curItem = autoReelQueue[autoReelIdx];
-        if (currentTime >= curItem.s + 2.8 && currentTime <= curItem.s + 12.0) {
+        const cutEndS = curItem.endS != null
+          ? Number(curItem.endS)
+          : (Number(curItem.splashS ?? curItem.s ?? 0) + 3.2);
+        if (currentTime >= cutEndS && currentTime <= cutEndS + 14.0) {
           nextReelItem();
           return;
         }
@@ -12086,7 +12809,7 @@
         if (lockedMatch) activePlay = lockedMatch;
       } else {
         for (const p of allPlays) {
-          if (currentTime >= p.s - 1) activePlay = p;
+          if (currentTime >= Number(p.splashS ?? p.s) - 1) activePlay = p;
           else break;
         }
       }
