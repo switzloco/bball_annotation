@@ -10674,10 +10674,11 @@
       const nextBatch = readiness.recommended_next_batch || readiness.next_batch || 'Batch 2: 46 Regime D Paper-Scorebook YouTube Games (Rolling 720p Cache)';
       const cliCmd = readiness.cli_invocation || '';
 
-      // Stratify across local_1080p, miss_yt1_*, and miss_yt2_* in ALL mode so the 8-card grid spans all 3 film cohorts!
+      // Stratify across local_1080p, miss_yt1_*, miss_yt2_*, and miss_yt3_* in ALL mode!
       let displayMissCards = missCards;
       if (collabLabGameFilter === 'ALL' && missCards.length > 8) {
         const withSheet = missCards.filter(c => Boolean(c.contact_sheet));
+        const yt3Cards = withSheet.filter(c => /miss_yt3_/i.test(String(c.contact_sheet)));
         const yt1Cards = withSheet.filter(c => /miss_yt1_/i.test(String(c.contact_sheet)));
         const yt2Cards = withSheet.filter(c => /miss_yt2_/i.test(String(c.contact_sheet)));
         const localCards = withSheet.filter(c => !/miss_yt/i.test(String(c.contact_sheet)));
@@ -10694,8 +10695,9 @@
             }
           }
         };
-        takeBucket(yt1Cards, 3);
-        takeBucket(yt2Cards, 3);
+        takeBucket(yt3Cards, 2);
+        takeBucket(yt1Cards, 2);
+        takeBucket(yt2Cards, 2);
         takeBucket(localCards, 2);
         for (const c of withSheet) {
           if (picked.length >= 8) break;

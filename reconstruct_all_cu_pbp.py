@@ -1609,6 +1609,7 @@ def load_yt_batch_shards():
     specs = [
         ("YT_SHARD1_PATH", "YT_SHARD1_GIT_SPEC", "data/yt_batch1_shard1.json"),
         ("YT_SHARD2_PATH", "YT_SHARD2_GIT_SPEC", "data/yt_batch1_shard2.json"),
+        ("YT_BATCH2A_PATH", "YT_BATCH2A_GIT_SPEC", "data/yt_batch2a_regime_d.json"),
     ]
     for env_path_key, env_git_key, rel_default in specs:
         doc = None
@@ -2164,12 +2165,13 @@ def inject_10g_miss_recovery_into_bundle(out_bundle, summary_games, miss_data, n
             int(c["s"] or 0),
         )
     )
-    # Stratify across Shard-1 YT (`miss_yt1_*`), Shard-2 YT (`miss_yt2_*`), and local 1080p contact sheets (up to 24 cards)
+    # Stratify across Shard-1 YT (`miss_yt1_*`), Shard-2 YT (`miss_yt2_*`), Batch 2A (`miss_yt3_*`), and local 1080p contact sheets
     miss_collab_cards = []
     per_game_miss_cap = defaultdict(int)
     seen_miss_uids = set()
     yt1_sheet_pool = [c for c in raw_miss_collab if c.get("contact_sheet") and "miss_yt1_" in str(c.get("contact_sheet"))]
     yt2_sheet_pool = [c for c in raw_miss_collab if c.get("contact_sheet") and "miss_yt2_" in str(c.get("contact_sheet"))]
+    yt3_sheet_pool = [c for c in raw_miss_collab if c.get("contact_sheet") and "miss_yt3_" in str(c.get("contact_sheet"))]
     local_sheet_pool = [c for c in raw_miss_collab if c.get("contact_sheet") and "miss_yt" not in str(c.get("contact_sheet"))]
 
     def _take_miss_cards(pool, quota, cap_per_game=2):
@@ -2185,9 +2187,10 @@ def inject_10g_miss_recovery_into_bundle(out_bundle, summary_games, miss_data, n
             if added_m >= quota or len(miss_collab_cards) >= 24:
                 break
 
-    _take_miss_cards(yt1_sheet_pool, 8, cap_per_game=1)
-    _take_miss_cards(yt2_sheet_pool, 8, cap_per_game=1)
-    _take_miss_cards(local_sheet_pool, 8, cap_per_game=1)
+    _take_miss_cards(yt3_sheet_pool, 6, cap_per_game=1)
+    _take_miss_cards(yt1_sheet_pool, 6, cap_per_game=1)
+    _take_miss_cards(yt2_sheet_pool, 6, cap_per_game=1)
+    _take_miss_cards(local_sheet_pool, 6, cap_per_game=1)
     if len(miss_collab_cards) < 24:
         _take_miss_cards(raw_miss_collab, 24 - len(miss_collab_cards), cap_per_game=3)
 
