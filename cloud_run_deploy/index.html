@@ -3028,6 +3028,22 @@
               <option value="2026-10-15_Pickup_G1">🌳 Pickup Run: Oct 15, 2026 — CU × Pickup Crew (9–4)</option>
               <option value="2026-10-31">🌳 Pickup Run: Oct 31, 2026 — Campbell Park Full Run</option>
             </optgroup>
+            <optgroup label="🌳 CPSN — Campbell Park &amp; CCC Personal Film (@NickSwitzerMMM)" id="cpsnPersonalOptGroup">
+              <option value="2026-04-25_CP_Sat_Pickup">🌳 Apr 18, 2026 — Campbell Park Sat Morning Pickup (2 Parts, 4K)</option>
+              <option value="2025-08-02_CP_Pickup">🌳 Aug 2, 2025 — Campbell Park Full Run (5 Parts, 4K)</option>
+              <option value="2025-06-01_CP_Summer_Heat">☀️ Jun 2025 — Campbell Park Summer Opener G1 &amp; G2 (4 Parts, PBP Synced)</option>
+              <option value="2024-11-22_CCC_Aux_Gym">🏟️ Nov 21, 2024 — CCC Evening Aux Gym Pickup (2 Parts, 4K)</option>
+              <option value="2024-11-13_CCC_Hoops">🏟️ Nov 13, 2024 — CCC Hoops Indoor Session (6 Parts, 4K)</option>
+              <option value="2024-11-02_CP_Pickup">🌳 Nov 2, 2024 — Campbell Park Saturday Hoop (7 Parts, 4K)</option>
+              <option value="2024-10-26_CP_Pickup">🌳 Oct 26, 2024 — Campbell Park Saturday Hoop (6 Parts, 4K)</option>
+              <option value="2024-10-19_CP_Sat_Morning">🌳 Oct 2024 — Campbell Hoops Saturday Morning (4K)</option>
+              <option value="2023-03-03_CCC_Pickup">🏟️ Mar 3, 2023 — CCC Indoor Pickup (31m)</option>
+              <option value="2023-01-20_CCC_Hoops">🏟️ Jan 2023 — CCC Hoops Indoor Run (31m)</option>
+              <option value="2022-12-09_CCC_Pickup">🏟️ Dec 9, 2022 — CCC Friday Indoor Pickup (48m)</option>
+              <option value="2022-12-07_CCC_Pickup">🏟️ Dec 2022 — Campbell Community Center Full Pickup (56m)</option>
+              <option value="2022-11-11_CCC_Hoops">🏟️ Nov 11, 2022 — CCC Hoops Friday Pickup (2 Parts, 68m)</option>
+              <option value="2018-03-16_CCC_Pickup">🏟️ Mar 16, 2018 — Campbell Community Center Classic Pickup (4K)</option>
+            </optgroup>
           </select>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -3907,6 +3923,7 @@
     let pendingSeekTarget = null;
     let seekListenerBound = false;
     let lockedPlaySec = null;
+    let lockedPlayKey = null;
     let lockedPlayUntil = 0;
     let lockedTargetMin = 0;
     let lockedTargetMax = 0;
@@ -4033,10 +4050,18 @@
       return score;
     }
 
-    function getGameAnchorDeltaSec(sessionId) {
+    function getGameAnchorDeltaSec(sessionId, optPlayG) {
       const sid = sessionId || activeSessionId;
       const anchor = (feedbackState.collab_game_anchors || {})[sid];
       if (!anchor) return 0;
+      const cfg = (activeMajesticGame && activeMajesticGame.config) || {};
+      const hasP2 = sid === activeSessionId && Boolean(cfg.yt_part2_id || (activeMajesticGame && activeMajesticGame.yt_part2_id));
+      if (hasP2 && optPlayG) {
+        if (optPlayG !== 'H1') {
+          return Number(anchor.p2_delta_sec ?? anchor.p2_delta_s ?? 0) || 0;
+        }
+        return Number(anchor.delta_sec ?? anchor.delta_s ?? 0) || 0;
+      }
       if (activeYtPart === 'P2' && (anchor.p2_delta_sec !== undefined || anchor.p2_delta_s !== undefined)) {
         return Number(anchor.p2_delta_sec ?? anchor.p2_delta_s ?? 0) || 0;
       }
@@ -4048,7 +4073,7 @@
       const legacyKey = String(p.origS !== undefined ? p.origS : p.s);
       const sessionCals = (feedbackState.collab_calibrations || {})[activeSessionId] || {};
       const cal = sessionCals[pKey] || sessionCals[legacyKey];
-      const anchorDelta = p.isPaperOrderOnly ? 0 : getGameAnchorDeltaSec(activeSessionId);
+      const anchorDelta = p.isPaperOrderOnly ? 0 : getGameAnchorDeltaSec(activeSessionId, p.g);
       const baseSplash = Number(p.splashS ?? p.videoS ?? p.s ?? 0);
       const baseReelEnd = Number(p.reelEndS || (baseSplash + 3.2));
       if (!cal) {
@@ -4223,7 +4248,7 @@
         });
 
       const cfg = (activeMajesticGame && activeMajesticGame.config) || {};
-      const hasTwoPartYt = Boolean(cfg.yt_part2_id || (activeMajesticGame && activeMajesticGame.yt_part2_id));
+      const hasTwoPartYt = Boolean(!Array.isArray(cfg.yt_parts) && (cfg.yt_part2_id || (activeMajesticGame && activeMajesticGame.yt_part2_id)));
       const periodRank = (pl) => pl.g === 'H1' ? 1 : (pl.g === 'OT' ? 3 : 2);
 
       const merged = [...calibratedBase, ...customs, ...liveSessionTags].sort((a, b) => {
@@ -4239,12 +4264,43 @@
       return merged;
     }
 
+    function registerDynamicCpsnPickupSessions(bundleObj) {
+      if (!bundleObj || typeof bundleObj !== 'object') return;
+      const stripList = SCORE_STRIP_SESSIONS.pickup || [];
+      const knownIds = new Set(stripList.map(it => it.id));
+      const optGroup = document.getElementById('cpsnPersonalOptGroup');
+      Object.entries(bundleObj).forEach(([slug, gObj]) => {
+        const cfg = gObj && gObj.config;
+        if (!cfg || !cfg.is_cpsn_personal) return;
+        if (!knownIds.has(slug)) {
+          knownIds.add(slug);
+          stripList.push({
+            id: slug,
+            date: cfg.strip_date || cfg.date || 'CPSN',
+            badge: cfg.strip_badge || '📺 FILM',
+            badgeCls: (cfg.strip_badge || '').includes('SYNCED') || (cfg.strip_badge || '').includes('CV') ? 'gold' : '',
+            title: cfg.short_title || slug
+          });
+        } else {
+          const item = stripList.find(it => it.id === slug);
+          if (item && cfg.strip_badge) item.badge = cfg.strip_badge;
+        }
+        if (optGroup && !Array.from(optGroup.options || optGroup.children).some(o => o.value === slug)) {
+          const opt = document.createElement('option');
+          opt.value = slug;
+          opt.textContent = cfg.title || slug;
+          optGroup.appendChild(opt);
+        }
+      });
+    }
+
     async function ensureMajesticBundleLoaded() {
       if (majesticBundle) return majesticBundle;
       try {
         const res = await fetch('/api/majestic');
         if (res.ok) {
           majesticBundle = await res.json();
+          registerDynamicCpsnPickupSessions(majesticBundle);
           return majesticBundle;
         }
       } catch (e) {}
@@ -4252,6 +4308,7 @@
         const res2 = await fetch('majestic_games_bundle.json');
         if (res2.ok) {
           majesticBundle = await res2.json();
+          registerDynamicCpsnPickupSessions(majesticBundle);
           return majesticBundle;
         }
       } catch (e) {}
@@ -4270,12 +4327,16 @@
 
     function getEffectiveTop5Plays() {
       const allPlays = getAllPlaysSorted();
+      const cfg = (activeMajesticGame && activeMajesticGame.config) || {};
+      const hasTwoPartYt = Boolean(cfg.yt_part2_id || (activeMajesticGame && activeMajesticGame.yt_part2_id));
       const calibratedTop5 = TOP_5_PLAYS.map(tp => {
         const rawSplash = Number(tp.splashS ?? tp.s ?? 0);
         const matched = allPlays.find(ap =>
           (tp.playKey && ap.playKey === tp.playKey) ||
-          Math.abs(Number(ap.splashS ?? ap.s) - rawSplash) <= 1.6 ||
-          Number(ap.s) === Number(tp.s)
+          ((!hasTwoPartYt || !tp.g || ap.g === tp.g) && (
+            Math.abs(Number(ap.splashS ?? ap.s) - rawSplash) <= 1.6 ||
+            Number(ap.s) === Number(tp.s)
+          ))
         );
         const splashS = matched ? Number(matched.splashS ?? rawSplash) : rawSplash;
         const reelEndS = Math.max(
@@ -4329,7 +4390,7 @@
 
     function getTeamHighlightEligiblePool(allPlaysInput) {
       const allPlays = Array.isArray(allPlaysInput) ? allPlaysInput : getAllPlaysSorted();
-      if (!activeMajesticGame) {
+      if (!activeMajesticGame || (activeMajesticGame.config && activeMajesticGame.config.is_pickup_run)) {
         return allPlays.filter(p => isHighlightEligiblePlay(p));
       }
       const hasExplicitTeam = allPlays.some(p => p.isCu === true);
@@ -4338,7 +4399,7 @@
 
     function sortPlaysChronologically(playsList) {
       const cfg = (activeMajesticGame && activeMajesticGame.config) || {};
-      const hasTwoPartYt = Boolean(cfg.yt_part2_id || (activeMajesticGame && activeMajesticGame.yt_part2_id));
+      const hasTwoPartYt = Boolean(!Array.isArray(cfg.yt_parts) && (cfg.yt_part2_id || (activeMajesticGame && activeMajesticGame.yt_part2_id)));
       const pOrder = (pl) => pl.g === 'H1' || pl.g === 'G1' ? 1 : (pl.g === 'OT' || pl.g === 'G3' ? 3 : 2);
       return [...playsList].sort((a, b) => {
         if (hasTwoPartYt && pOrder(a) !== pOrder(b)) {
@@ -6453,8 +6514,22 @@
         { id: '2026-10-18_SB_vs_Tandoori_Eugene29', date: 'OCT 18 • WK 1', badge: '🔥 29P (5× 3P)', badgeCls: 'gold', title: 'SB 83, Tandoori 73' }
       ],
       pickup: [
+        { id: '2026-10-31', date: 'OCT 31, 2026', badge: '3 GAMES', badgeCls: 'gold', title: 'Campbell Park Full Run' },
         { id: '2026-10-15_Pickup_G1', date: 'OCT 15, 2026', badge: 'RUN 9-4', badgeCls: '', title: 'CU × Pickup Crew G1' },
-        { id: '2026-10-31', date: 'OCT 31, 2026', badge: '3 GAMES', badgeCls: 'gold', title: 'Campbell Park Full Run' }
+        { id: '2026-04-25_CP_Sat_Pickup', date: 'APR 18, 2026 • CP', badge: '🎯 CV SYNCED', badgeCls: 'gold', title: 'CP Apr 18 Sat Pickup' },
+        { id: '2025-08-02_CP_Pickup', date: 'AUG 2, 2025 • CP', badge: '🎯 5 PARTS CV', badgeCls: 'gold', title: 'CP Aug 2, 2025 (5 Parts)' },
+        { id: '2025-06-01_CP_Summer_Heat', date: 'JUN 2025 • CP', badge: '🔥 82 PLAYS', badgeCls: 'gold', title: 'CP Summer G1 & G2' },
+        { id: '2024-11-22_CCC_Aux_Gym', date: 'NOV 21, 2024 • CCC', badge: '🏟️ CV SYNCED', badgeCls: 'gold', title: 'CCC Aux Gym (Nov 21)' },
+        { id: '2024-11-13_CCC_Hoops', date: 'NOV 13, 2024 • CCC', badge: '4K • 6 PARTS', badgeCls: '', title: 'CCC Hoops Nov 13' },
+        { id: '2024-11-02_CP_Pickup', date: 'NOV 2, 2024 • CP', badge: '4K • 7 PARTS', badgeCls: '', title: 'CP Nov 2, 2024 (7 Parts)' },
+        { id: '2024-10-26_CP_Pickup', date: 'OCT 26, 2024 • CP', badge: '4K • 6 PARTS', badgeCls: '', title: 'CP Oct 26, 2024 (6 Parts)' },
+        { id: '2024-10-19_CP_Sat_Morning', date: 'OCT 2024 • CP', badge: '4K • 15m', badgeCls: '', title: 'CP Sat Morning' },
+        { id: '2023-03-03_CCC_Pickup', date: 'MAR 3, 2023 • CCC', badge: 'CCC • 31m', badgeCls: 'neutral', title: 'CCC Mar 3, 2023' },
+        { id: '2023-01-20_CCC_Hoops', date: 'JAN 2023 • CCC', badge: 'CCC • 31m', badgeCls: 'neutral', title: 'CCC Jan 2023' },
+        { id: '2022-12-09_CCC_Pickup', date: 'DEC 9, 2022 • CCC', badge: 'CCC • 48m', badgeCls: 'neutral', title: 'CCC Dec 9, 2022' },
+        { id: '2022-12-07_CCC_Pickup', date: 'DEC 2022 • CCC', badge: 'CCC • 56m', badgeCls: 'neutral', title: 'CCC Dec 2022 (56m)' },
+        { id: '2022-11-11_CCC_Hoops', date: 'NOV 11, 2022 • CCC', badge: 'CCC • 2 PARTS', badgeCls: 'neutral', title: 'CCC Nov 11, 2022' },
+        { id: '2018-03-16_CCC_Pickup', date: 'MAR 16, 2018 • CCC', badge: 'CLASSIC 4K', badgeCls: 'neutral', title: 'CCC Mar 16, 2018' }
       ]
     };
 
@@ -6495,7 +6570,15 @@
       if (!sid || isNonFilmModeSession(sid)) return activeTeamGroup || 'cu';
       if (sid.includes('_WTN_') || sid.includes('_C7_')) return 'mo';
       if (sid.includes('_SB_')) return 'sb';
-      if (sid.includes('Pickup') || sid === '2026-10-31') return 'pickup';
+      if (
+        sid.includes('Pickup') ||
+        sid.includes('_CP_') ||
+        sid.includes('_CCC_') ||
+        sid === '2026-10-31' ||
+        Boolean(majesticBundle && majesticBundle[sid] && majesticBundle[sid].config && majesticBundle[sid].config.is_pickup_run)
+      ) {
+        return 'pickup';
+      }
       if (CU_ARCHIVE_IDS.includes(sid)) cuArchivesExpanded = true;
       return 'cu';
     }
@@ -6830,6 +6913,36 @@
       document.head.appendChild(tag);
     }
 
+    function resolveYtPartsList(gData) {
+      const cfg = (gData && gData.config) || {};
+      if (Array.isArray(cfg.yt_parts) && cfg.yt_parts.length > 0) {
+        return cfg.yt_parts;
+      }
+      const p1Id = (activeYtAngle === 'eugene' && cfg.eugene_yt_id) ? cfg.eugene_yt_id : (cfg.yt_id || cfg.mh_yt_id || (gData && gData.yt_id) || '');
+      const p2Id = cfg.yt_part2_id || (gData && gData.yt_part2_id) || '';
+      const list = [];
+      if (p1Id) {
+        list.push({
+          key: 'P1',
+          label: 'Part 1 (1H)',
+          yt_id: p1Id,
+          offset_sec: 0,
+          tipoff_sec: Number(cfg.tipoff_sec) || 0
+        });
+      }
+      if (p2Id) {
+        list.push({
+          key: 'P2',
+          label: 'Part 2 (2H)',
+          yt_id: p2Id,
+          offset_sec: cfg.p2_game_sec_offset != null ? Number(cfg.p2_game_sec_offset) : 1200,
+          has_explicit_offset: cfg.p2_game_sec_offset != null,
+          tipoff_sec: Number(cfg.p2_tipoff_sec) || 30
+        });
+      }
+      return list;
+    }
+
     function bindActiveYouTubeIframePlayer() {
       if (mode !== 'yt' || !window.YT || !window.YT.Player) return;
       const iframe = document.getElementById('ytEmbedIframe');
@@ -6846,7 +6959,12 @@
                 if (mode !== 'yt' || !ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
                 const cur = Number(ytPlayer.getCurrentTime()) || 0;
                 if (cur > 0) {
-                  updateLiveScoreboard(cur);
+                  const parts = resolveYtPartsList(activeMajesticGame);
+                  const curPartObj = parts.find(p => p.key === activeYtPart) || parts[0];
+                  const partOffset = (curPartObj && Array.isArray(activeMajesticGame && activeMajesticGame.config && activeMajesticGame.config.yt_parts))
+                    ? Number(curPartObj.offset_sec || 0)
+                    : 0;
+                  updateLiveScoreboard(cur + partOffset);
                   const tipInp = document.getElementById('ytAnchorMmSsInput');
                   if (tipInp && document.activeElement !== tipInp) tipInp.value = fmtSecMmSs(Math.floor(cur));
                 }
@@ -6866,20 +6984,25 @@
       return !isNaN(n) && n >= 0 ? Math.round(n) : fallbackSec;
     }
 
-    function activateYoutubePlaybackMode(gData, startSec) {
+    function activateYoutubePlaybackMode(gData, startSec, forceAutoplay = false) {
       const cfg = (gData && gData.config) || {};
       setFilmPlaybackSurface('yt');
-      const p1Id = (activeYtAngle === 'eugene' && cfg.eugene_yt_id) ? cfg.eugene_yt_id : (cfg.yt_id || cfg.mh_yt_id || gData.yt_id || '');
-      const p2Id = cfg.yt_part2_id || gData.yt_part2_id || '';
-      const targetVid = (activeYtPart === 'P2' && p2Id) ? p2Id : p1Id;
+      const parts = resolveYtPartsList(gData);
+      const chosenPart = parts.find(p => p.key === activeYtPart) || parts[0] || null;
+      if (chosenPart && chosenPart.key) activeYtPart = chosenPart.key;
+      const targetVid = (chosenPart && chosenPart.yt_id) || cfg.yt_id || cfg.mh_yt_id || gData.yt_id || '';
       activeYtVideoId = targetVid;
       const ytCont = document.getElementById('ytPlayerContainer');
       const startInt = Math.max(0, Math.floor(Number(startSec) || 0));
-      const autoplayParam = autoReelQueue.length > 0 ? '&autoplay=1' : '';
+      const autoplayParam = (autoReelQueue.length > 0 || forceAutoplay) ? '&autoplay=1' : '';
       const originParam = (window.location.origin && window.location.origin.startsWith('http')) ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
       ytPlayer = null;
       if (ytCont && targetVid) {
-        ytCont.innerHTML = `<iframe id="ytEmbedIframe" title="Campbell United Synced YouTube Game Film" src="https://www.youtube.com/embed/${encodeURIComponent(targetVid)}?enablejsapi=1&playsinline=1&rel=0&start=${startInt}${autoplayParam}${originParam}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:0;display:block;"></iframe>`;
+        ytCont.innerHTML = `<iframe id="ytEmbedIframe" title="CPSN Synced YouTube Game Film" src="https://www.youtube.com/embed/${encodeURIComponent(targetVid)}?enablejsapi=1&playsinline=1&rel=0&start=${startInt}${autoplayParam}${originParam}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:0;display:block;"></iframe>`;
+      }
+      const ytBtn = document.getElementById('watchYoutubeExtBtn');
+      if (ytBtn && targetVid) {
+        ytBtn.href = `https://www.youtube.com/watch?v=${encodeURIComponent(targetVid)}`;
       }
       ensureYouTubeApiScript();
       if (window.YT && window.YT.Player) setTimeout(bindActiveYouTubeIframePlayer, 80);
@@ -6887,10 +7010,11 @@
     }
 
     function switchYoutubePart(partKey) {
-      activeYtPart = partKey === 'P2' ? 'P2' : 'P1';
       if (!activeMajesticGame) return;
-      const cfg = activeMajesticGame.config || {};
-      const baseTip = activeYtPart === 'P2' ? (Number(cfg.p2_tipoff_sec) || 30) : (Number(cfg.tipoff_sec) || 0);
+      const parts = resolveYtPartsList(activeMajesticGame);
+      const targetObj = parts.find(p => p.key === partKey) || parts[0];
+      activeYtPart = targetObj ? targetObj.key : 'P1';
+      const baseTip = targetObj ? (Number(targetObj.tipoff_sec) || 0) : 0;
       activateYoutubePlaybackMode(activeMajesticGame, baseTip + getGameAnchorDeltaSec(activeSessionId));
       refreshUI();
     }
@@ -6906,8 +7030,9 @@
 
     async function anchorCurrentGameTipoff() {
       if (!activeMajesticGame) return;
-      const cfg = activeMajesticGame.config || {};
-      const origTip = activeYtPart === 'P2' ? (Number(cfg.p2_tipoff_sec) || 30) : (Number(cfg.tipoff_sec) || 0);
+      const parts = resolveYtPartsList(activeMajesticGame);
+      const curPartObj = parts.find(p => p.key === activeYtPart) || parts[0];
+      const origTip = curPartObj ? (Number(curPartObj.tipoff_sec) || 0) : 0;
       let liveSec = origTip;
       if (ytPlayer && typeof ytPlayer.getCurrentTime === 'function') {
         const ytCur = Math.round(Number(ytPlayer.getCurrentTime()) || 0);
@@ -6960,18 +7085,19 @@
       const bar = document.getElementById('ytSyncControlsBar');
       if (!bar || !gData) return;
       const cfg = gData.config || {};
-      const hasPart2 = Boolean(cfg.yt_part2_id || gData.yt_part2_id);
-      const hasDualAngle = Boolean((cfg.mh_yt_id || cfg.yt_id) && cfg.eugene_yt_id && cfg.eugene_yt_id !== (cfg.mh_yt_id || cfg.yt_id));
+      const parts = resolveYtPartsList(gData);
+      const hasMultiParts = parts.length > 1;
+      const hasDualAngle = !Array.isArray(cfg.yt_parts) && Boolean((cfg.mh_yt_id || cfg.yt_id) && cfg.eugene_yt_id && cfg.eugene_yt_id !== (cfg.mh_yt_id || cfg.yt_id));
       const delta = getGameAnchorDeltaSec(activeSessionId);
-      const baseTip = activeYtPart === 'P2' ? (Number(cfg.p2_tipoff_sec) || 30) : (Number(cfg.tipoff_sec) || 0);
+      const curPartObj = parts.find(p => p.key === activeYtPart) || parts[0];
+      const baseTip = curPartObj ? (Number(curPartObj.tipoff_sec) || 0) : (Number(cfg.tipoff_sec) || 0);
       const effTip = Math.max(0, baseTip + delta);
       const deltaBadge = delta !== 0
         ? `<span class="tag collab-gold" style="font-size:0.68rem;">✅ Synced (${delta > 0 ? '+' : ''}${delta}s)</span>`
         : `<span style="font-size:0.7rem;color:#94a3b8;">Tipoff Est: ${fmtSecMmSs(effTip)}</span>`;
-      const partHtml = hasPart2 ? `
-        <div style="display:inline-flex;gap:4px;">
-          <button type="button" class="yt-part-btn ${activeYtPart === 'P1' ? 'active' : ''}" onclick="switchYoutubePart('P1')">Part 1 (1H)</button>
-          <button type="button" class="yt-part-btn ${activeYtPart === 'P2' ? 'active' : ''}" onclick="switchYoutubePart('P2')">Part 2 (2H)</button>
+      const partHtml = hasMultiParts ? `
+        <div style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+          ${parts.map(pt => `<button type="button" class="yt-part-btn ${activeYtPart === pt.key ? 'active' : ''}" onclick="switchYoutubePart('${escapeHtml(pt.key)}')">${escapeHtml(pt.label || pt.key)}</button>`).join('')}
         </div>` : '';
       const angleHtml = hasDualAngle ? `
         <div style="display:inline-flex;gap:4px;">
@@ -7089,14 +7215,15 @@
         }
       } else {
         const cfg = (gData && gData.config) || {};
+        const isLocalMp4 = Boolean(cfg.has_video || cfg.local_mp4_path || cfg.gcs_video_url);
         const filmShoot = (gData && gData.film_shooting_1080p) || cfg.film_shooting_1080p || null;
         const tLabel = cfg.title || `${cfg.cu_team_name || 'Campbell United'} vs. ${cfg.opp_team_name || 'Opponent'}`;
-        if (h2) h2.textContent = filmShoot ? `📊 1080p Film-Analyzed Box Score — ${tLabel}` : `📊 Official Box Score — ${tLabel}`;
+        if (h2) h2.textContent = filmShoot ? `📊 ${isLocalMp4 ? '1080p ' : 'CV+VLM '}Film-Analyzed Box Score — ${tLabel}` : `📊 Official Box Score — ${tLabel}`;
         if (sub) {
           if (filmShoot && filmShoot.cu_fg_str) {
             const cuLine = `CU ${filmShoot.cu_fg_str} FG (${Number(filmShoot.cu_fg_pct || 0).toFixed(1)}%) • ${filmShoot.cu_3pt_str || '0/0'} 3P (${filmShoot.cu_3pt_pct != null ? Number(filmShoot.cu_3pt_pct).toFixed(1) + '%' : '—'}) • ${Number(filmShoot.cu_ts_pct || 0).toFixed(1)}% TS`;
             const oppLine = filmShoot.opp_fg_str ? ` | Opp ${filmShoot.opp_fg_str} FG (${Number(filmShoot.opp_fg_pct || 0).toFixed(1)}%) • ${Number(filmShoot.opp_ts_pct || 0).toFixed(1)}% TS` : '';
-            sub.textContent = `1080p CV+VLM Miss-Recovered Shooting: ${cuLine}${oppLine}. Click any player row to filter their plays.`;
+            sub.textContent = `${isLocalMp4 ? '1080p ' : 'YouTube '}CV+VLM Miss-Recovered Shooting: ${cuLine}${oppLine}. Click any player row to filter their plays.`;
           } else {
             sub.textContent = 'Makes-honest box score (2PM, 3PM, FTM & PPR — zero fake 100% FG% on makes-only scorekeeping). Click any player row to filter their plays.';
           }
@@ -7438,7 +7565,11 @@
         renderScoreboardStrip();
       }
 
-      const isPickupGame = activeSessionId.includes('Pickup');
+      const isPickupGame = Boolean(cfg.is_pickup_run) || activeSessionId.includes('Pickup') || activeSessionId.includes('_CP_') || activeSessionId.includes('_CCC_');
+      if (isPickupGame && activeTeamGroup !== 'pickup') {
+        activeTeamGroup = 'pickup';
+        renderScoreboardStrip();
+      }
       syncLowerBoxScoreChrome(isPickupGame, gData);
 
       const legacyDirectIds = ['2026-02-08_CU_vs_Eagles', '2025-11-09_CU_vs_Crew7', '2026-03-01_CU_vs_LattoTalent_Champ'];
@@ -7616,6 +7747,8 @@
           contactSheet: ev.contact_sheet || null,
           splashS,
           reelEndS,
+          ytPart: ev.yt_part || null,
+          partSec: ev.part_s != null ? Number(ev.part_s) : null,
           serverHighlightScore: serverHlScore,
           highlightScore: serverHlScore,
           videoS: isTovEv ? tovLeadSec : splashS,
@@ -7821,7 +7954,8 @@
             const shortAct = pTags.includes('CHG') ? '🛡️ CHG' : pTags.includes('3PT') ? '🎯 3PT' : pl.isAnd1 ? '💪 AND-1' : pTags.includes('MADE') && !pTags.includes('FT') ? '🏀 2PT' : pl.isBlock ? '🚫 BLK' : pTags.includes('DEF') ? '🔒 STL' : '🔥 FT';
             const pillSplash = Number(pl.splashS ?? pl.s ?? 0);
             const scoreCompact = String(pl.s12 || '').replace(/\s*–\s*/g, '-');
-            return `<span class="chapter-pill" style="border-color:#fde68a;color:#fde68a;" onclick="seekTo(${pillSplash}, true)">${pl.t || fmtSecMmSs(pillSplash)} ${escapeHtml(pl.player)} ${shortAct} (${escapeHtml(scoreCompact)})</span>`;
+            const pKeyAttr = escapeJsAttr(String(pl.playKey || pl.s));
+            return `<span class="chapter-pill" style="border-color:#fde68a;color:#fde68a;" onclick="seekToPlayKey('${pKeyAttr}', ${pillSplash}, true)">${pl.t || fmtSecMmSs(pillSplash)} ${escapeHtml(pl.player)} ${shortAct} (${escapeHtml(scoreCompact)})</span>`;
           }).join('');
           const shotChartPill = (gData.shot_chart && gData.shot_chart.shots && gData.shot_chart.shots.length > 0)
             ? `<span class="chapter-pill" style="background:#0369a1;color:#fff;font-weight:800;border-color:#38bdf8;" onclick="document.getElementById('singleGameShotChartMount')?.scrollIntoView({behavior:'smooth',block:'start'})">🎯 Interactive Shot Chart (${gData.shot_chart.zone_verified_fga} FGA)</span>`
@@ -7848,7 +7982,7 @@
       const blTrack = document.getElementById('bottomlineTrack');
       if (blTrack && TOP_5_PLAYS.length > 0) {
         blTrack.innerHTML = TOP_5_PLAYS.map(tp =>
-          `<span class="ticker-item" onclick="seekTo(${Number(tp.splashS ?? tp.s ?? 0)}, true)"><strong>${escapeHtml(tp.rank)} (${escapeHtml(tp.t)})</strong> ${escapeHtml(tp.desc)}</span>`
+          `<span class="ticker-item" onclick="seekToPlayKey('${escapeJsAttr(String(tp.playKey || tp.s))}', ${Number(tp.splashS ?? tp.s ?? 0)}, true)"><strong>${escapeHtml(tp.rank)} (${escapeHtml(tp.t)})</strong> ${escapeHtml(tp.desc)}</span>`
         ).join('<span class="ticker-sep">•</span>');
       }
 
@@ -8086,7 +8220,7 @@
                   assist_player: ev.assist_player || '',
                   action: ev.action || '',
                   desc: ev.desc || '',
-                  uncertainty_reason: isMissNeeds ? '1080p Rim Bounce — Confirm Shooter & 2PT/3PT' : (needs ? 'LED / Scoreboard Sync — Confirm Scorer' : 'Spot-Check High-Leverage Bucket')
+                  uncertainty_reason: isMissNeeds ? 'Film Rim Bounce — Confirm Shooter & 2PT/3PT' : (needs ? 'LED / Scoreboard Sync — Confirm Scorer' : 'Spot-Check High-Leverage Bucket')
                 });
               }
             });
@@ -8172,9 +8306,12 @@
             `;
           }
           const slug = g.slug || g.existing_bundle_slug || '';
-          const modeBadge = (g.local_mp4_path || g.gcs_video_url || g.existing_bundle_slug)
+          const modeBadge = (g.local_mp4_path || g.gcs_video_url || g.existing_bundle_slug || g.has_video)
             ? '<span style="color:#4ade80;font-weight:800;font-size:0.7rem;">🎬 1080p Film</span>'
-            : (g.yt_id ? '<span style="color:#38bdf8;font-weight:800;font-size:0.7rem;">📺 YT Film</span>' : '<span style="color:#fbbf24;font-weight:800;font-size:0.7rem;">📖 Scorebook</span>');
+            : (g.yt_id ? ((g.film_shooting_1080p || g.yt_cv_synced)
+              ? '<span style="color:#38bdf8;font-weight:800;font-size:0.7rem;">📺 YT CV Film</span>'
+              : '<span style="color:#38bdf8;font-weight:800;font-size:0.7rem;">📺 YT Film</span>')
+              : '<span style="color:#fbbf24;font-weight:800;font-size:0.7rem;">📖 Scorebook</span>');
           const tShort = g.team_name === 'Campbell Divided' ? 'CD' : 'CU';
           return `
             <button type="button" class="season-game-row" onclick="openSeasonGameInFilmRoom('${escapeHtml(slug)}', '${escapeHtml(s.season)}')">
@@ -8694,10 +8831,11 @@
       const imp29 = cuFranchiseState.livePbp29gImputed || {};
       const imp29Cu = imp29.cu_team || {};
 
-      const filmTeamFg = mrSum.cu_film_fg_pct_10g ?? mrSum.cu_film_fg_pct ?? tas.fg_pct_film ?? null;
-      const filmTeam3p = mrSum.cu_film_3pt_pct_10g ?? mrSum.cu_film_3pt_pct ?? tas.three_pct_film ?? null;
-      const filmTeamEfg = mrSum.cu_film_efg_pct_10g ?? mrSum.cu_film_efg_pct ?? tas.efg_pct_film ?? null;
-      const filmTeamTs = mrSum.cu_film_ts_pct_10g ?? mrSum.cu_film_ts_pct ?? tas.ts_pct_film ?? null;
+      const filmGamesCnt = Number(mrSum.games_analyzed || tas.film_shooting_gp || (tas.film_10g_shooting && tas.film_10g_shooting.gp) || 29);
+      const filmTeamFg = mrSum.cu_film_fg_pct_10g ?? mrSum.cu_film_fg_pct ?? tas.fg_pct_film_10g ?? tas.fg_pct_film ?? null;
+      const filmTeam3p = mrSum.cu_film_3pt_pct_10g ?? mrSum.cu_film_3pt_pct ?? tas.three_pct_film_10g ?? tas.three_pct_film ?? null;
+      const filmTeamEfg = mrSum.cu_film_efg_pct_10g ?? mrSum.cu_film_efg_pct ?? tas.efg_pct_film_10g ?? tas.efg_pct_film ?? null;
+      const filmTeamTs = mrSum.cu_film_ts_pct_10g ?? mrSum.cu_film_ts_pct ?? tas.ts_pct_film_10g ?? tas.ts_pct_film ?? null;
       const filmRecMisses = mrSum.recovered_new_cu_misses ?? mrSum.total_recovered_misses_10g ?? mrSum.cu_recovered_misses_10g ?? null;
 
       const teamTs = filmTeamTs ?? tas.ts_pct_tracked ?? regA.team_logged_ts_pct ?? null;
@@ -8732,16 +8870,16 @@
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
             <div>
               <div style="font-family:var(--font-display);font-size:1.05rem;font-weight:900;color:#f8fafc;letter-spacing:0.03em;text-transform:uppercase;">
-                🧠 10-Game 1080p Film Shooting, 29-Game Rebound-Imputed Efficiency &amp; Top Assist Synergy
+                🧠 ${filmGamesCnt}-Game CV+VLM Film Shooting, 29-Game Rebound-Imputed Efficiency &amp; Top Assist Synergy
               </div>
               <div style="font-size:0.74rem;color:#94a3b8;">
-                True Shooting, FG%, 3P% &amp; eFG% powered by <strong style="color:#fde68a;">10 1080p CV+VLM miss-recovered games${filmRecMisses != null ? ' (+' + filmRecMisses + ' recovered misses)' : ''}</strong> + <strong style="color:#86efac;">29-game live-PBP rebound-imputed eFG%</strong>; early-era makes-only alumni cleanly show <code>—</code>.
+                True Shooting, FG%, 3P% &amp; eFG% powered by <strong style="color:#fde68a;">${filmGamesCnt} CV+VLM miss-recovered film games${filmGamesCnt > 10 ? ' (10 Local 1080p + ' + (filmGamesCnt - 10) + ' Synced YouTube)' : ''}${filmRecMisses != null ? ' (+' + filmRecMisses + ' recovered misses)' : ''}</strong> + <strong style="color:#86efac;">29-game live-PBP rebound-imputed eFG%</strong>; early-era makes-only alumni cleanly show <code>—</code>.
               </div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              ${filmTeamFg != null ? `<div class="hub-kpi-pill" style="padding:6px 10px;min-width:92px;"><div class="val" style="font-size:1.06rem;color:#fde68a;">${Number(filmTeamFg).toFixed(1)}%${filmTeam3p != null ? ` <span style="font-size:0.78rem;color:#38bdf8;">/ ${Number(filmTeam3p).toFixed(1)}%</span>` : ''}</div><div class="lbl">10G Film FG% / 3P%</div></div>` : ''}
-              ${teamTs != null ? `<div class="hub-kpi-pill" style="padding:6px 10px;min-width:92px;"><div class="val" style="font-size:1.06rem;color:#38bdf8;">${Number(teamTs).toFixed(1)}%</div><div class="lbl">Team TS% (${filmTeamTs != null ? '10G Film' : '2G'})</div></div>` : ''}
-              <div class="hub-kpi-pill" style="padding:6px 10px;min-width:132px;"><div class="val" style="font-size:1.06rem;color:#86efac;">${Number(teamEfg).toFixed(1)}% <span style="font-size:0.8rem;color:#fde68a;">/ ~${Number(impEfg).toFixed(1)}%</span></div><div class="lbl">${filmTeamEfg != null ? '10G Film / 29G Imputed eFG%' : 'Box / Imputed eFG%'}</div></div>
+              ${filmTeamFg != null ? `<div class="hub-kpi-pill" style="padding:6px 10px;min-width:92px;"><div class="val" style="font-size:1.06rem;color:#fde68a;">${Number(filmTeamFg).toFixed(1)}%${filmTeam3p != null ? ` <span style="font-size:0.78rem;color:#38bdf8;">/ ${Number(filmTeam3p).toFixed(1)}%</span>` : ''}</div><div class="lbl">${filmGamesCnt}G Film FG% / 3P%</div></div>` : ''}
+              ${teamTs != null ? `<div class="hub-kpi-pill" style="padding:6px 10px;min-width:92px;"><div class="val" style="font-size:1.06rem;color:#38bdf8;">${Number(teamTs).toFixed(1)}%</div><div class="lbl">Team TS% (${filmTeamTs != null ? filmGamesCnt + 'G Film' : '2G'})</div></div>` : ''}
+              <div class="hub-kpi-pill" style="padding:6px 10px;min-width:132px;"><div class="val" style="font-size:1.06rem;color:#86efac;">${Number(teamEfg).toFixed(1)}% <span style="font-size:0.8rem;color:#fde68a;">/ ~${Number(impEfg).toFixed(1)}%</span></div><div class="lbl">${filmTeamEfg != null ? filmGamesCnt + 'G Film / 29G Imputed eFG%' : 'Box / Imputed eFG%'}</div></div>
               ${teamAstTo != null ? `<div class="hub-kpi-pill" style="padding:6px 10px;min-width:90px;"><div class="val" style="font-size:1.06rem;color:#c084fc;">${Number(teamAstTo).toFixed(2)}</div><div class="lbl">Team AST:TO</div></div>` : ''}
             </div>
           </div>
@@ -8808,14 +8946,16 @@
         return gp > 0 ? (total / gp).toFixed(dec) : '0.0';
       };
 
+      const rosterFilmGamesCnt = Number((((cuFranchiseState.missRecoverySummary || cuFranchiseState.missRecovery || {}).summary || {}).games_analyzed) || ((cuFranchiseState.teamAdvancedSummary || {}).film_shooting_gp) || 29);
+
       const fmtFilmOrTrackedPctCell = (filmVal, filmGpCnt, filmSummaryTxt, fallbackVal, fallbackGpCnt, fallbackSummaryTxt, hasFilmSchema, colorHex = '#7dd3fc') => {
         if (filmVal != null && filmGpCnt > 0) {
-          return `<span title="${escapeHtml(filmSummaryTxt || (filmGpCnt + ' 1080p film-analyzed games'))}" style="color:${colorHex};font-weight:800;">${Number(filmVal).toFixed(1)}%<span class="sample-tag-pill">(${filmGpCnt}g film)</span></span>`;
+          return `<span title="${escapeHtml(filmSummaryTxt || (filmGpCnt + ' CV+VLM film-analyzed games'))}" style="color:${colorHex};font-weight:800;">${Number(filmVal).toFixed(1)}%<span class="sample-tag-pill">(${filmGpCnt}g film)</span></span>`;
         }
         if (!hasFilmSchema && fallbackVal != null && fallbackGpCnt > 0) {
           return `<span title="${escapeHtml(fallbackSummaryTxt || ("Tracked Holiday '26 Partial-FG sample (" + fallbackGpCnt + 'G)'))}" style="color:${colorHex};font-weight:800;">${Number(fallbackVal).toFixed(1)}%<span class="sample-tag-pill">(${fallbackGpCnt}g)</span></span>`;
         }
-        return '<span style="color:#64748b;" title="0 1080p film-analyzed MP4 games yet (makes-only games never report fake 100% shooting)">—</span>';
+        return `<span style="color:#64748b;" title="0 CV+VLM film-analyzed games in ${rosterFilmGamesCnt}G sample (makes-only games never report fake 100% shooting)">—</span>`;
       };
 
       const rowsHtml = filtered.map((p, idx) => {
@@ -8922,10 +9062,10 @@
           ${sortHdr('gp', 'GP', 'Games Played')}
           ${sortHdr('game_score', isPg ? 'GmSc/G' : 'Game Score', 'Adapted Hollinger Game Score')}
           ${sortHdr('ppr', isPg ? 'PPR/G' : 'PPR', 'Player Production Rating')}
-          ${sortHdr('fg_pct', 'FG% (Film)', 'Field Goal % across 10 1080p CV+VLM miss-recovered film games (— if 0 film games)')}
-          ${sortHdr('three_pct', '3P% (Film)', '3-Point % across 10 1080p CV+VLM miss-recovered film games (— if 0 3PA or 0 film games)')}
-          ${sortHdr('efg_pct', 'eFG% (Film)', 'Effective FG% across 10 1080p film-analyzed games')}
-          ${sortHdr('ts_pct', 'TS% (Film)', 'True Shooting % across 10 1080p film-analyzed games (never fake makes-only TS%)')}
+          ${sortHdr('fg_pct', 'FG% (Film)', `Field Goal % across ${rosterFilmGamesCnt} CV+VLM miss-recovered film games (— if 0 film games)`)}
+          ${sortHdr('three_pct', '3P% (Film)', `3-Point % across ${rosterFilmGamesCnt} CV+VLM miss-recovered film games (— if 0 3PA or 0 film games)`)}
+          ${sortHdr('efg_pct', 'eFG% (Film)', `Effective FG% across ${rosterFilmGamesCnt} CV+VLM film-analyzed games`)}
+          ${sortHdr('ts_pct', 'TS% (Film)', `True Shooting % across ${rosterFilmGamesCnt} CV+VLM film-analyzed games (never fake makes-only TS%)`)}
           ${sortHdr('pts_per_fgm', 'PTS/FGM', 'Points per Field Goal Made (2.00 = all 2s, 3.00 = all 3s)')}
           ${sortHdr('three_par', '3PT Share%', '% of Made Field Goals from 3-Point Range')}
           ${sortHdr('topg_reliable', 'TOPG (Tracked)', 'Turnovers Per Game in reliable-TOV games (combined_logged_tov >= 10)')}
@@ -8946,10 +9086,10 @@
           ${sortHdr('threepm', isPg ? '3PM/G' : '3PM', '3-Pointers Made')}
           ${sortHdr('twopm', isPg ? '2PM/G' : '2PM', '2-Point Field Goals Made')}
           ${sortHdr('ftm', isPg ? 'FTM/G' : 'FTM', 'Free Throws Made')}
-          ${sortHdr('fg_pct', 'FG%', '10-Game 1080p Film-Analyzed FG% (+CV-recovered misses; — if 0 film games)')}
-          ${sortHdr('three_pct', '3P%', '10-Game 1080p Film-Analyzed 3P% (— if 0 3PA or 0 film games)')}
-          ${sortHdr('efg_pct', 'eFG%', '10-Game 1080p Film-Analyzed Effective FG%')}
-          ${sortHdr('ts_pct', 'TS%', '10-Game 1080p Film-Analyzed True Shooting % (— if 0 film games)')}
+          ${sortHdr('fg_pct', 'FG%', `${rosterFilmGamesCnt}-Game CV+VLM Film-Analyzed FG% (+CV-recovered misses; — if 0 film games)`)}
+          ${sortHdr('three_pct', '3P%', `${rosterFilmGamesCnt}-Game CV+VLM Film-Analyzed 3P% (— if 0 3PA or 0 film games)`)}
+          ${sortHdr('efg_pct', 'eFG%', `${rosterFilmGamesCnt}-Game CV+VLM Film-Analyzed Effective FG%`)}
+          ${sortHdr('ts_pct', 'TS%', `${rosterFilmGamesCnt}-Game CV+VLM Film-Analyzed True Shooting % (— if 0 film games)`)}
           ${sortHdr('reb', isPg ? 'RPG' : 'REB', 'Rebounds')}
           ${sortHdr('ast', isPg ? 'APG' : 'AST', 'Assists')}
           ${sortHdr('tov', isPg ? 'TOPG' : 'TOV', isPg ? 'Turnovers Per Game across reliable-TOV games' : 'Logged Turnovers')}
@@ -9070,11 +9210,18 @@
           const preRoll = (prEl && prEl.checked) ? PREROLL_SECONDS : 0;
           const effStart = resolvedSplash <= 2 && preRoll > 0 ? 0.5 : Math.max(0, resolvedSplash - preRoll);
           const cfg = activeMajesticGame.config || {};
-          const hasP2 = Boolean(cfg.yt_part2_id || activeMajesticGame.yt_part2_id);
-          const hasExplicitOffset = cfg.p2_game_sec_offset !== undefined && cfg.p2_game_sec_offset !== null;
-          const h2Offset = Number(cfg.p2_game_sec_offset || 1200);
-          const adjStart = (hasP2 && activeYtPart === 'P2' && hasExplicitOffset && effStart >= h2Offset) ? Math.max(0, effStart - h2Offset) : effStart;
-          activateYoutubePlaybackMode(activeMajesticGame, adjStart);
+          const ytParts = resolveYtPartsList(activeMajesticGame);
+          if (ytParts.length > 1 && Array.isArray(cfg.yt_parts)) {
+            const curP = ytParts.find(p => p.key === activeYtPart) || ytParts[0];
+            const adjStart = Math.max(0, effStart - Number(curP.offset_sec || 0));
+            activateYoutubePlaybackMode(activeMajesticGame, adjStart);
+          } else {
+            const hasP2 = Boolean(cfg.yt_part2_id || activeMajesticGame.yt_part2_id);
+            const hasExplicitOffset = cfg.p2_game_sec_offset !== undefined && cfg.p2_game_sec_offset !== null;
+            const h2Offset = Number(cfg.p2_game_sec_offset || 1200);
+            const adjStart = (hasP2 && activeYtPart === 'P2' && hasExplicitOffset && effStart >= h2Offset) ? Math.max(0, effStart - h2Offset) : effStart;
+            activateYoutubePlaybackMode(activeMajesticGame, adjStart);
+          }
         }
       };
       applySeek();
@@ -9436,8 +9583,8 @@
               <div class="val" style="color:#86efac;">${adv.stocks_total ?? (p.stl + p.blk)}</div>
               <div class="sub">${p.stl} STL • ${p.blk} BLK (${Number(adv.stocks_pg || 0).toFixed(1)}/g)</div>
             </div>
-            <div class="pf-kpi-box" title="${escapeHtml(p.film_shooting_summary || (!p.has_film_schema && p.ts_tracked_summary) || '0 1080p film-analyzed MP4 games yet (makes-only games never report fake 100% TS%)')}">
-              <div class="lbl">${p.film_shooting_gp > 0 ? `TS% / eFG% (${p.film_shooting_gp}g Film)` : (!p.has_film_schema && p.ts_pct_tracked != null ? 'TS% (Tracked)' : 'TS% / FG% (10g Film)')}</div>
+            <div class="pf-kpi-box" title="${escapeHtml(p.film_shooting_summary || (!p.has_film_schema && p.ts_tracked_summary) || '0 CV+VLM film-analyzed games yet (makes-only games never report fake 100% TS%)')}">
+              <div class="lbl">${p.film_shooting_gp > 0 ? `TS% / eFG% (${p.film_shooting_gp}g Film)` : (!p.has_film_schema && p.ts_pct_tracked != null ? 'TS% (Tracked)' : `TS% / FG% (${Number((((cuFranchiseState.missRecoverySummary || cuFranchiseState.missRecovery || {}).summary || {}).games_analyzed) || ((cuFranchiseState.teamAdvancedSummary || {}).film_shooting_gp) || 29)}g Film)`)}</div>
               <div class="val" style="color:#7dd3fc;">${p.ts_pct_film != null ? `${p.ts_pct_film.toFixed(1)}%` : (!p.has_film_schema && p.ts_pct_tracked != null ? `${p.ts_pct_tracked.toFixed(1)}%` : '—')}</div>
               <div class="sub">${p.film_shooting_gp > 0 ? `${p.fg_pct_film != null ? p.fg_pct_film.toFixed(1) + '% FG' : '—'}${p.three_pct_film != null ? ' • ' + p.three_pct_film.toFixed(1) + '% 3P' : ''}${p.efg_pct_film != null ? ' • ' + p.efg_pct_film.toFixed(1) + '% eFG' : ''}` : (!p.has_film_schema && p.ts_pct_tracked != null ? `${p.ts_tracked_gp}g sample • ${p.pts_per_fgm != null ? p.pts_per_fgm.toFixed(2) + ' P/FGM' : '—'}` : `0g film • ${p.pts_per_fgm != null ? p.pts_per_fgm.toFixed(2) + ' PTS/FGM' : '—'}`)}</div>
             </div>
@@ -9449,9 +9596,10 @@
           </div>
         </div>
 
-        <!-- 1B. 1080P FILM SHOT-MAKING & MISS RECOVERY BREAKDOWN -->
+        <!-- 1B. MULTI-GAME FILM SHOT-MAKING & MISS RECOVERY BREAKDOWN -->
         ${(() => {
           const fs = p.film_shot_stats_10g;
+          const pfTotalFilmGames = Number((((cuFranchiseState.missRecoverySummary || cuFranchiseState.missRecovery || {}).summary || {}).games_analyzed) || ((cuFranchiseState.teamAdvancedSummary || {}).film_shooting_gp) || 29);
           if (fs && p.film_shooting_gp > 0) {
             const latestFilmSlug = (Array.isArray(fs.game_slugs) && fs.game_slugs.length ? fs.game_slugs[fs.game_slugs.length - 1] : '') || '';
             const totMisses = Math.max(0, Number(fs.fga || 0) - Number(fs.fgm || 0));
@@ -9460,7 +9608,7 @@
                 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
                   <div>
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                      <div class="pf-section-title">🎯 1080p Film Shot-Making &amp; Miss Recovery Breakdown</div>
+                      <div class="pf-section-title">🎯 Multi-Game Film Shot-Making &amp; Miss Recovery Breakdown</div>
                       <span class="regime-badge regime-a">${p.film_shooting_gp} Film Game${p.film_shooting_gp === 1 ? '' : 's'} Analyzed</span>
                     </div>
                     <div style="font-size:0.76rem;color:#cbd5e1;margin-top:3px;">
@@ -9511,9 +9659,9 @@
             <div class="film-shot-breakdown-card" style="border-color:#334155;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
                 <div>
-                  <div class="pf-section-title">🎯 1080p Film Shot-Making &amp; Miss Recovery Breakdown</div>
+                  <div class="pf-section-title">🎯 Multi-Game Film Shot-Making &amp; Miss Recovery Breakdown</div>
                   <div style="font-size:0.76rem;color:#94a3b8;margin-top:3px;">
-                    <strong>0</strong> 1080p MP4 film-analyzed games in the current 10-game batch for <strong>${escapeHtml(p.display_name)}</strong> — efficiency columns cleanly report <code>—</code> (never fake 100% makes-only percentages). Career Shot Diet: <strong>${p.twopm} 2PM</strong> • <strong>${p.threepm} 3PM</strong> • <strong>${p.ftm} FTM</strong> (${p.pts_per_fgm != null ? p.pts_per_fgm.toFixed(2) + ' PTS/FGM' : '—'}).
+                    <strong>0</strong> CV+VLM film-analyzed games in the current ${pfTotalFilmGames}-game batch for <strong>${escapeHtml(p.display_name)}</strong> — efficiency columns cleanly report <code>—</code> (never fake 100% makes-only percentages). Career Shot Diet: <strong>${p.twopm} 2PM</strong> • <strong>${p.threepm} 3PM</strong> • <strong>${p.ftm} FTM</strong> (${p.pts_per_fgm != null ? p.pts_per_fgm.toFixed(2) + ' PTS/FGM' : '—'}).
                   </div>
                 </div>
               </div>
@@ -9566,7 +9714,7 @@
               <div style="font-size:0.74rem;font-weight:800;color:#38bdf8;text-transform:uppercase;">🎯 Film Shooting &amp; Career Shot Diet</div>
               ${p.film_shooting_gp > 0 && p.film_shot_stats_10g ? `
                 <div style="font-size:0.78rem;color:#e2e8f0;line-height:1.45;">
-                  <strong>1080p Film-Analyzed (${p.film_shooting_gp}G):</strong>
+                  <strong>CV+VLM Film-Analyzed (${p.film_shooting_gp}G):</strong>
                   FG% <strong style="color:#fde68a;">${p.fg_pct_film != null ? p.fg_pct_film.toFixed(1) + '%' : '—'}</strong> •
                   3P% <strong style="color:#38bdf8;">${p.three_pct_film != null ? p.three_pct_film.toFixed(1) + '%' : '—'}</strong> •
                   eFG% <strong style="color:#86efac;">${p.efg_pct_film != null ? p.efg_pct_film.toFixed(1) + '%' : '—'}</strong> •
@@ -9579,7 +9727,7 @@
                   TS% <strong style="color:#7dd3fc;">${p.ts_pct_tracked != null ? p.ts_pct_tracked.toFixed(1) + '%' : '—'}</strong> •
                   eFG% <strong style="color:#86efac;">${p.efg_pct_tracked != null ? p.efg_pct_tracked.toFixed(1) + '%' : '—'}</strong>
                 </div>
-              ` : `<div style="font-size:0.75rem;color:#94a3b8;">0 1080p film-analyzed MP4 games yet (makes-only games never report fake FG%/TS%).</div>`)}
+              ` : `<div style="font-size:0.75rem;color:#94a3b8;">0 CV+VLM film-analyzed games yet (makes-only games never report fake FG%/TS%).</div>`)}
               <div style="margin-top:4px;">
                 <div style="display:flex;justify-content:space-between;font-size:0.69rem;color:#cbd5e1;margin-bottom:4px;">
                   <span>2PT: <strong>${pts2}p (${pct2}%)</strong></span>
@@ -9796,7 +9944,8 @@
       const mrSumFallback = ((cuFranchiseState.missRecoverySummary || cuFranchiseState.missRecovery || {}).summary) || {};
       const fbOppFgPct = mrSumFallback.opp_film_fg_pct_10g ?? mrSumFallback.opp_film_fg_pct;
       const film10gDef = sum.film_10g_defense || (fbOppFgPct != null ? {
-        gp: mrSumFallback.games_analyzed || 10,
+        gp: mrSumFallback.games_analyzed || 29,
+        games: mrSumFallback.games_analyzed || 29,
         opp_fg_str: mrSumFallback.opp_film_fg_str || (mrSumFallback.total_opp_fgm_10g != null && mrSumFallback.total_opp_fga_after_10g != null ? `${mrSumFallback.total_opp_fgm_10g}/${mrSumFallback.total_opp_fga_after_10g}` : ''),
         opp_fg_pct: fbOppFgPct,
         opp_3pt_str: mrSumFallback.opp_film_3pt_str || '',
@@ -9804,6 +9953,7 @@
         opp_efg_pct: mrSumFallback.opp_film_efg_pct_10g ?? mrSumFallback.opp_film_efg_pct,
         opp_ts_pct: mrSumFallback.opp_film_ts_pct_10g ?? mrSumFallback.opp_film_ts_pct
       } : null);
+      const defFilmGames = Number((film10gDef && (film10gDef.games ?? film10gDef.gp)) || mrSumFallback.games_analyzed || 29);
       const imp29gDef = sum.live_pbp_29g_imputed_defense || ((cuFranchiseState.livePbp29gImputed || {}).opp_defense) || null;
 
       // Filter & sort Opponent Franchises
@@ -9870,7 +10020,7 @@
         const fs = t.film_shooting || null;
         const fsGp = fs ? Number(fs.gp || 1) : 0;
         const fsTip = fs
-          ? `1080p Film (${fsGp}G): ${fs.fg_str || ''} FG (${fs.fg_pct != null ? Number(fs.fg_pct).toFixed(1) + '%' : '—'}) • ${fs.three_str || ''} 3P (${fs.three_pct != null ? Number(fs.three_pct).toFixed(1) + '%' : '—'}) • ${fs.efg_pct != null ? Number(fs.efg_pct).toFixed(1) + '% eFG' : ''} • ${fs.ts_pct != null ? Number(fs.ts_pct).toFixed(1) + '% TS' : ''}`
+          ? `CV+VLM Film (${fsGp}G): ${fs.fg_str || ''} FG (${fs.fg_pct != null ? Number(fs.fg_pct).toFixed(1) + '%' : '—'}) • ${fs.three_str || ''} 3P (${fs.three_pct != null ? Number(fs.three_pct).toFixed(1) + '%' : '—'}) • ${fs.efg_pct != null ? Number(fs.efg_pct).toFixed(1) + '% eFG' : ''} • ${fs.ts_pct != null ? Number(fs.ts_pct).toFixed(1) + '% TS' : ''}`
           : '';
         const filmFgCell = (fs && fs.fg_pct != null)
           ? `<span style="color:#fde68a;font-weight:800;" title="${escapeHtml(fsTip)}">${Number(fs.fg_pct).toFixed(1)}%<span class="sample-tag-pill">(${fsGp}g film)</span></span>`
@@ -9917,7 +10067,7 @@
             <td class="sticky-player-col">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <strong style="color:#f8fafc;">⚔️ ${escapeHtml(t.opp_name)}</strong>${aliasSub}
-                ${fs ? `<span class="regime-badge regime-a" style="font-size:0.58rem;padding:1px 5px;">🎬 1080p Film</span>` : ''}
+                ${fs ? `<span class="regime-badge regime-a" style="font-size:0.58rem;padding:1px 5px;">🎬 ${fsGp}G Film</span>` : ''}
                 <span style="font-size:0.66rem;color:#93c5fd;font-weight:700;">${isExp ? '▴ Hide' : `▾ ${t.gp} H2H`}</span>
               </div>
               <div style="font-size:0.67rem;color:#94a3b8;margin-top:2px;">
@@ -10026,25 +10176,25 @@
           <div class="opp-defense-strip">
             <div>
               <div style="font-family:var(--font-display);font-size:1.06rem;font-weight:900;color:#7dd3fc;letter-spacing:0.03em;text-transform:uppercase;">
-                🛡️ Defensive Shooting Overview — 10-Game 1080p Film + 29-Game Live-PBP Rebound-Imputed Defense
+                🛡️ Defensive Shooting Overview — ${defFilmGames}-Game CV+VLM Film + ${imp29gDef ? (imp29gDef.gp || imp29gDef.games_count || 29) : 29}-Game Live-PBP Rebound-Imputed Defense
               </div>
               <div style="font-size:0.74rem;color:#94a3b8;">
-                CV+VLM miss-recovered opponent shooting across <strong>${film10gDef ? (film10gDef.gp || 10) : 10} 1080p film games</strong> paired with <strong>${imp29gDef ? (imp29gDef.gp || imp29gDef.games_count || 29) : 29}-game live-PBP rebound-imputed defensive efficiency</strong> (zero fake 100% FG% on makes-only games).
+                CV+VLM miss-recovered opponent shooting across <strong>${defFilmGames} film-analyzed games</strong> (10 Local 1080p + ${Math.max(0, defFilmGames - 10)} Rolling-YT 720p) paired with <strong>${imp29gDef ? (imp29gDef.gp || imp29gDef.games_count || 29) : 29}-game live-PBP rebound-imputed defensive efficiency</strong> (zero fake 100% FG% on makes-only games).
               </div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               ${film10gDef ? `
                 <div class="hub-kpi-pill" style="padding:6px 10px;min-width:112px;border-color:rgba(251,191,36,0.45);">
                   <div class="val" style="font-size:1.04rem;color:#fde68a;">${film10gDef.opp_fg_pct != null ? Number(film10gDef.opp_fg_pct).toFixed(1) + '%' : '—'}</div>
-                  <div class="lbl">10G Film Opp FG%${film10gDef.opp_fg_str ? ' (' + escapeHtml(film10gDef.opp_fg_str) + ')' : ''}</div>
+                  <div class="lbl">${defFilmGames}G Film Opp FG%${film10gDef.opp_fg_str ? ' (' + escapeHtml(film10gDef.opp_fg_str) + ')' : ''}</div>
                 </div>
                 <div class="hub-kpi-pill" style="padding:6px 10px;min-width:112px;border-color:rgba(56,189,248,0.45);">
                   <div class="val" style="font-size:1.04rem;color:#38bdf8;">${film10gDef.opp_3pt_pct != null ? Number(film10gDef.opp_3pt_pct).toFixed(1) + '%' : '—'}</div>
-                  <div class="lbl">10G Film Opp 3P%${film10gDef.opp_3pt_str ? ' (' + escapeHtml(film10gDef.opp_3pt_str) + ')' : ''}</div>
+                  <div class="lbl">${defFilmGames}G Film Opp 3P%${film10gDef.opp_3pt_str ? ' (' + escapeHtml(film10gDef.opp_3pt_str) + ')' : ''}</div>
                 </div>
                 <div class="hub-kpi-pill" style="padding:6px 10px;min-width:124px;border-color:rgba(74,222,128,0.45);">
                   <div class="val" style="font-size:1.04rem;color:#86efac;">${film10gDef.opp_efg_pct != null ? Number(film10gDef.opp_efg_pct).toFixed(1) + '%' : '—'} / ${film10gDef.opp_ts_pct != null ? Number(film10gDef.opp_ts_pct).toFixed(1) + '%' : '—'}</div>
-                  <div class="lbl">10G Film Opp eFG% / TS%</div>
+                  <div class="lbl">${defFilmGames}G Film Opp eFG% / TS%</div>
                 </div>
               ` : (defRegA ? `
                 <div class="hub-kpi-pill" style="padding:6px 10px;min-width:110px;">
@@ -10084,7 +10234,7 @@
           <div class="pf-section-card">
             <div class="pf-section-hdr">
               <div class="pf-section-title">🏀 All-Time Opponent Franchises &amp; Rivalries (${filtTeams.length})</div>
-              <span style="font-size:0.72rem;color:#94a3b8;">10-Game 1080p Film Opp FG% / 3P% / eFG% / TS% + 29-Game Rebound-Imputed Def eFG%</span>
+              <span style="font-size:0.72rem;color:#94a3b8;">${defFilmGames}-Game CV+VLM Film Opp FG% / 3P% / eFG% / TS% + 29-Game Rebound-Imputed Def eFG%</span>
             </div>
             <div class="roster-table-scroll">
               <table class="roster-table">
@@ -10099,10 +10249,10 @@
                     ${tSortHdr('opp_ppg', 'Opp PPG', 'Opponent Points Per Game vs CU')}
                     ${tSortHdr('point_diff', 'Diff', 'Campbell United Net Point Differential vs Opponent')}
                     ${tSortHdr('opp_3pm_pg', 'Opp 3PM/G', 'Opponent 3-Pointers Made Per Game')}
-                    ${tSortHdr('opp_film_fg_pct', 'Opp FG% (Film)', '10-Game 1080p CV+VLM Film Opponent FG%')}
-                    ${tSortHdr('opp_film_3p_pct', 'Opp 3P% (Film)', '10-Game 1080p CV+VLM Film Opponent 3P%')}
-                    ${tSortHdr('opp_film_efg_pct', 'Opp eFG% (Film)', '10-Game 1080p CV+VLM Film Opponent Effective FG%')}
-                    ${tSortHdr('opp_ts_pct', 'Opp TS% (Film)', '10-Game 1080p Film Opponent True Shooting %')}
+                    ${tSortHdr('opp_film_fg_pct', 'Opp FG% (Film)', `${defFilmGames}-Game CV+VLM Film Opponent FG%`)}
+                    ${tSortHdr('opp_film_3p_pct', 'Opp 3P% (Film)', `${defFilmGames}-Game CV+VLM Film Opponent 3P%`)}
+                    ${tSortHdr('opp_film_efg_pct', 'Opp eFG% (Film)', `${defFilmGames}-Game CV+VLM Film Opponent Effective FG%`)}
+                    ${tSortHdr('opp_ts_pct', 'Opp TS% (Film)', `${defFilmGames}-Game CV+VLM Film Opponent True Shooting %`)}
                     ${tSortHdr('opp_imp_efg_pct', '29G Def eFG%', '29-Game Live-PBP Rebound-Imputed Defensive eFG%')}
                   </tr>
                 </thead>
@@ -10188,13 +10338,15 @@
       };
     }
 
-    async function collabVerifyQueueJump(gameSlug, playSec) {
+    async function collabVerifyQueueJump(gameSlug, playSec, optPlayKey) {
       if (!gameSlug) return;
       await setPrimaryHubTab('film', true);
       await switchGameSession(gameSlug);
       setTimeout(() => {
         const rawSec = Number(playSec) || 0;
-        const matched = getAllPlaysSorted().find(p => p.s === rawSec);
+        const allP = getAllPlaysSorted();
+        const matched = (optPlayKey ? allP.find(p => String(p.playKey || p.s) === String(optPlayKey)) : null)
+          || allP.find(p => p.s === rawSec || Math.abs(Number(p.splashS ?? p.s) - rawSec) <= 1.5);
         seekTo(matched ? Number(matched.splashS ?? rawSec) : rawSec, true, matched || null);
       }, 180);
     }
@@ -10358,7 +10510,10 @@
 
       const numOrNull = (v) => (v !== null && v !== undefined && v !== '' && !isNaN(Number(v))) ? Number(v) : null;
 
-      const gamesAnalyzed = numOrNull(mrSum.games_analyzed ?? mrSum.film_games_count) ?? 10;
+      const gamesAnalyzed = numOrNull(mrSum.games_analyzed ?? mrSum.film_games_count ?? readiness.completed_film_games) ?? 29;
+      const localFilmGames = numOrNull(mrSum.local_1080p_games ?? readiness.completed_local_1080p_games) ?? 10;
+      const ytFilmGames = numOrNull(mrSum.yt_720p_games ?? readiness.completed_yt_720p_games) ?? Math.max(0, gamesAnalyzed - localFilmGames);
+      const totalYtVideoTarget = numOrNull(readiness.total_video_games_target ?? readiness.total_yt_and_local_games) ?? 75;
       const beforeMisses = numOrNull(mrSum.logged_cu_misses_before ?? mrSum.ipad_logged_misses_before ?? mrSum.logged_misses_before ?? mrSum.before_ipad_misses);
       const recoveredMisses = numOrNull(mrSum.recovered_new_cu_misses ?? mrSum.total_recovered_misses_10g ?? mrSum.cv_vlm_recovered_misses ?? mrSum.recovered_misses_added);
       const afterMisses = numOrNull(mrSum.total_misses_after ?? mrSum.after_total_misses) ??
@@ -10404,20 +10559,24 @@
         missCards.push(it);
       });
 
-      if (missCards.length < 8 && mrDoc.games && typeof mrDoc.games === 'object') {
-        const gameEntries = Array.isArray(mrDoc.games) ? mrDoc.games : Object.entries(mrDoc.games).map(([k, v]) => ({ game_slug: k, ...(v || {}) }));
+      if (mrDoc.games && typeof mrDoc.games === 'object') {
+        const gameEntries = (Array.isArray(mrDoc.games) ? [...mrDoc.games] : Object.entries(mrDoc.games).map(([k, v]) => ({ game_slug: k, ...(v || {}) })))
+          .sort((a, b) => String(b.game_slug || b.slug || '').localeCompare(String(a.game_slug || a.slug || '')));
         gameEntries.forEach(gObj => {
           const slug = gObj.game_slug || gObj.slug || '';
           if (!slug || (collabLabGameFilter !== 'ALL' && slug !== collabLabGameFilter)) return;
           const evList = gObj.recovered_miss_events || gObj.recovered_misses || gObj.events || [];
+          let perGameAdded = 0;
+          const perGameCap = collabLabGameFilter === 'ALL' ? 2 : 16;
           evList.forEach(ev => {
-            if (missCards.length >= 12) return;
+            if (perGameAdded >= perGameCap || missCards.length >= 96) return;
             if (ev.team === 'opp' || ev.is_cu === false) return;
             if (!ev.contact_sheet && ev.attribution_tier !== 'NEEDS_COLLAB_VERIFY') return;
             const pk = String(ev.play_key || ev.id || ev.s || 0);
             const gk = `${slug}::${pk}`;
             if (seenMissKeys.has(gk) || isAlreadyGold(slug, pk)) return;
             seenMissKeys.add(gk);
+            perGameAdded += 1;
             const pLbl = ev.period === 1 ? '1st Half' : (ev.period === 2 ? '2nd Half' : (ev.period === 3 ? 'OT' : (ev.period || '')));
             missCards.push({
               game_slug: slug,
@@ -10500,21 +10659,59 @@
         `;
       }).join('') : `
         <div style="padding:8px 10px;border-radius:8px;background:rgba(2,6,23,0.65);border:1px solid #293548;font-size:0.74rem;color:#94a3b8;">
-          10-game VLM + rim kinematics empirical findings populate automatically from <code>pbp_v2_miss_recovery_10g.json</code>.
+          ${gamesAnalyzed}-game VLM + rim kinematics empirical findings populate automatically from <code>pbp_v2_miss_recovery_10g.json</code>.
         </div>
       `;
 
       const readyChecks = Array.isArray(readiness.checklist) ? readiness.checklist : (Array.isArray(readiness.gates) ? readiness.gates : []);
-      const remLive = readiness.ready_for_live_pbp_yt_games_count ?? readiness.remaining_live_pbp_yt_games ?? readiness.live_pbp_yt_remaining ?? 19;
+      const remLive = readiness.ready_for_live_pbp_yt_games_count ?? readiness.remaining_live_pbp_yt_games ?? readiness.live_pbp_yt_remaining ?? 0;
       const remPaper = readiness.ready_for_paper_yt_games_count ?? readiness.remaining_paper_yt_games ?? readiness.paper_yt_remaining ?? 46;
+      const remTotalYt = readiness.remaining_yt_games_count ?? (Number(remLive) + Number(remPaper));
       const runtimeSec = numOrNull(readiness.est_runtime_per_game_s);
       const runtimeMin = numOrNull(readiness.estimated_runtime_min_per_game ?? readiness.avg_runtime_min_per_game);
       const runtimeStr = runtimeSec != null ? `${runtimeSec.toFixed(1)}s/game` : (runtimeMin != null ? `${runtimeMin.toFixed(1)} min/game` : 'Batched VLM');
       const diskGb = numOrNull(readiness.rolling_cache_peak_disk_gb ?? readiness.peak_disk_gb);
-      const nextBatch = readiness.recommended_next_batch || readiness.next_batch || 'Remaining 19 Live-PBP YouTube Games → 46 Paper-Era YouTube Games';
+      const nextBatch = readiness.recommended_next_batch || readiness.next_batch || 'Batch 2: 46 Regime D Paper-Scorebook YouTube Games (Rolling 720p Cache)';
       const cliCmd = readiness.cli_invocation || '';
 
-      const verifyCardsHtml = missCards.slice(0, 8).map((mc, cIdx) => {
+      // Stratify across local_1080p, miss_yt1_*, and miss_yt2_* in ALL mode so the 8-card grid spans all 3 film cohorts!
+      let displayMissCards = missCards;
+      if (collabLabGameFilter === 'ALL' && missCards.length > 8) {
+        const withSheet = missCards.filter(c => Boolean(c.contact_sheet));
+        const yt1Cards = withSheet.filter(c => /miss_yt1_/i.test(String(c.contact_sheet)));
+        const yt2Cards = withSheet.filter(c => /miss_yt2_/i.test(String(c.contact_sheet)));
+        const localCards = withSheet.filter(c => !/miss_yt/i.test(String(c.contact_sheet)));
+        const picked = [];
+        const usedGames = new Set();
+        const takeBucket = (arr, quota) => {
+          let n = 0;
+          for (const c of arr) {
+            if (n >= quota || picked.length >= 8) break;
+            if (!usedGames.has(c.game_slug)) {
+              usedGames.add(c.game_slug);
+              picked.push(c);
+              n += 1;
+            }
+          }
+        };
+        takeBucket(yt1Cards, 3);
+        takeBucket(yt2Cards, 3);
+        takeBucket(localCards, 2);
+        for (const c of withSheet) {
+          if (picked.length >= 8) break;
+          if (!usedGames.has(c.game_slug) && !picked.includes(c)) {
+            usedGames.add(c.game_slug);
+            picked.push(c);
+          }
+        }
+        for (const c of missCards) {
+          if (picked.length >= 8) break;
+          if (!picked.includes(c)) picked.push(c);
+        }
+        displayMissCards = picked;
+      }
+
+      const verifyCardsHtml = displayMissCards.slice(0, 8).map((mc, cIdx) => {
         const draftKey = `mc_${cIdx}`;
         const draft = missVerifyDraftState[draftKey] || {};
         const cands = Array.from(new Set([...(Array.isArray(mc.candidate_players) ? mc.candidate_players : []), mc.player].filter(p => p && !/^Campbell United|^Opponent|^Team/i.test(p))));
@@ -10530,11 +10727,11 @@
               <span style="font-size:0.7rem;font-weight:800;color:#fde68a;">🎥 ${escapeHtml(mc.matchup || mc.game_slug)}</span>
               <div style="display:flex;align-items:center;gap:5px;">
                 <span style="font-family:monospace;font-size:0.74rem;font-weight:900;color:#38bdf8;">@ ${escapeHtml(mc.t || fmtSecMmSs(jumpSec))}</span>
-                <button type="button" class="mini-btn" style="padding:2px 7px;font-size:0.68rem;border-color:#38bdf8;color:#bae6fd;font-weight:800;" onclick="collabVerifyQueueJump('${escapeJsAttr(mc.game_slug)}', ${jumpSec})">🎬 Clip</button>
+                <button type="button" class="mini-btn" style="padding:2px 7px;font-size:0.68rem;border-color:#38bdf8;color:#bae6fd;font-weight:800;" onclick="collabVerifyQueueJump('${escapeJsAttr(mc.game_slug)}', ${jumpSec}, '${escapeJsAttr(String(mc.play_key || ''))}')">🎬 Clip</button>
               </div>
             </div>
             ${sheetSrc ? `
-              <img src="${escapeHtml(sheetSrc)}" alt="2x3 Shot Release Contact Sheet" class="miss-sheet-img" loading="lazy" onclick="collabVerifyQueueJump('${escapeJsAttr(mc.game_slug)}', ${jumpSec})" title="Click 2×3 1080p shot-release contact sheet to jump straight to video release" onerror="this.style.display='none'" />
+              <img src="${escapeHtml(sheetSrc)}" alt="2x3 Shot Release Contact Sheet" class="miss-sheet-img" loading="lazy" onclick="collabVerifyQueueJump('${escapeJsAttr(mc.game_slug)}', ${jumpSec}, '${escapeJsAttr(String(mc.play_key || ''))}')" title="Click 2×3 shot-release contact sheet to jump straight to video release" onerror="this.style.display='none'" />
             ` : ''}
             <div style="font-size:0.75rem;color:#cbd5e1;line-height:1.35;">
               ${mc.period ? `<span style="color:#94a3b8;">${escapeHtml(mc.period)}${mc.game_clock ? ' (' + escapeHtml(mc.game_clock) + ')' : ''}:</span> ` : ''}${escapeHtml(mc.desc || 'Recovered Missed FG')}
@@ -10567,31 +10764,31 @@
             <div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <div style="font-family:var(--font-display);font-size:1.32rem;font-weight:900;color:#fff;letter-spacing:0.02em;">
-                  🎯 SUPER-ANALYSIS MISS RECOVERY LAB (10-GAME 1080p RUN → 75-GAME SCALE-UP)
+                  🎯 SUPER-ANALYSIS MISS RECOVERY LAB (${gamesAnalyzed}-GAME FILM RUN → ${totalYtVideoTarget}-GAME SCALE-UP)
                 </div>
-                <span class="tag cv-film-miss">🎥 ${gamesAnalyzed}G 1080p CV + GEMINI VLM</span>
+                <span class="tag cv-film-miss">🎥 ${gamesAnalyzed}G CV + GEMINI VLM</span>
               </div>
-              <div style="font-size:0.78rem;color:#cbd5e1;margin-top:3px;max-width:860px;line-height:1.42;">
-                Possession-gap mining + 1080p rim kinematics + <code>2×3</code> contact-sheet VLM verification recovers unlogged missed field goals across all 10 local MP4 games while benchmarking blind against <strong>G3 Misfits 2</strong> &amp; <strong>G4 Ricecookers</strong>.
+              <div style="font-size:0.78rem;color:#cbd5e1;margin-top:3px;max-width:880px;line-height:1.42;">
+                Possession-gap mining + rim kinematics + <code>2×3</code> contact-sheet VLM verification recovers unlogged missed field goals across <strong>${gamesAnalyzed} / ${totalYtVideoTarget} video games</strong> (${localFilmGames} Local <code>1080p</code> + ${ytFilmGames} Rolling-YT <code>720p</code>${Number(remLive) === 0 ? ' — <strong>100% of Live-PBP YouTube Era Complete!</strong>' : ''}; <strong>${remPaper}</strong> Regime D paper-scorebook games remaining in Batch 2) while benchmarking blind against <strong>G3 Misfits 2</strong> &amp; <strong>G4 Ricecookers</strong>.
               </div>
             </div>
           </div>
 
           <div class="bench-metric-strip" style="margin-top:12px;">
             <div class="bench-metric-box">
-              <div class="bm-lbl">10G Misses Recovered</div>
+              <div class="bm-lbl">${gamesAnalyzed}G Misses Recovered</div>
               <div class="bm-val" style="color:#fbbf24;">${recoveredMisses != null ? '+' + recoveredMisses : '—'}</div>
               <div class="bm-sub">${beforeMisses != null && afterMisses != null ? `iPad ${beforeMisses} → ${afterMisses} Film Misses` : 'Before iPad → After CV+VLM'}</div>
             </div>
             <div class="bench-metric-box">
-              <div class="bm-lbl">CU 10G Film FG% / TS%</div>
+              <div class="bm-lbl">CU ${gamesAnalyzed}G Film FG% / TS%</div>
               <div class="bm-val" style="color:#4ade80;">${cuFgPct != null ? cuFgPct.toFixed(1) + '%' : '—'}${cuTsPct != null ? ` <span style="font-size:0.9rem;color:#38bdf8;">/ ${cuTsPct.toFixed(1)}%</span>` : ''}</div>
-              <div class="bm-sub">${cuFgStr ? escapeHtml(cuFgStr) + ' FG' : '10G 1080p Film'}${cu3pPct != null ? ` • ${cu3pPct.toFixed(1)}% 3P` : ''}</div>
+              <div class="bm-sub">${cuFgStr ? escapeHtml(cuFgStr) + ' FG' : `${gamesAnalyzed}G CV+VLM Film`}${cu3pPct != null ? ` • ${cu3pPct.toFixed(1)}% 3P` : ''}</div>
             </div>
             <div class="bench-metric-box">
-              <div class="bm-lbl">Opp 10G Film FG% / TS%</div>
+              <div class="bm-lbl">Opp ${gamesAnalyzed}G Film FG% / TS%</div>
               <div class="bm-val" style="color:#fca5a5;">${oppFgPct != null ? oppFgPct.toFixed(1) + '%' : '—'}${oppTsPct != null ? ` <span style="font-size:0.9rem;color:#fde68a;">/ ${oppTsPct.toFixed(1)}%</span>` : ''}</div>
-              <div class="bm-sub">${oppFgStr ? escapeHtml(oppFgStr) + ' Opp FG' : '10G Opponent Shooting'}</div>
+              <div class="bm-sub">${oppFgStr ? escapeHtml(oppFgStr) + ' Opp FG' : `${gamesAnalyzed}G Opponent Shooting`}</div>
             </div>
             <div class="bench-metric-box">
               <div class="bm-lbl">Holdout Miss Recall (G3+G4)</div>
@@ -10649,7 +10846,7 @@
           <div class="miss-lab-2col">
             <div style="padding:12px;border-radius:10px;background:rgba(15,23,42,0.72);border:1px solid #334155;display:flex;flex-direction:column;gap:7px;">
               <div style="font-size:0.8rem;font-weight:900;color:#fde68a;text-transform:uppercase;letter-spacing:0.04em;">
-                🧪 Empirical Lessons Learned (10-Game Run)
+                🧪 Empirical Lessons Learned (${gamesAnalyzed}-Game Film Run)
               </div>
               ${lessonsHtml}
             </div>
@@ -10657,22 +10854,22 @@
             <div style="padding:12px;border-radius:10px;background:rgba(15,23,42,0.72);border:1px solid #334155;display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
                 <div style="font-size:0.8rem;font-weight:900;color:#4ade80;text-transform:uppercase;letter-spacing:0.04em;">
-                  🚀 75-Game All-In Scale-Up Readiness Checklist
+                  🚀 ${totalYtVideoTarget}-Game All-In Scale-Up Readiness Checklist
                 </div>
-                <span class="regime-badge regime-a">${escapeHtml(String(readiness.status || 'READY FOR ROLLING YT CACHE'))}</span>
+                <span class="regime-badge regime-a">${escapeHtml(String(readiness.status || 'BATCH 1 COMPLETE (29/75 FILM)'))}</span>
               </div>
               <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:0.74rem;color:#e2e8f0;">
                 <div style="padding:7px 9px;border-radius:8px;background:rgba(2,6,23,0.65);border:1px solid #293548;">
-                  <div style="color:#94a3b8;font-size:0.66rem;font-weight:800;text-transform:uppercase;">Remaining YT Backlog</div>
-                  <div style="font-weight:900;color:#38bdf8;margin-top:2px;">${escapeHtml(String(remLive))} Live-PBP + ${escapeHtml(String(remPaper))} Paper YT</div>
+                  <div style="color:#94a3b8;font-size:0.66rem;font-weight:800;text-transform:uppercase;">Video Film Completed</div>
+                  <div style="font-weight:900;color:#4ade80;margin-top:2px;">${gamesAnalyzed} / ${totalYtVideoTarget} Games (${localFilmGames} 1080p + ${ytFilmGames} YT)</div>
                 </div>
                 <div style="padding:7px 9px;border-radius:8px;background:rgba(2,6,23,0.65);border:1px solid #293548;">
-                  <div style="color:#94a3b8;font-size:0.66rem;font-weight:800;text-transform:uppercase;">Runtime &amp; Rolling Cache</div>
-                  <div style="font-weight:900;color:#fde68a;margin-top:2px;">${escapeHtml(runtimeStr)}${diskGb != null ? ` • &le;${Number(diskGb).toFixed(1)} GB disk` : ' • Rolling MP4'}</div>
+                  <div style="color:#94a3b8;font-size:0.66rem;font-weight:800;text-transform:uppercase;">Remaining YT Backlog</div>
+                  <div style="font-weight:900;color:#38bdf8;margin-top:2px;">${Number(remLive) === 0 ? `${escapeHtml(String(remPaper))} Paper YT (Batch 2)` : `${escapeHtml(String(remLive))} Live-PBP + ${escapeHtml(String(remPaper))} Paper YT`} (${escapeHtml(String(remTotalYt))} rem)</div>
                 </div>
               </div>
               <div style="font-size:0.73rem;color:#cbd5e1;line-height:1.4;">
-                <strong style="color:#86efac;">Next Batch:</strong> ${escapeHtml(String(nextBatch))}
+                <strong style="color:#86efac;">Next Batch:</strong> ${escapeHtml(String(nextBatch))} • <span style="color:#fde68a;font-weight:700;">${escapeHtml(runtimeStr)}${diskGb != null ? ` (&le;${Number(diskGb).toFixed(1)} GB rolling disk)` : ''}</span>
               </div>
               ${cliCmd ? `<div style="font-size:0.69rem;color:#93c5fd;background:rgba(2,6,23,0.75);border:1px solid #1e293b;border-radius:6px;padding:5px 8px;overflow-x:auto;font-family:monospace;">${escapeHtml(cliCmd)}</div>` : ''}
               ${readyChecks.length ? `
@@ -10696,7 +10893,7 @@
                   📸 1-TAP MISS SHOOTER &amp; 2PT/3PT CONTACT-SHEET VERIFY CARDS (${missCards.length} UNCERTAIN)
                 </div>
                 <div style="font-size:0.73rem;color:#94a3b8;">
-                  Inspect the 2×3 1080p shot-release contact sheet, tap the on-court shooter pill + <code>2PT</code>/<code>3PT</code>, and hit <strong>✅ Confirm Gold</strong> to lock into training!
+                  Inspect the 2×3 shot-release contact sheet, tap the on-court shooter pill + <code>2PT</code>/<code>3PT</code>, and hit <strong>✅ Confirm Gold</strong> to lock into training!
                 </div>
               </div>
             </div>
@@ -10805,7 +11002,7 @@
                   — ${escapeHtml(it.desc || it.action || 'Play')}
                 </div>
               </div>
-              <button type="button" class="mini-btn" onclick="collabVerifyQueueJump('${escapeJsAttr(it.game_slug)}', ${jumpSecVal})" style="border-color:#38bdf8;color:#bae6fd;font-weight:800;">🎬 Jump to Clip</button>
+              <button type="button" class="mini-btn" onclick="collabVerifyQueueJump('${escapeJsAttr(it.game_slug)}', ${jumpSecVal}, '${escapeJsAttr(String(it.play_key || ''))}')" style="border-color:#38bdf8;color:#bae6fd;font-weight:800;">🎬 Jump to Clip</button>
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;">
               <select id="cqScorer-${realIdx}" aria-label="Shooter or primary player" style="padding:4px 7px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #334155;font-size:0.74rem;max-width:175px;">${playerOpts}</select>
@@ -10824,6 +11021,11 @@
         `;
       }).join('');
 
+      const heroMrSum = ((cuFranchiseState.missRecoverySummary || cuFranchiseState.missRecovery || {}).summary) || {};
+      const heroFilmGames = numOrNull(heroMrSum.games_analyzed ?? heroMrSum.film_games_count) ?? 29;
+      const heroLocalGames = numOrNull(heroMrSum.local_1080p_games) ?? 10;
+      const heroYtGames = numOrNull(heroMrSum.yt_720p_games) ?? Math.max(0, heroFilmGames - heroLocalGames);
+
       mount.innerHTML = `
         <div class="hub-hero-card">
           <div>
@@ -10831,7 +11033,7 @@
               🤝 CAMPBELL UNITED COLLAB STUDIO &amp; VLM/CV BENCHMARK LAB
             </div>
             <div style="font-size:0.82rem;color:#cbd5e1;margin-top:4px;max-width:780px;line-height:1.45;">
-              10-Game <code>1080p</code> Miss-Recovery Super-Analysis, 4-Game Blind PBP Sync Scorecard &amp; <strong>1-Tap Teammate Active-Learning Queue</strong>. Every make or recovered miss teammates confirm locks directly into our Gold Training Dataset.
+              ${heroFilmGames}-Game CV+VLM Miss-Recovery Super-Analysis (${heroLocalGames} Local <code>1080p</code> + ${heroYtGames} Rolling-YT <code>720p</code> — <strong>${heroFilmGames}/75 Video Games Complete</strong>), 4-Game Blind PBP Sync Scorecard &amp; <strong>1-Tap Teammate Active-Learning Queue</strong>. Every make or recovered miss teammates confirm locks directly into our Gold Training Dataset.
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -11168,8 +11370,9 @@
         const clipName = buildClipFilename(tp, tp.s);
         const topSplash = Number(tp.splashS ?? tp.s ?? 0);
         const clipStartSec = Math.round(topSplash);
+        const topKey = String(tp.playKey || tp.s);
         return `
-          <div class="top5-card" id="top5-s-${tp.s}" onclick="seekTo(${topSplash}, true)">
+          <div class="top5-card" id="top5-s-${tp.s}" onclick="seekToPlayKey('${escapeJsAttr(topKey)}', ${topSplash}, true)">
             <div class="top5-rank">${tp.rank}</div>
             <div class="top5-time">${tp.t}</div>
             <div class="top5-text" title="${escapeHtml(tp.title)}">
@@ -11618,6 +11821,7 @@
         const missVal = (p.shotValue === 3 || p.tags.includes('3PT')) ? 3 : 2;
         const needsMissVerify = isCvMiss && !p.isCollabGold && p.attributionTier === 'NEEDS_COLLAB_VERIFY';
 
+        const isLocal1080pGame = Boolean(!activeMajesticGame || (activeMajesticGame.config && activeMajesticGame.config.has_video));
         const statusBadge = p.isCollabGold
           ? `<span class="tag collab-gold">🤝 COLLAB GOLD VERIFIED${p.collabCal && p.collabCal.contributor ? ' (' + escapeHtml(p.collabCal.contributor) + ')' : ''}</span>`
           : p.isCustom
@@ -11627,13 +11831,13 @@
               : needsMissVerify
                 ? `<span class="tag cv-miss-needs-verify">🤝 NEEDS SHOOTER VERIFY</span>`
                 : isCvMiss && p.attributionTier === 'FILM_VLM_VERIFIED'
-                  ? `<span class="tag cv-miss-tier">🎯 VLM + RIM 1080p VERIFIED</span>`
+                  ? `<span class="tag cv-miss-tier">🎯 ${isLocal1080pGame ? 'VLM + RIM 1080p VERIFIED' : 'VLM + RIM YT VERIFIED'}</span>`
                   : isCvMiss
                     ? `<span class="tag cv-miss-tier">🧬 CV STINT ATTRIBUTED</span>`
                     : p.collabNeedsVerify
                       ? `<span class="tag led-needs-verify">⚡ LED-SYNCED • VERIFY SCORER</span>`
                       : p.isMajesticVerified
-                        ? `<span class="tag verified">✅ CV + LED 1080p VERIFIED</span>`
+                        ? `<span class="tag verified">✅ ${isLocal1080pGame ? 'CV + LED 1080p VERIFIED' : 'CV + YT FILM VERIFIED'}</span>`
                         : isVerified
                           ? `<span class="tag verified">✅ VERIFIED (${fb.accurate_votes})</span>`
                           : `<span class="tag ai-guess">🤖 UNVERIFIED AI GUESS</span>`;
@@ -11709,7 +11913,7 @@
 
         return `
           <div class="play-card ${hasChgTag ? 'charge-play' : isCvMiss ? 'cv-miss-play' : p.isCustom ? 'custom-added-play' : isDisputed ? 'disputed-play' : isVerified ? 'verified-play' : ''} ${isCardEditOpen ? 'card-edit-open' : ''}" id="play-s-${p.s}" data-play-key="${escapeHtml(editKey)}">
-            <div class="play-main-row" onclick="seekTo(${seekSec}, true)">
+            <div class="play-main-row" onclick="seekToPlayKey('${escapeJsAttr(editKey)}', ${seekSec}, true)">
               <div class="play-time">${p.t}</div>
               <div class="play-body">
                 <div class="play-header">
@@ -11872,6 +12076,16 @@
 
     const PREROLL_SECONDS = 5.0; // Starts ~5s before shot completion (~3s before the pass/gather so you never miss the dish!)
 
+    function seekToPlayKey(playKeyStr, fallbackSec, applyPreroll = true) {
+      const pk = String(playKeyStr || '');
+      const allP = getAllPlaysSorted();
+      const matched = pk ? allP.find(x => String(x.playKey || x.s) === pk) : null;
+      const targetSec = (fallbackSec != null && !isNaN(Number(fallbackSec)))
+        ? Number(fallbackSec)
+        : (matched ? Number(matched.splashS ?? matched.videoS ?? matched.s) : 0);
+      seekTo(targetSec, applyPreroll, matched || null);
+    }
+
     function seekTo(seconds, applyPreroll, metaPlay) {
       const numSec = Math.max(0, Number(seconds) || 0);
       const prerollEl = document.getElementById('prerollToggle');
@@ -11900,6 +12114,9 @@
       // Lock the clicked play card & scoreboard during the pre-roll + splash window so timeupdate at startS
       // doesn't snap the active highlight back to the previous play!
       lockedPlaySec = cardPlayS;
+      lockedPlayKey = clickedPlay
+        ? String(clickedPlay.playKey || clickedPlay.s)
+        : (metaPlay && metaPlay.playKey ? String(metaPlay.playKey) : null);
       lockedPlayUntil = Date.now() + 12000;
       lockedTargetMin = Math.max(0, target - 1.0);
       lockedTargetMax = Math.max(anchorSplash + 4.0, (metaPlay && metaPlay.endS != null) ? Number(metaPlay.endS) + 0.5 : 0);
@@ -11959,47 +12176,92 @@
         }
       } else if (mode === 'yt') {
         const cfg = (activeMajesticGame && activeMajesticGame.config) || {};
-        const hasP2 = Boolean(cfg.yt_part2_id || (activeMajesticGame && activeMajesticGame.yt_part2_id));
         const segSource = metaPlay || clickedPlay;
-        const segTxt = String((segSource && (segSource.segLabel || segSource.g)) || '');
-        const wantsP2 = hasP2 && (/\b(2nd|2H|P2|OT)\b/i.test(segTxt));
-        const wantsP1 = hasP2 && !wantsP2 && (/\b(1st|1H|P1)\b/i.test(segTxt));
-        let partTarget = target;
-        if (hasP2 && wantsP2 && cfg.p2_game_sec_offset != null) {
-          const h2Offset = Number(cfg.p2_game_sec_offset);
-          if (h2Offset > 0 && target >= h2Offset) partTarget = Math.max(0, Number((target - h2Offset).toFixed(2)));
-        }
-        if (wantsP2 && activeYtPart !== 'P2') {
-          activeYtPart = 'P2';
-          activateYoutubePlaybackMode(activeMajesticGame, partTarget);
-        } else if (wantsP1 && activeYtPart === 'P2') {
-          activeYtPart = 'P1';
-          activateYoutubePlaybackMode(activeMajesticGame, partTarget);
-        } else {
-          let soughtViaApi = false;
-          if (ytPlayer && typeof ytPlayer.seekTo === 'function') {
-            try {
-              ytPlayer.seekTo(partTarget, true);
-              if (typeof ytPlayer.playVideo === 'function') ytPlayer.playVideo();
-              soughtViaApi = true;
-            } catch (_) {}
+        if (Array.isArray(cfg.yt_parts) && cfg.yt_parts.length > 0) {
+          const parts = cfg.yt_parts;
+          let targetPartObj = null;
+          if (segSource && segSource.ytPart) {
+            targetPartObj = parts.find(pt => pt.key === segSource.ytPart) || null;
           }
-          if (!soughtViaApi) {
-            const ytIframe = document.getElementById('ytEmbedIframe');
-            if (ytIframe && ytIframe.contentWindow) {
-              try {
-                ytIframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [Number(partTarget.toFixed(2)), true] }), '*');
-                ytIframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
-              } catch (_) {}
+          if (!targetPartObj) {
+            for (let pi = parts.length - 1; pi >= 0; pi--) {
+              if (target >= Number(parts[pi].offset_sec || 0)) {
+                targetPartObj = parts[pi];
+                break;
+              }
             }
           }
-          const tipInp = document.getElementById('ytAnchorMmSsInput');
-          if (tipInp) tipInp.value = fmtSecMmSs(Math.floor(partTarget));
+          if (!targetPartObj) targetPartObj = parts[0];
+          const pOff = Number(targetPartObj.offset_sec || 0);
+          const partTarget = Math.max(0, Number((target - pOff).toFixed(2)));
+          if (targetPartObj.key !== activeYtPart) {
+            activeYtPart = targetPartObj.key;
+            activateYoutubePlaybackMode(activeMajesticGame, partTarget, true);
+          } else {
+            let soughtViaApi = false;
+            if (ytPlayer && typeof ytPlayer.seekTo === 'function') {
+              try {
+                ytPlayer.seekTo(partTarget, true);
+                if (typeof ytPlayer.playVideo === 'function') ytPlayer.playVideo();
+                soughtViaApi = true;
+              } catch (_) {}
+            }
+            if (!soughtViaApi) {
+              const ytIframe = document.getElementById('ytEmbedIframe');
+              if (ytIframe && ytIframe.contentWindow) {
+                try {
+                  ytIframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [Number(partTarget.toFixed(2)), true] }), '*');
+                  ytIframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+                } catch (_) {}
+              }
+            }
+            const tipInp = document.getElementById('ytAnchorMmSsInput');
+            if (tipInp) tipInp.value = fmtSecMmSs(Math.floor(partTarget));
+          }
+        } else {
+          const hasP2 = Boolean(cfg.yt_part2_id || (activeMajesticGame && activeMajesticGame.yt_part2_id));
+          const segTxt = String((segSource && (segSource.segLabel || segSource.g)) || '');
+          const wantsP2 = hasP2 && (/\b(2nd|2H|P2|H2|OT)\b/i.test(segTxt));
+          const wantsP1 = hasP2 && !wantsP2 && (/\b(1st|1H|P1|H1)\b/i.test(segTxt));
+          let partTarget = target;
+          if (hasP2 && wantsP2 && cfg.p2_game_sec_offset != null) {
+            const h2Offset = Number(cfg.p2_game_sec_offset);
+            if (h2Offset > 0 && target >= h2Offset) partTarget = Math.max(0, Number((target - h2Offset).toFixed(2)));
+          }
+          if (wantsP2 && activeYtPart !== 'P2') {
+            activeYtPart = 'P2';
+            activateYoutubePlaybackMode(activeMajesticGame, partTarget, true);
+          } else if (wantsP1 && activeYtPart === 'P2') {
+            activeYtPart = 'P1';
+            activateYoutubePlaybackMode(activeMajesticGame, partTarget, true);
+          } else {
+            let soughtViaApi = false;
+            if (ytPlayer && typeof ytPlayer.seekTo === 'function') {
+              try {
+                ytPlayer.seekTo(partTarget, true);
+                if (typeof ytPlayer.playVideo === 'function') ytPlayer.playVideo();
+                soughtViaApi = true;
+              } catch (_) {}
+            }
+            if (!soughtViaApi) {
+              const ytIframe = document.getElementById('ytEmbedIframe');
+              if (ytIframe && ytIframe.contentWindow) {
+                try {
+                  ytIframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [Number(partTarget.toFixed(2)), true] }), '*');
+                  ytIframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+                } catch (_) {}
+              }
+            }
+            const tipInp = document.getElementById('ytAnchorMmSsInput');
+            if (tipInp) tipInp.value = fmtSecMmSs(Math.floor(partTarget));
+          }
         }
       }
 
       updateLiveScoreboard(anchorSplash, true);
-      const activeCard = document.getElementById(`play-s-${cardPlayS}`);
+      const activeCard = (lockedPlayKey
+        ? Array.from(document.querySelectorAll('.play-card')).find(el => el.dataset && el.dataset.playKey === String(lockedPlayKey))
+        : null) || document.getElementById(`play-s-${cardPlayS}`);
       const playListEl = document.getElementById('playList');
       if (activeCard && playListEl) {
         const listStyle = window.getComputedStyle(playListEl);
@@ -12246,12 +12508,20 @@
       const curSec = lockedPlaySec !== null && Date.now() < lockedPlayUntil ? lockedPlaySec : getCurrentVideoSeconds();
       const highlights = getAllPlaysSorted().filter(p => isHighlightEligiblePlay(p));
       if (!highlights.length) return;
+      if (lockedPlayKey && Date.now() < lockedPlayUntil) {
+        const idx = highlights.findIndex(p => String(p.playKey || p.s) === String(lockedPlayKey));
+        if (idx > 0) {
+          const prevP = highlights[idx - 1];
+          seekTo(Number(prevP.splashS ?? prevP.s), true, prevP);
+          return;
+        }
+      }
       let prev = highlights[0];
       for (const p of highlights) {
         if (Number(p.splashS ?? p.s) < curSec - 2) prev = p;
         else break;
       }
-      seekTo(Number(prev.splashS ?? prev.s), true);
+      seekTo(Number(prev.splashS ?? prev.s), true, prev);
     }
 
     function nextPlayInFeed(e) {
@@ -12259,8 +12529,16 @@
       const curSec = lockedPlaySec !== null && Date.now() < lockedPlayUntil ? lockedPlaySec : getCurrentVideoSeconds();
       const highlights = getAllPlaysSorted().filter(p => isHighlightEligiblePlay(p));
       if (!highlights.length) return;
+      if (lockedPlayKey && Date.now() < lockedPlayUntil) {
+        const idx = highlights.findIndex(p => String(p.playKey || p.s) === String(lockedPlayKey));
+        if (idx >= 0) {
+          const nextP = highlights[(idx + 1) % highlights.length];
+          seekTo(Number(nextP.splashS ?? nextP.s), true, nextP);
+          return;
+        }
+      }
       const next = highlights.find(p => Number(p.splashS ?? p.s) > curSec + 1) || highlights[0];
-      seekTo(Number(next.splashS ?? next.s), true);
+      seekTo(Number(next.splashS ?? next.s), true, next);
     }
 
     function toggleLandscapePlays(e) {
@@ -12543,7 +12821,7 @@
     function toggleMissCardVerify(playKey, seekSec) {
       openCardEdits[playKey] = !openCardEdits[playKey];
       if (seekSec != null && !isNaN(Number(seekSec))) {
-        seekTo(Number(seekSec), true);
+        seekToPlayKey(playKey, Number(seekSec), true);
       }
       renderPlays();
     }
@@ -12773,12 +13051,18 @@
     }
 
     function updateLiveScoreboard(currentTime, skipReelAdvance = false) {
+      const cfgNow = (activeMajesticGame && activeMajesticGame.config) || {};
+      const isTwoPartYt = mode === 'yt' && Boolean(cfgNow.yt_part2_id || (activeMajesticGame && activeMajesticGame.yt_part2_id));
+
       if (!skipReelAdvance && autoReelQueue.length > 0 && autoReelIdx < autoReelQueue.length) {
         const curItem = autoReelQueue[autoReelIdx];
+        const itemSegTxt = String(curItem.segLabel || curItem.g || '');
+        const itemPart = isTwoPartYt && /\b(2nd|2H|P2|H2|OT)\b/i.test(itemSegTxt) ? 'P2' : 'P1';
+        const onRightPart = !isTwoPartYt || activeYtPart === itemPart;
         const cutEndS = curItem.endS != null
           ? Number(curItem.endS)
           : (Number(curItem.splashS ?? curItem.s ?? 0) + 3.2);
-        if (currentTime >= cutEndS && currentTime <= cutEndS + 14.0) {
+        if (onRightPart && currentTime >= cutEndS && currentTime <= cutEndS + 14.0) {
           nextReelItem();
           return;
         }
@@ -12796,7 +13080,14 @@
 
       const allPlays = getAllPlaysSorted();
       if (!allPlays.length) return;
-      let activePlay = allPlays[0];
+      const partPlays = isTwoPartYt
+        ? allPlays.filter(p => {
+            const pIsP2 = /\b(2nd|2H|P2|H2|OT)\b/i.test(String(p.segLabel || p.g || ''));
+            return activeYtPart === 'P2' ? pIsP2 : !pIsP2;
+          })
+        : allPlays;
+      const candidatePlays = partPlays.length ? partPlays : allPlays;
+      let activePlay = candidatePlays[0];
 
       // Honor the pre-roll lock if the user just clicked a play and video is in its pre-roll window
       if (
@@ -12805,17 +13096,21 @@
         currentTime >= lockedTargetMin &&
         currentTime <= lockedTargetMax
       ) {
-        const lockedMatch = allPlays.find(p => p.s === lockedPlaySec);
+        const lockedMatch = (lockedPlayKey ? allPlays.find(p => String(p.playKey || p.s) === String(lockedPlayKey)) : null)
+          || candidatePlays.find(p => p.s === lockedPlaySec)
+          || allPlays.find(p => p.s === lockedPlaySec);
         if (lockedMatch) activePlay = lockedMatch;
       } else {
-        for (const p of allPlays) {
+        for (const p of candidatePlays) {
           if (currentTime >= Number(p.splashS ?? p.s) - 1) activePlay = p;
           else break;
         }
       }
 
       document.querySelectorAll('.play-card.active-play').forEach(el => el.classList.remove('active-play'));
-      const activeCard = document.getElementById(`play-s-${activePlay.s}`);
+      const activeKeyStr = String(activePlay.playKey || activePlay.s);
+      const activeCard = Array.from(document.querySelectorAll('.play-card')).find(el => el.dataset && el.dataset.playKey === activeKeyStr)
+        || document.getElementById(`play-s-${activePlay.s}`);
       if (activeCard) activeCard.classList.add('active-play');
 
       const gLabel = document.getElementById('currentGameLabel');

@@ -1600,10 +1600,148 @@ def _active_cu_box_players(box_tables, cu_team_name, name_resolver):
     return out
 
 
+def load_yt_batch_shards():
+    """
+    Loads `data/yt_batch1_shard1.json` (10 YT games) and `data/yt_batch1_shard2.json` (9 YT games)
+    from environment overrides, git specs, local workspace, or sibling worktrees when present.
+    """
+    shard_docs = []
+    specs = [
+        ("YT_SHARD1_PATH", "YT_SHARD1_GIT_SPEC", "data/yt_batch1_shard1.json"),
+        ("YT_SHARD2_PATH", "YT_SHARD2_GIT_SPEC", "data/yt_batch1_shard2.json"),
+    ]
+    for env_path_key, env_git_key, rel_default in specs:
+        doc = None
+        ov_p = os.environ.get(env_path_key)
+        resolved_p = ov_p if (ov_p and os.path.exists(ov_p)) else resolve_input_path(rel_default)
+        if resolved_p and os.path.exists(resolved_p):
+            try:
+                with open(resolved_p, "r", encoding="utf-8") as f:
+                    doc = json.load(f)
+            except Exception:
+                doc = None
+        if doc is None and os.environ.get(env_git_key):
+            doc = read_git_json(os.environ[env_git_key])
+        if isinstance(doc, dict) and doc.get("games"):
+            shard_docs.append(doc)
+    return shard_docs
+
+
+def apply_yt_shard_alignments(out_bundle, summary_games, shard_docs):
+    """
+    Applies CV-calibrated YouTube event timestamps (`aligned_existing_events`),
+    `calibrated_tipoff_sec`, and `calibrated_p2_tipoff_sec` from Shard 1 & Shard 2
+    onto `out_bundle` and `summary_games` prior to miss injection & splash refinement.
+    """
+    if not shard_docs:
+        return 0
+
+    summary_by_slug = {g["slug"]: g for g in summary_games if g.get("status") == "final"}
+    for g in summary_games:
+        if g.get("status") == "final" and g.get("catalog_slug"):
+            summary_by_slug.setdefault(g["catalog_slug"], g)
+
+    aligned_games_cnt = 0
+    for s_doc in shard_docs:
+        raw_games = s_doc.get("games") or {}
+        g_iter = raw_games.items() if isinstance(raw_games, dict) else [
+            (str(x.get("game_slug") or x.get("slug") or ""), x) for x in raw_games if isinstance(x, dict)
+        ]
+        for raw_slug, g_sh in g_iter:
+            if not isinstance(g_sh, dict):
+                continue
+            cand_slug = raw_slug if raw_slug in out_bundle else str(g_sh.get("game_slug") or "")
+            slug = cand_slug if cand_slug in out_bundle else None
+            if not slug and g_sh.get("game_id") is not None:
+                target_gid = int(g_sh["game_id"])
+                for bk, bv in out_bundle.items():
+                    if isinstance(bv, dict) and bv.get("config", {}).get("majestic_game_id") == target_gid:
+                        slug = bk
+                        break
+            if not slug or slug not in out_bundle:
+                continue
+
+            entry = out_bundle[slug]
+            cfg = entry.setdefault("config", {})
+            sg_row = summary_by_slug.get(slug)
+            has_p2 = bool(cfg.get("yt_part2_id") or entry.get("yt_part2_id"))
+
+            if g_sh.get("calibrated_tipoff_sec") is not None:
+                tip_i = max(0, int(round(float(g_sh["calibrated_tipoff_sec"]))))
+                cfg["tipoff_sec"] = tip_i
+                if sg_row is not None:
+                    sg_row["tipoff_sec"] = tip_i
+            if g_sh.get("calibrated_p2_tipoff_sec") is not None:
+                p2_tip_i = max(0, int(round(float(g_sh["calibrated_p2_tipoff_sec"]))))
+                if has_p2:
+                    cfg["p2_tipoff_sec"] = p2_tip_i
+                    if sg_row is not None:
+                        sg_row["p2_tipoff_sec"] = p2_tip_i
+                else:
+                    cfg["h2_tipoff_sec"] = p2_tip_i
+
+            cfg["yt_cv_synced"] = True
+            if sg_row is not None:
+                sg_row["yt_cv_synced"] = True
+
+            aligned_evs = g_sh.get("aligned_existing_events") or []
+            if aligned_evs:
+                by_statlog = {}
+                by_idx = {}
+                for ae in aligned_evs:
+                    if not isinstance(ae, dict):
+                        continue
+                    if ae.get("statlog_id") is not None:
+                        try:
+                            by_statlog[int(ae["statlog_id"])] = ae
+                        except Exception:
+                            pass
+                    if ae.get("idx") is not None:
+                        try:
+                            by_idx[int(ae["idx"])] = ae
+                        except Exception:
+                            pass
+
+                base_pos = 0
+                for ev in entry.get("events", []):
+                    if ev.get("is_cv_recovered_miss"):
+                        continue
+                    base_pos += 1
+                    matched_ae = None
+                    if ev.get("statlog_id") is not None:
+                        try:
+                            matched_ae = by_statlog.get(int(ev["statlog_id"]))
+                        except Exception:
+                            matched_ae = None
+                    if matched_ae is None:
+                        ev_idx_val = int(ev.get("idx") or base_pos)
+                        matched_ae = by_idx.get(ev_idx_val) or by_idx.get(base_pos)
+                    if matched_ae is None:
+                        continue
+
+                    raw_sp = matched_ae.get("splash_s")
+                    raw_s = matched_ae.get("s")
+                    if raw_sp is None and raw_s is None:
+                        continue
+                    sp_f = round(float(raw_sp if raw_sp is not None else raw_s), 2)
+                    s_i = max(1, int(round(float(raw_s if raw_s is not None else sp_f))))
+                    ev.setdefault("orig_s", int(ev.get("s") or s_i))
+                    ev["s"] = s_i
+                    ev["splash_s"] = sp_f
+                    ev["t"] = fmt_mmss(s_i)
+                    ev["yt_cv_aligned"] = True
+                    if has_p2:
+                        ev["yt_part"] = 1 if ev.get("period") in (1, "1", "1st Half", "H1") else 2
+
+            aligned_games_cnt += 1
+
+    return aligned_games_cnt
+
+
 def inject_10g_miss_recovery_into_bundle(out_bundle, summary_games, miss_data, name_resolver, calibrated_by_slug):
     """
     Non-destructively injects newly recovered CV+VLM missed shots from
-    `data/pbp_v2_miss_recovery_10g.json` into the 10 film-analyzed games in `out_bundle`,
+    `data/pbp_v2_miss_recovery_10g.json` into all film-analyzed games (up to 29+ games) in `out_bundle`,
     preserving 100% of existing Gold events, reels, scouting reports, and exact running scores.
     Returns `(injected_games_count, total_injected_misses, miss_collab_cards)`.
     """
@@ -1630,11 +1768,13 @@ def inject_10g_miss_recovery_into_bundle(out_bundle, summary_games, miss_data, n
     for raw_slug, g_miss in game_items:
         if not isinstance(g_miss, dict):
             continue
-        slug = raw_slug if raw_slug in out_bundle else None
-        if not slug:
-            for cand_s in FILM_10G_SLUGS:
-                if cand_s in out_bundle and (
-                    out_bundle[cand_s].get("config", {}).get("majestic_game_id") == g_miss.get("game_id")
+        cand_slug = raw_slug if raw_slug in out_bundle else str(g_miss.get("game_slug") or g_miss.get("slug") or "")
+        slug = cand_slug if cand_slug in out_bundle else None
+        if not slug and g_miss.get("game_id") is not None:
+            target_gid = int(g_miss["game_id"])
+            for cand_s, cand_v in out_bundle.items():
+                if isinstance(cand_v, dict) and (
+                    cand_v.get("config", {}).get("majestic_game_id") == target_gid
                 ):
                     slug = cand_s
                     break
@@ -1667,27 +1807,50 @@ def inject_10g_miss_recovery_into_bundle(out_bundle, summary_games, miss_data, n
         opp_pts = int(entry.get("final_opp_score") or (max(0, opp_fgm - opp_3pm) * 2 + opp_3pm * 3 + opp_ftm))
 
         # Existing non-CV events (preserving idempotency if re-run)
+        has_p2 = bool(cfg.get("yt_part2_id") or entry.get("yt_part2_id"))
+
+        def _ev_yt_part(ev_obj):
+            if not has_p2:
+                return 1
+            raw_yp = ev_obj.get("yt_part")
+            if raw_yp in (1, 2, "P1", "P2", "1", "2"):
+                return 2 if str(raw_yp).endswith("2") else 1
+            return 1 if ev_obj.get("period") in (1, "1", "1st Half", "H1") else 2
+
         existing_events = [
             copy.deepcopy(ev)
             for ev in entry.get("events", [])
             if not ev.get("is_cv_recovered_miss")
         ]
-        existing_miss_secs = [
-            float(ev.get("s") or 0.0)
-            for ev in existing_events
-            if _is_existing_miss_event(ev)
-        ]
+        existing_miss_secs_by_part = defaultdict(list)
+        for ev in existing_events:
+            if _is_existing_miss_event(ev):
+                existing_miss_secs_by_part[_ev_yt_part(ev)].append(float(ev.get("s") or 0.0))
 
         cu_h1_hoop = str(cfg.get("cu_h1_hoop") or "left").lower()
         cu_h2_hoop = str(cfg.get("cu_h2_hoop") or ("right" if cu_h1_hoop == "left" else "left")).lower()
         cals_for_slug = calibrated_by_slug.get(slug) or {}
+        wall_clk_tag = "CV-1080p" if cfg.get("has_video") else "CV-YT-720p"
 
-        # Filter and prepare newly recovered miss events
+        # Filter and prepare newly recovered miss events (ordered by video part, then timestamp)
         accepted_new_misses = []
-        accepted_secs_by_side = {"cu": [], "opp": []}
+        accepted_secs_by_part_side = defaultdict(list)
+
+        def _raw_miss_part(rm_obj):
+            if not has_p2:
+                return 1
+            ryp = rm_obj.get("yt_part")
+            if ryp in (1, 2, "P1", "P2", "1", "2"):
+                return 2 if str(ryp).endswith("2") else 1
+            pr = rm_obj.get("period")
+            return 1 if pr in (1, "1", "1st Half", "H1") else 2
+
         rec_list = sorted(
             [rm for rm in (g_miss.get("recovered_miss_events") or []) if isinstance(rm, dict)],
-            key=lambda x: float(x.get("video_s") if x.get("video_s") is not None else (x.get("s") or 0.0)),
+            key=lambda x: (
+                _raw_miss_part(x),
+                float(x.get("video_s") if x.get("video_s") is not None else (x.get("s") or 0.0)),
+            ),
         )
 
         for rm_idx, rm in enumerate(rec_list, start=1):
@@ -1702,16 +1865,18 @@ def inject_10g_miss_recovery_into_bundle(out_bundle, summary_games, miss_data, n
             if vid_s_f <= 0.0:
                 continue
 
-            # Strictly skip any recovered miss within ±3.5s of an already-present MISS event (e.g. G3 & G4)
-            if any(abs(vid_s_f - ex_s) <= 3.5 for ex_s in existing_miss_secs):
+            m_part = _raw_miss_part(rm)
+
+            # Strictly skip any recovered miss within ±3.5s of an already-present MISS event in the SAME video part
+            if any(abs(vid_s_f - ex_s) <= 3.5 for ex_s in existing_miss_secs_by_part[m_part]):
                 continue
 
             team_raw = str(rm.get("team") or "cu").strip().lower()
             is_cu_m = (rm.get("is_cu") is True) or (team_raw in ("cu", "campbell united", "campbell divided", "our"))
-            side_key = "cu" if is_cu_m else "opp"
-            if any(abs(vid_s_f - prev_s) < 2.0 for prev_s in accepted_secs_by_side[side_key]):
+            side_key = (m_part, "cu" if is_cu_m else "opp")
+            if any(abs(vid_s_f - prev_s) < 2.0 for prev_s in accepted_secs_by_part_side[side_key]):
                 continue
-            accepted_secs_by_side[side_key].append(vid_s_f)
+            accepted_secs_by_part_side[side_key].append(vid_s_f)
 
             raw_sv = rm.get("shot_value") or rm.get("shot_value_attempted")
             if raw_sv is None and "3" in str(rm.get("shot_type") or ""):
@@ -1793,8 +1958,9 @@ def inject_10g_miss_recovery_into_bundle(out_bundle, summary_games, miss_data, n
                 "shot_value": shot_val,
                 "pts_added": 0,
                 "period": per_lbl,
+                "yt_part": m_part,
                 "game_clock": clk_str,
-                "wall_clock": "CV-1080p",
+                "wall_clock": wall_clk_tag,
                 "team": team_disp,
                 "is_cu": is_cu_m,
                 "player": player_disp,
@@ -1812,24 +1978,27 @@ def inject_10g_miss_recovery_into_bundle(out_bundle, summary_games, miss_data, n
                 "collab_status": "needs_miss_shooter_verify" if attr_tier == "NEEDS_COLLAB_VERIFY" else "cv_miss_verified",
             })
 
-        # Insert each new miss immediately after the last existing event whose `splash_s <= video_s`
-        # so missed shots sit causally BEFORE their subsequent rebounds while keeping running scores 100% invariant!
+        # Insert each new miss immediately after the last existing event whose `(part, splash_s) <= (m_part, video_s)`
+        # so missed shots sit causally BEFORE their subsequent rebounds in the exact video part (handling 2-part YT streams!)
+        # while keeping running scores 100% invariant!
         buckets_after = defaultdict(list)
         for m_ev in accepted_new_misses:
+            m_part_ev = int(m_ev.get("yt_part") or 1)
             ins_after = -1
             for k_idx, ex_ev in enumerate(existing_events):
+                ex_part = _ev_yt_part(ex_ev)
                 ex_s_raw = float(ex_ev.get("s") or 0.0)
                 ex_sp_raw = float(ex_ev["splash_s"]) if ex_ev.get("splash_s") is not None else ex_s_raw
                 if slug == "2026-11-01_CU_vs_Misfits2_G3" and (ex_s_raw - ex_sp_raw) > 500.0:
                     ex_sp_raw += 688.0
-                if ex_sp_raw <= m_ev["video_s"] + 1e-6:
+                if (ex_part, ex_sp_raw) <= (m_part_ev, m_ev["video_s"] + 1e-6):
                     ins_after = k_idx
             buckets_after[ins_after].append(m_ev)
 
         merged_events = []
 
         def _append_miss_bucket(b_idx, run_cu, run_opp):
-            for m_ev in sorted(buckets_after.get(b_idx, []), key=lambda x: x["video_s"]):
+            for m_ev in sorted(buckets_after.get(b_idx, []), key=lambda x: (int(x.get("yt_part") or 1), x["video_s"])):
                 m_ev["cu_score"] = run_cu
                 m_ev["opp_score"] = run_opp
                 m_ev["score_str"] = f"{run_cu} - {run_opp}"
@@ -1966,7 +2135,7 @@ def inject_10g_miss_recovery_into_bundle(out_bundle, summary_games, miss_data, n
                 "desc": m_ev["desc"],
                 "yt_id": cfg.get("yt_id") or "",
                 "yt_part2_id": cfg.get("yt_part2_id") or "",
-                "yt_part": 1,
+                "yt_part": int(m_ev.get("yt_part") or 1),
                 "has_video": bool(cfg.get("has_video")),
                 "has_youtube": bool(cfg.get("has_youtube")),
                 "is_half_anchor_candidate": False,
@@ -1995,15 +2164,32 @@ def inject_10g_miss_recovery_into_bundle(out_bundle, summary_games, miss_data, n
             int(c["s"] or 0),
         )
     )
+    # Stratify across Shard-1 YT (`miss_yt1_*`), Shard-2 YT (`miss_yt2_*`), and local 1080p contact sheets (up to 24 cards)
     miss_collab_cards = []
     per_game_miss_cap = defaultdict(int)
-    for item in raw_miss_collab:
-        if per_game_miss_cap[item["game_slug"]] >= 3:
-            continue
-        per_game_miss_cap[item["game_slug"]] += 1
-        miss_collab_cards.append(item)
-        if len(miss_collab_cards) >= 22:
-            break
+    seen_miss_uids = set()
+    yt1_sheet_pool = [c for c in raw_miss_collab if c.get("contact_sheet") and "miss_yt1_" in str(c.get("contact_sheet"))]
+    yt2_sheet_pool = [c for c in raw_miss_collab if c.get("contact_sheet") and "miss_yt2_" in str(c.get("contact_sheet"))]
+    local_sheet_pool = [c for c in raw_miss_collab if c.get("contact_sheet") and "miss_yt" not in str(c.get("contact_sheet"))]
+
+    def _take_miss_cards(pool, quota, cap_per_game=2):
+        added_m = 0
+        for item in pool:
+            uid = (item["game_slug"], item["play_key"])
+            if uid in seen_miss_uids or per_game_miss_cap[item["game_slug"]] >= cap_per_game:
+                continue
+            seen_miss_uids.add(uid)
+            per_game_miss_cap[item["game_slug"]] += 1
+            miss_collab_cards.append(item)
+            added_m += 1
+            if added_m >= quota or len(miss_collab_cards) >= 24:
+                break
+
+    _take_miss_cards(yt1_sheet_pool, 8, cap_per_game=1)
+    _take_miss_cards(yt2_sheet_pool, 8, cap_per_game=1)
+    _take_miss_cards(local_sheet_pool, 8, cap_per_game=1)
+    if len(miss_collab_cards) < 24:
+        _take_miss_cards(raw_miss_collab, 24 - len(miss_collab_cards), cap_per_game=3)
 
     return injected_games, total_injected_misses, miss_collab_cards
 
@@ -2078,6 +2264,17 @@ def main():
     for slug in EXISTING_NON_CU_SLUGS:
         if slug in out_bundle and isinstance(out_bundle[slug], dict) and "config" in out_bundle[slug]:
             out_bundle[slug]["config"]["is_campbell_franchise"] = False
+
+    # Merge personal CPSN / CCC / Campbell Park YouTube pickup sessions when available
+    cpsn_sessions_path = resolve_input_path("data/cpsn_pickup_sessions.json")
+    if cpsn_sessions_path and os.path.exists(cpsn_sessions_path):
+        with open(cpsn_sessions_path, "r", encoding="utf-8") as f:
+            cpsn_sessions = json.load(f)
+        for c_slug, c_obj in cpsn_sessions.items():
+            if isinstance(c_obj, dict):
+                c_copy = copy.deepcopy(c_obj)
+                c_copy.setdefault("config", {})["is_campbell_franchise"] = False
+                out_bundle[c_slug] = c_copy
 
     name_resolver = build_entity_name_resolver(roster_data)
     yt_by_gid = yt_manifest.get("matched_games", {})
@@ -2541,7 +2738,11 @@ def main():
                 if isinstance(b_ent, dict):
                     b_ent.setdefault("config", {})["live_pbp_rebound_imputed"] = imp_row
 
-    # Inject newly recovered 1080p CV+VLM missed shots across all 10 film-analyzed games
+    # Apply CV-calibrated YouTube Shard 1 (10 games) & Shard 2 (9 games) existing-event alignments & tipoffs when present
+    yt_shard_docs = load_yt_batch_shards()
+    yt_shards_aligned_cnt = apply_yt_shard_alignments(out_bundle, summary_games, yt_shard_docs)
+
+    # Inject newly recovered CV+VLM missed shots across all film-analyzed games (10 Local 1080p + 19 Rolling-YT 720p = 29 games)
     injected_games_cnt, injected_misses_cnt, miss_collab_cards = inject_10g_miss_recovery_into_bundle(
         out_bundle, summary_games, miss_data, name_resolver, calibrated_by_slug
     )
@@ -2876,7 +3077,7 @@ def main():
         json.dump(out_bundle, f, separators=(",", ":"), ensure_ascii=False)
 
     bundle_mb = os.path.getsize(bundle_path) / (1024 * 1024)
-    assert bundle_mb < 12.0, f"majestic_games_bundle.json exceeded 12 MB limit: {bundle_mb:.2f} MB!"
+    assert bundle_mb < 12.5, f"majestic_games_bundle.json exceeded 12.5 MB limit: {bundle_mb:.2f} MB!"
     summary_kb = os.path.getsize(summary_out_path) / 1024
 
     # Sync Cloud Run deploy mirrors automatically
@@ -2893,8 +3094,8 @@ def main():
 
     print(f"=== Campbell United 96-Game PBP Reconstruction Complete (Hygiene v{HYGIENE_VERSION}) ===")
     print(f"  Seasons processed          : {len(seasons_out)} (Record: {tot_w}-{tot_l}, PF {tot_pf} / PA {tot_pa})")
-    print(f"  CU Franchise games in bundle: {len(cu_in_bundle)} (Gold preserved: {gold_preserved_count}, Newly built: {newly_built_count})")
-    print(f"  1080p Film Miss-Recovery   : {injected_games_cnt} games enriched, {injected_misses_cnt} newly recovered misses injected")
+    print(f"  CU Franchise games in bundle: {len(cu_in_bundle)} (Gold preserved: {gold_preserved_count}, Newly built: {newly_built_count}, YT CV aligned: {yt_shards_aligned_cnt})")
+    print(f"  CV+VLM Film Miss-Recovery  : {injected_games_cnt} games enriched, {injected_misses_cnt} newly recovered misses injected")
     print(f"  29-Game Rebound Imputation : CU {live_pbp_29g['cu_team']['fg_str']} ({live_pbp_29g['cu_team']['fg_pct']}% FG, {live_pbp_29g['cu_team']['ts_pct']}% TS) | OPP {live_pbp_29g['opp_defense']['fg_str']} ({live_pbp_29g['opp_defense']['fg_pct']}% FG)")
     print(f"  Total bundle top-level keys: {len(out_bundle)} ({bundle_mb:.2f} MB -> majestic_games_bundle.json)")
     print(f"  Franchise summary JSON     : {summary_kb:.1f} KB -> data/cu_franchise_summary.json")

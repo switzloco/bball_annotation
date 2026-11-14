@@ -965,6 +965,11 @@ def build_franchise_roster(update_crew_master=False):
             gid_m = g_val.get("game_id")
             if gid_m is None:
                 gid_m = FILM_10G_SLUG_TO_GID.get(g_slug_k)
+            if gid_m is None and g_slug_k:
+                for cand_gid, cand_slug in catalog_slugs.items():
+                    if cand_slug == g_slug_k:
+                        gid_m = cand_gid
+                        break
             if gid_m is None:
                 continue
             gid_m = int(gid_m)
@@ -1916,7 +1921,15 @@ def build_franchise_roster(update_crew_master=False):
                 play_id = ev.get("statlog_id") if ev.get("statlog_id") is not None else (ev.get("idx") if ev.get("idx") is not None else ev_idx)
                 clip_url = f"/api/clip?game={b_slug}&s={int(round(vid_s))}&dur=11" if pb_mode == "local" else None
 
-                src_tier = 0 if is_gold_mp4 else (1 if (is_vlm_synced or ev.get("vlm_verified")) else 2)
+                p2_id_val = str(b_cfg.get("yt_part2_id") or "").strip() or None
+                ev_yt_id = (
+                    p2_id_val
+                    if (pb_mode == "yt" and p2_id_val and per_lbl not in ("1st Half", "H1", "1"))
+                    else yt_id_val
+                )
+                src_tier = 0 if is_gold_mp4 else (
+                    1 if (is_vlm_synced or b_cfg.get("yt_cv_synced") or ev.get("yt_cv_aligned") or ev.get("vlm_verified")) else 2
+                )
 
                 primary_ck = _resolve_bundle_player(tid_val, ev.get("player"))
                 assist_ck = _resolve_bundle_player(tid_val, ev.get("assist_player"))
@@ -1960,7 +1973,7 @@ def build_franchise_roster(update_crew_master=False):
                         "category": cat,
                         "pts_val": pts_val,
                         "playback_mode": pb_mode,
-                        "yt_id": yt_id_val,
+                        "yt_id": ev_yt_id,
                         "clip_url": clip_url,
                     }
                     if reel_end_ev is not None:
@@ -1992,7 +2005,7 @@ def build_franchise_roster(update_crew_master=False):
                             "category": ast_cat,
                             "pts_val": pts_val,
                             "playback_mode": pb_mode,
-                            "yt_id": yt_id_val,
+                            "yt_id": ev_yt_id,
                             "clip_url": clip_url,
                         },
                     })
@@ -3003,9 +3016,15 @@ def build_franchise_roster(update_crew_master=False):
         f10_op_fta = sum(max(int(gm.get("opp_ftm") or 0), int(gm.get("opp_fta_est") if gm.get("opp_fta_est") is not None else (gm.get("opp_fta") or 0))) for gm in film_games_by_gid.values())
         f10_op_pts = sum(all_game_meta[gid_k]["opp_score"] for gid_k in film_games_by_gid if gid_k in all_game_meta)
 
+        film_scope_lbl = (
+            f"{f10_t_gp} CV+VLM Film-Analyzed Games (10 Local 1080p + {f10_t_gp - 10} Rolling-YT 720p)"
+            if f10_t_gp > 10
+            else f"{f10_t_gp} Local 1080p Film-Analyzed Games (Fall '25–Holiday '26)"
+        )
         cu_film_10g_summary = {
             "gp": f10_t_gp,
-            "scope": "10 Local 1080p Film-Analyzed Games (Fall '25–Holiday '26)",
+            "games": f10_t_gp,
+            "scope": film_scope_lbl,
             "fgm": f10_cu_fgm,
             "fga": f10_cu_fga,
             "fg_str": f"{f10_cu_fgm}/{f10_cu_fga}",
@@ -3021,7 +3040,8 @@ def build_franchise_roster(update_crew_master=False):
         }
         film_10g_defense_summary = {
             "gp": f10_t_gp,
-            "games_scope": "10 Local 1080p Film-Analyzed Games (Fall '25–Holiday '26)",
+            "games": f10_t_gp,
+            "games_scope": film_scope_lbl,
             "opp_fgm": f10_op_fgm,
             "opp_fga": f10_op_fga,
             "opp_fg_str": f"{f10_op_fgm}/{f10_op_fga}",
@@ -3279,6 +3299,12 @@ def build_franchise_roster(update_crew_master=False):
             fo_pts = sum(x["opp_score"] for x in film_opp_g)
             film_shooting_obj = {
                 "gp": len(film_opp_g),
+                "fgm": fo_fgm,
+                "fga": fo_fga,
+                "threepm": fo_3pm,
+                "threepa": fo_3pa,
+                "ftm": fo_ftm,
+                "fta": fo_fta,
                 "fg_str": f"{fo_fgm}/{fo_fga}",
                 "fg_pct": round(100.0 * fo_fgm / max(1, fo_fga), 1),
                 "three_str": f"{fo_3pm}/{fo_3pa}",
@@ -3626,9 +3652,15 @@ def build_franchise_roster(update_crew_master=False):
     for ot in opponent_teams:
         if ot["opp_name"] not in ("Misfits 2", "Ricecookers"):
             assert ot["tracked_shooting"] is None, f"Fake tracked_shooting leaked onto makes-only opponent {ot['opp_name']}"
-        if len(film_games_by_gid) == 10:
-            if ot["opp_name"] in FILM_10G_OPPONENTS:
-                assert ot["film_shooting"] is not None, f"Missing film_shooting on filmed opponent {ot['opp_name']}"
+        if film_games_by_gid:
+            has_filmed_matchup = any(int(gm_r["game_id"]) in film_games_by_gid for gm_r in (ot.get("games") or []))
+            if has_filmed_matchup:
+                ofs = ot["film_shooting"]
+                assert ofs is not None, f"Missing film_shooting on filmed opponent {ot['opp_name']}"
+                assert ofs["fgm"] <= ofs["fga"] and ofs["threepm"] <= ofs["threepa"], f"Opponent FGM<=FGA violated on {ot['opp_name']}: {ofs}"
+                assert 0.0 <= float(ofs["fg_pct"] or 0.0) <= 100.0, f"Invalid opponent fg_pct on {ot['opp_name']}: {ofs}"
+                if ofs.get("ts_pct") is not None:
+                    assert float(ofs["ts_pct"]) < 95.0, f"Fake >=95% TS% on opponent {ot['opp_name']}: {ofs}"
             else:
                 assert ot["film_shooting"] is None, f"Unexpected film_shooting on non-filmed opponent {ot['opp_name']}"
 
@@ -3642,6 +3674,7 @@ def build_franchise_roster(update_crew_master=False):
     for p in active_players:
         tier_counts[p["roster_tier"]] += 1
 
+    film_policy_cnt = len(film_games_by_gid) if film_games_by_gid else 10
     franchise_payload = {
         "schema_version": "2.0",
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -3669,7 +3702,7 @@ def build_franchise_roster(update_crew_master=False):
             "shooting_hygiene_policy": (
                 "94 of 96 raw Majestic games are MAKES_ONLY (FGM == FGA). Fake 96-game career FG%/3PT%/FT%/TS% are never computed; "
                 "all-time cards report 2PM, 3PM, FTM & PTS/FGM, while primary shooting efficiency (ts_pct_film, efg_pct_film, fg_pct_film, three_pct_film) "
-                "is powered by 10-game 1080p CV+VLM Film-Analyzed shot tracking (film_shot_stats_10g), alongside 29-game Rebound-Conservation team imputation "
+                f"is powered by {film_policy_cnt}-game CV+VLM Film-Analyzed shot tracking (film_shot_stats_10g), alongside 29-game Rebound-Conservation team imputation "
                 "and 2-game raw iPad PARTIAL_FG (tracked_shot_regime_stats) for direct comparison."
             ),
         },

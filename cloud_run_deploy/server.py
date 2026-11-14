@@ -388,7 +388,9 @@ def build_collab_queue(feedback_data, limit=60, game_filter="", include_verified
             orig_s_f, raw_item.get("period"), anchors.get(g_slug)
         )
         entropy = float(raw_item.get("entropy") or raw_item.get("uncertainty_score") or 1.25)
-        lev = float(raw_item.get("leverage_score") or (entropy * 40.0 + (25.0 if raw_item.get("has_video") or raw_item.get("has_youtube") or raw_item.get("yt_id") else 0.0)))
+        stratified_sheet_bonus = 135.0 if raw_item.get("contact_sheet") else 0.0
+        base_lev = float(raw_item.get("leverage_score") or (entropy * 40.0 + (25.0 if raw_item.get("has_video") or raw_item.get("has_youtube") or raw_item.get("yt_id") else 0.0)))
+        lev = base_lev + stratified_sheet_bonus
         mm = int(adj_s or 0) // 60
         ss = int(adj_s or 0) % 60
         candidates.append({
@@ -725,6 +727,15 @@ class RangeAndFeedbackHandler(SimpleHTTPRequestHandler):
                         custom_desc = "3-Paragraph Latto Talent Scouting Report, Expected Player Minutes (200m), CU Player Improvement Focus & Tracked Lineup +/- Synergy!"
                     elif game_val in game_og_map and not play_val:
                         custom_title, custom_desc = game_og_map[game_val]
+                    elif game_val and not play_val:
+                        bundle_og = load_cached_json("majestic_games_bundle.json", default_val={})
+                        g_entry = bundle_og.get(game_val) if isinstance(bundle_og, dict) else None
+                        if isinstance(g_entry, dict) and isinstance(g_entry.get("config"), dict):
+                            g_cfg = g_entry["config"]
+                            g_title = g_cfg.get("title") or game_val
+                            g_sub = g_cfg.get("subtitle") or "Synced multi-part game film & interactive play-by-play in CPSN Film Room."
+                            custom_title = f"🏀 {g_title} | CPSN Film Room"
+                            custom_desc = str(g_sub)
                     elif reel_val == "cu_g4":
                         custom_title = "🎬 Campbell United 66, Ricecookers 63 (OT) — 1080p Comeback & Game-Winner Reel (4-0 D2)"
                         custom_desc = "Watch #44 Christian's 61-61 buzzer 3PT, #16 Chris's OT block & lead bucket, and #20 Shane's OT game-winning 3PT in 1080p Full HD!"
