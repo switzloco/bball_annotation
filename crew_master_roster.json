@@ -1,4 +1,143 @@
 {
+  "Josh": {
+    "name": "Josh",
+    "permanent_traits": "Curly brown hair, stocky build, high-volume 3PT shooter & primary ball-handler",
+    "default_team_role": "Shooter / Primary Handler",
+    "physical_attributes": {
+      "height_build": "Stocky guard / wing",
+      "hair_face": "Curly brown hair",
+      "distinguishing_gear": "",
+      "handedness": "Right-handed",
+      "notes": "Shooter Josh — Campbell Park & CCC Hoops regular"
+    },
+    "play_style": {
+      "archetype": "High-Volume 3PT Shooter / Ball-Handler",
+      "shot_profile": "Deep pull-up & catch-and-shoot 3-pointers",
+      "tendencies": "Primary ball-handler & shot creator",
+      "defense_notes": "",
+      "signature_moves": "Volume 3PT shooting"
+    },
+    "outfit_history": {
+      "2026-10-31": "White \"Luigi's\" Tee",
+      "2024-11-13_CCC_Hoops": [
+        "Shooter Josh (curly brown hair, high-volume 3PT shooter)"
+      ]
+    },
+    "updated_at": "2026-12-06T18:54:00Z",
+    "home_locations": [
+      "campbell-park",
+      "ccc-aux-gym"
+    ],
+    "court_frequency": {
+      "campbell-park": "regular",
+      "ccc-aux-gym": "regular"
+    }
+  },
+  "Damien": {
+    "name": "Damien",
+    "permanent_traits": "Stocky/tall build, bald head, beard, dominant rebounder & interior shot-blocker",
+    "default_team_role": "Near Hoop Anchor",
+    "outfit_history": {
+      "2026-10-31": "Maroon Tee"
+    },
+    "updated_at": "2026-10-31T23:55:00Z",
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "regular"
+    }
+  },
+  "Kenny": {
+    "name": "Kenny",
+    "permanent_traits": "Tall, lean wing, wears black track pants & bright teal shoes, clutch wing 3PT shooter",
+    "default_team_role": "Wing Sharpshooter",
+    "outfit_history": {
+      "2026-10-31": "Black Tee / Black Pants (Teal Shoes)"
+    },
+    "updated_at": "2026-10-31T23:55:00Z",
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "regular"
+    }
+  },
+  "Brian": {
+    "name": "Brian",
+    "permanent_traits": "Blonde hair, athletic wing, left-wing slasher & high-arc runner finisher",
+    "default_team_role": "Slasher / Wing",
+    "outfit_history": {
+      "2026-10-31": "Black Tee (Blonde Hair)"
+    },
+    "updated_at": "2026-10-31T23:55:00Z",
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "regular"
+    }
+  },
+  "Donnie": {
+    "name": "Donnie",
+    "permanent_traits": "Wears glasses, crafty baseline driver & reverse layup finisher",
+    "default_team_role": "Guard / Wing",
+    "outfit_history": {
+      "2026-10-31": "Dark Blue \"Warriors\" Tee"
+    },
+    "updated_at": "2026-10-31T23:55:00Z",
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "regular"
+    }
+  },
+  "Timor": {
+    "name": "Timor",
+    "permanent_traits": "Quick two-way guard, smooth mid-range pull-up jumper & active on-ball steals",
+    "default_team_role": "Two-Way Guard",
+    "outfit_history": {
+      "2026-10-31": "Black Tee / Mint Green Shorts"
+    },
+    "updated_at": "2026-10-31T23:55:00Z",
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "regular"
+    }
+  },
+  "Rock": {
+    "name": "Rock",
+    "permanent_traits": "Bald, stocky build, strong interior defender, active hands & clutch passer",
+    "default_team_role": "Point Forward / Defender",
+    "outfit_history": {
+      "2026-10-31": "Black Tee (Bald, Stocky) / Neon Yellow"
+    },
+    "updated_at": "2026-10-31T23:55:00Z",
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "regular"
+    }
+  },
+  "Spider": {
+    "name": "Spider",
+    "permanent_traits": "Lean, high-motor rebounder, white shoes, relentless offensive glass putback specialist",
+    "default_team_role": "Glass Cleaner / Forward",
+    "outfit_history": {
+      "2026-10-31": "Grey Sleeveless Tank"
+    },
+    "updated_at": "2026-10-31T23:55:00Z",
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "regular"
+    }
+  },
   "#4 Adam Fecteau": {
     "player_id": "cu_4_adam",
     "name": "#4 Adam Fecteau",
@@ -66,7 +205,9 @@
       "reb": 332,
       "ast": 176,
       "threepm": 142
-    }
+    },
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#22 Matt Mocherman": {
     "player_id": "cu_22_matt",
@@ -108,13 +249,15 @@
     "permanent_traits": "Physical interior forward/center, all-time top-2 franchise rebounder, reliable paint finisher & stretch spacer",
     "biometric_anchors": {
       "hair_and_face": "Short hair, sturdy interior forward build",
-      "height_build": "6'3\"–6'4\" forward/center",
+      "height_build": "6'3\"\u20136'4\" forward/center",
       "footwear_and_gear": "Campbell United Red #22 jersey, dark athletic shorts",
       "court_signature": "Defensive glass control, physical box-outs, pick-and-pop/roll finishes"
     },
     "default_team_role": "Campbell United #22 / Forward-Center / Rebounder",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#24 George": {
     "player_id": "cu_24_george",
@@ -142,9 +285,26 @@
       ],
       "2026-11-01_CU_vs_Misfits2_G3": [
         "#24 George (CU Red #24 / Knee Brace)"
+      ],
+      "2024-11-22_CCC_Aux_Gym": [
+        "Tall 6'4\" broad build — white sleeveless tank (P1) / blue pinnie (P2), black shorts"
       ]
     },
-    "updated_at": "2026-11-13T04:58:50Z",
+    "physical_attributes": {
+      "height_build": "6'4\" tall broad-shouldered forward / center",
+      "hair_face": "Short dark hair, broad build",
+      "distinguishing_gear": "Often wears black right knee sleeve/brace",
+      "handedness": "Right-handed",
+      "notes": "Easy to spot on pickup film by height (6'4\"), broad shoulders & physical screens"
+    },
+    "play_style": {
+      "archetype": "Interior Screen-Setter / Paint Finisher",
+      "shot_profile": "Paint floaters, post hooks, put-backs",
+      "tendencies": "Sets high ball-screens, battles on offensive glass",
+      "defense_notes": "Interior paint anchor & post defense",
+      "signature_moves": "High ball-screens & right-hand paint hook/floater"
+    },
+    "updated_at": "2026-12-06T18:43:00Z",
     "display_name": "George",
     "all_jerseys": [
       "#24"
@@ -172,6 +332,12 @@
       "reb": 288,
       "ast": 42,
       "threepm": 2
+    },
+    "home_locations": [
+      "ccc-aux-gym"
+    ],
+    "court_frequency": {
+      "ccc-aux-gym": "regular"
     }
   },
   "#31 Evan Kovarik": {
@@ -234,18 +400,20 @@
       "reb": 368,
       "ast": 113,
       "threepm": 55
-    }
+    },
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#7 Nick Switzer": {
     "player_id": "cu_7_nick",
     "name": "#7 Nick Switzer",
     "cu_jersey": "#7",
     "cu_team": "Campbell United",
-    "biometric_confidence": "98% Ground-Truth Match (Verified in Nov 1 Misfits 2 s=1040s & s=3147s wearing Red #7 with blonde/reddish-brown top-knot/bun; confirmed absent from Oct 15 pickup run)",
-    "permanent_traits": "Perimeter catch-and-shoot 3PT spacer & secondary ball-mover, blonde/reddish-brown hair tied in top-knot/bun",
+    "biometric_confidence": "100% Ground-Truth Match (Verified wearing Campbell United Red #7; 5'9\" sturdy/stocky guard with reddish hair; confirmed absent from Oct 15 pickup run)",
+    "permanent_traits": "Perimeter catch-and-shoot 3PT spacer & secondary ball-mover; 5'9\" sturdy/stocky build with reddish hair",
     "biometric_anchors": {
-      "hair_and_face": "Blonde / reddish-brown hair tied in top-knot / man-bun, beard",
-      "height_build": "6'1\" wing/guard",
+      "hair_and_face": "White, reddish hair, beard",
+      "height_build": "5'9\" sturdy/stocky guard",
       "footwear_and_gear": "Campbell United Red #7 jersey, dark shorts, white crew socks, dark basketball shoes",
       "court_signature": "Wing & corner catch-and-shoot 3-pointers, transition entry passes"
     },
@@ -262,9 +430,25 @@
       ],
       "2026-11-01_CU_vs_Misfits2_G3": [
         "#7 Nick Switzer (CU Red #7)"
+      ],
+      "2025-06-01_CP_Summer_Heat": [
+        "#7 Nick Switzer"
+      ],
+      "2024-11-22_CCC_Aux_Gym": [
+        "At CCC Aux Gym run (Nov 21, 2024)"
+      ],
+      "2024-11-13_CCC_Hoops": [
+        "At CCC Hoops run (Nov 13, 2024)"
       ]
     },
-    "updated_at": "2026-11-13T04:58:50Z",
+    "physical_attributes": {
+      "height_build": "5'9\" sturdy/stocky guard",
+      "hair_face": "White, reddish hair, beard",
+      "distinguishing_gear": "White crew socks, Campbell United Red #7 in league",
+      "handedness": "Right-handed",
+      "notes": "5'9\" sturdy/stocky guard with reddish hair; perimeter catch-and-shoot 3PT spacer & secondary ball-mover"
+    },
+    "updated_at": "2026-12-07T17:20:00Z",
     "display_name": "Nick Switzer",
     "all_jerseys": [
       "#7"
@@ -293,6 +477,14 @@
       "reb": 174,
       "ast": 83,
       "threepm": 100
+    },
+    "home_locations": [
+      "campbell-park",
+      "ccc-aux-gym"
+    ],
+    "court_frequency": {
+      "campbell-park": "sometimes",
+      "ccc-aux-gym": "regular"
     }
   },
   "#44 Christian Raslowsky": {
@@ -304,7 +496,7 @@
     "permanent_traits": "High-volume two-way point forward, franchise all-time leader in points, rebounds & assists, wears blue knee sleeves",
     "biometric_anchors": {
       "hair_and_face": "Short light-brown/blonde hair, athletic forward/guard build",
-      "height_build": "6'1\"–6'2\" two-way guard/forward",
+      "height_build": "6'1\"\u20136'2\" two-way guard/forward",
       "footwear_and_gear": "Campbell United Red #44 jersey (wore spare #3 twice in Fall '25), black shorts, blue knee sleeves",
       "court_signature": "Double-double rebounding, coast-to-coast drives, interior & perimeter playmaking"
     },
@@ -318,9 +510,26 @@
       ],
       "2026-11-01_CU_vs_Misfits2_G3": [
         "#44 Christian Raslowsky (CU Red #44)"
+      ],
+      "2024-11-22_CCC_Aux_Gym": [
+        "Blue pinnie / dark teal tee, grey/black shorts, knee sleeves"
       ]
     },
-    "updated_at": "2026-11-13T04:58:50Z",
+    "physical_attributes": {
+      "height_build": "6'1\"–6'2\" athletic two-way guard / point-forward",
+      "hair_face": "White, short light-brown/blonde hair",
+      "distinguishing_gear": "Compression knee sleeves/tights (blue or white/grey)",
+      "handedness": "Right-handed",
+      "notes": "Relentless glass-to-rim coast-to-coast driver; often wears knee compression sleeves"
+    },
+    "play_style": {
+      "archetype": "Two-Way Point Forward",
+      "shot_profile": "Downhill rim drives, pull-up jumpers & spot-up 3s",
+      "tendencies": "Grabs defensive boards and leads break himself; double-double motor",
+      "defense_notes": "Switches 1-4 & steals passing lanes",
+      "signature_moves": "Coast-to-coast rebound-and-drive finishes"
+    },
+    "updated_at": "2026-12-06T18:43:00Z",
     "display_name": "Christian Raslowsky",
     "all_jerseys": [
       "#44",
@@ -353,6 +562,12 @@
       "reb": 567,
       "ast": 224,
       "threepm": 131
+    },
+    "home_locations": [
+      "ccc-aux-gym"
+    ],
+    "court_frequency": {
+      "ccc-aux-gym": "regular"
     }
   },
   "#12 Corey Randolph": {
@@ -392,13 +607,15 @@
     "permanent_traits": "Veteran two-way guard/wing, perimeter 3PT shooter, ball-handler & passing-lane defender",
     "biometric_anchors": {
       "hair_and_face": "Athletic guard/wing build",
-      "height_build": "6'0\"–6'1\" guard/wing",
+      "height_build": "6'0\"\u20136'1\" guard/wing",
       "footwear_and_gear": "Campbell United Red #12 jersey, dark athletic shorts",
       "court_signature": "Spot-up & pull-up 3-pointers, secondary ball-handling, perimeter steals"
     },
     "default_team_role": "Campbell United #12 / Two-Way Guard / Wing",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#20 Shane Hoffman": {
     "player_id": "cu_20_shane",
@@ -454,7 +671,9 @@
       "reb": 144,
       "ast": 53,
       "threepm": 81
-    }
+    },
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#8 Eugene Kim": {
     "player_id": "cu_8_eugene",
@@ -491,16 +710,40 @@
       "ast": 88,
       "threepm": 125
     },
-    "permanent_traits": "High-volume pull-up & catch-and-shoot 3PT guard (franchise single-game record 10x 3PM) and primary creator",
+    "permanent_traits": "East Asian ~6'3\" tall wing/combo guard; deep pull-up & catch-and-shoot 3PT shooter (41 PTS / 11x 3PM games) and high-tempo pick-and-roll creator",
+    "physical_attributes": {
+      "height_build": "~6'3\" tall wing / combo guard",
+      "hair_face": "East Asian, short dark hair",
+      "distinguishing_gear": "Athletic low-top guard shoes",
+      "handedness": "Right-handed",
+      "notes": "Quick high-arc 3PT trigger off the dribble from well behind the arc"
+    },
+    "play_style": {
+      "archetype": "High-Volume Pull-Up 3PT Guard",
+      "shot_profile": "Deep pull-up & off-dribble 3s (41 PTS / 11x 3PM games)",
+      "tendencies": "High-tempo pick-and-roll creation & relocate 3s",
+      "defense_notes": "Quick hands & perimeter containment",
+      "signature_moves": "Deep step-back / pull-up 3-pointer"
+    },
     "biometric_anchors": {
-      "hair_and_face": "Short dark hair, quick guard build",
-      "height_build": "5'11\"–6'0\" combo guard",
+      "hair_and_face": "East Asian, short dark hair, tall ~6'3\" wing/guard build",
+      "height_build": "~6'3\" wing / combo guard",
       "footwear_and_gear": "Wore #99 (Holiday '24), #8 (Winter '25–Fall '25, Spring '26), and #1 (Winter '26)",
       "court_signature": "Deep pull-up & transition 3-pointers, high-tempo pick-and-roll creation"
     },
-    "default_team_role": "Campbell United #8 / Combo Guard / Volume 3PT Scorer",
-    "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "default_team_role": "Campbell United / Combo Guard / Volume 3PT Scorer",
+    "outfit_history": {
+      "2024-11-22_CCC_Aux_Gym": [
+        "At CCC Aux Gym run (Nov 21, 2024)"
+      ]
+    },
+    "updated_at": "2026-12-07T17:20:00Z",
+    "home_locations": [
+      "ccc-aux-gym"
+    ],
+    "court_frequency": {
+      "ccc-aux-gym": "regular"
+    }
   },
   "#11 Jeff Dunnam": {
     "player_id": "cu_11_jeff",
@@ -536,13 +779,15 @@
     "permanent_traits": "9-season Campbell United original (#11), perimeter 3PT shooter & steady ball-mover",
     "biometric_anchors": {
       "hair_and_face": "Guard/wing build",
-      "height_build": "6'0\"–6'1\" guard/wing",
-      "footwear_and_gear": "Campbell United #11 jersey across 9 active seasons (Summer '24–Spring '26)",
+      "height_build": "6'0\"\u20136'1\" guard/wing",
+      "footwear_and_gear": "Campbell United #11 jersey across 9 active seasons (Summer '24\u2013Spring '26)",
       "court_signature": "Catch-and-shoot 3-pointers, low-mistake team defense & ball movement"
     },
     "default_team_role": "Campbell United #11 / Wing Spacer / Veteran Guard",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#30 Wes": {
     "player_id": "cu_30_wes",
@@ -574,23 +819,29 @@
       "ast": 54,
       "threepm": 13
     },
-    "permanent_traits": "8-season Campbell United guard (#8 in 2024, #30 in 2025–2026), steady playmaker & perimeter shooter",
+    "permanent_traits": "8-season Campbell United guard (#8 in 2024, #30 in 2025\u20132026), steady playmaker & perimeter shooter",
     "biometric_anchors": {
       "hair_and_face": "Compact quick guard build",
-      "height_build": "5'10\"–6'0\" guard",
+      "height_build": "5'10\"\u20136'0\" guard",
       "footwear_and_gear": "Campbell United #30 jersey (wore #8 in Fall '24 & Holiday '24)",
       "court_signature": "Half-court ball distribution, high assist-to-scoring ratio, spot-up 3s"
     },
     "default_team_role": "Campbell United #30 / Point Guard / Facilitator",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "sometimes"
+    }
   },
   "#16 Chris": {
     "player_id": "cu_16_chris",
     "name": "#16 Chris",
     "cu_jersey": "#16",
     "cu_team": "Campbell United",
-    "biometric_confidence": "96% Ground-Truth Match (Tall bearded interior anchor, grey shorts, black socks, white shoes — matches Campbell United interior anchor)",
+    "biometric_confidence": "96% Ground-Truth Match (Tall bearded interior anchor, grey shorts, black socks, white shoes \u2014 matches Campbell United interior anchor)",
     "permanent_traits": "Tall bearded forward/center, physical screen-setter, high-rate rebounder & interior wall with pick-and-pop range",
     "biometric_anchors": {
       "hair_and_face": "Dark hair with full dark beard",
@@ -632,7 +883,9 @@
       "reb": 131,
       "ast": 23,
       "threepm": 14
-    }
+    },
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#9 Aaron": {
     "player_id": "cu_9_aaron",
@@ -684,7 +937,9 @@
       "reb": 50,
       "ast": 7,
       "threepm": 1
-    }
+    },
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#8 Jaylen Scott": {
     "player_id": "cu_8_jaylen",
@@ -716,13 +971,15 @@
     "permanent_traits": "Inaugural Summer '24 & Fall '24 scoring guard/wing (#8 / #7), 3PT shooter & slasher",
     "biometric_anchors": {
       "hair_and_face": "Athletic guard/wing",
-      "height_build": "6'0\"–6'2\" guard/wing",
+      "height_build": "6'0\"\u20136'2\" guard/wing",
       "footwear_and_gear": "Campbell United #8 (Summer '24) & #7 (Fall '24 G1606)",
       "court_signature": "Perimeter 3-point shooting & transition scoring"
     },
     "default_team_role": "Campbell United #8 / Scoring Guard / Wing",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#5 Wyatt S": {
     "player_id": "cu_5_wyatt",
@@ -752,13 +1009,15 @@
     "permanent_traits": "All-around wing/forward scorer & rebounder (led Spring '25 Campbell Divided with 18.0 PPG; returned in Spring '26)",
     "biometric_anchors": {
       "hair_and_face": "Athletic wing/forward",
-      "height_build": "6'2\"–6'3\" wing/forward",
+      "height_build": "6'2\"\u20136'3\" wing/forward",
       "footwear_and_gear": "Wore #5 (Spring '25 Campbell Divided) & spare #11 (Spring '26 G1918)",
       "court_signature": "Three-level scoring, rebounding & secondary playmaking"
     },
     "default_team_role": "Campbell United #5 / Scoring Wing / Forward",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#24 Brian Chun": {
     "player_id": "cu_24_brian_chun",
@@ -788,13 +1047,15 @@
     "permanent_traits": "Inaugural Summer '24 interior forward (#24), strong rebounder (8.0 RPG across 4 GP) & paint scorer",
     "biometric_anchors": {
       "hair_and_face": "Forward build",
-      "height_build": "6'2\"–6'3\" forward",
+      "height_build": "6'2\"\u20136'3\" forward",
       "footwear_and_gear": "Campbell United #24 jersey (Summer 2024)",
       "court_signature": "Interior rebounding & paint finishes"
     },
     "default_team_role": "Campbell United #24 / Forward / Rebounder",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#9 Nic": {
     "player_id": "cu_9_nic",
@@ -821,13 +1082,15 @@
     "permanent_traits": "Spring '26 rostered wing (#9), perimeter 3PT shooter across 4 games",
     "biometric_anchors": {
       "hair_and_face": "Guard/wing build",
-      "height_build": "6'0\"–6'1\" wing",
+      "height_build": "6'0\"\u20136'1\" wing",
       "footwear_and_gear": "Campbell United #9 jersey (Spring 2026)",
       "court_signature": "Catch-and-shoot 3-pointers & wing spacing"
     },
     "default_team_role": "Campbell United #9 / Wing / Spacer",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#23 Noah": {
     "player_id": "cu_23_noah",
@@ -855,24 +1118,32 @@
     "permanent_traits": "2-season alumni forward (#23 in Summer '25 & Fall '25), holds Campbell United single-game record with 20 REB",
     "biometric_anchors": {
       "hair_and_face": "Tall athletic forward",
-      "height_build": "6'3\"–6'4\" forward",
+      "height_build": "6'3\"\u20136'4\" forward",
       "footwear_and_gear": "Campbell United #23 jersey (Summer '25 & Fall '25)",
       "court_signature": "Dominant rebounding (12.7 RPG) & stretch 3-point shooting"
     },
     "default_team_role": "Campbell United #23 / Forward / Glass Cleaner",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
-  "#14 Paul": {
-    "player_id": "cu_14_paul",
-    "name": "#14 Paul",
-    "display_name": "Paul",
-    "cu_jersey": "#14",
-    "all_jerseys": [
-      "#14",
-      "#4"
+  "Paul Kim": {
+    "player_id": "cu_paul_kim",
+    "name": "Paul Kim",
+    "display_name": "Paul Kim",
+    "aliases": [
+      "#4 Paul Kim",
+      "#14 Paul",
+      "#4 Paul",
+      "Paul"
     ],
-    "cu_team": "Campbell United",
+    "cu_jersey": "#4",
+    "all_jerseys": [
+      "#4",
+      "#14"
+    ],
+    "cu_team": "Campbell United / Sapa Boys",
     "roster_tier": "franchise_alumni",
     "majestic_ids": {
       "Holiday 2024 (TID 532)": 6010,
@@ -888,16 +1159,119 @@
       "ast": 9,
       "threepm": 4
     },
-    "permanent_traits": "Holiday '24 Championship-season guard/wing (#4 / #14), high-assist ball-mover (3.0 APG in 3 GP)",
-    "biometric_anchors": {
-      "hair_and_face": "Guard/wing build",
-      "height_build": "6'0\" guard/wing",
-      "footwear_and_gear": "Wore #4 in Holiday '24 & rostered as #14 in Winter/Spring '25",
-      "court_signature": "Unselfish passing & rebounding"
+    "permanent_traits": "East Asian athletic guard/wing; high-assist ball-mover (4–7 APG) & active passing-lane steals defender",
+    "physical_attributes": {
+      "height_build": "6'0\" athletic guard/wing",
+      "hair_face": "East Asian, short dark hair",
+      "distinguishing_gear": "",
+      "handedness": "Right-handed",
+      "notes": "Plays with Campbell United & Sapa Boys alongside Eugene Kim"
     },
-    "default_team_role": "Campbell United #14 / Guard / Facilitator",
-    "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "play_style": {
+      "archetype": "Unselfish Facilitator / Passing-Lane Defender",
+      "shot_profile": "Spot-up 3PT & drive-and-kick",
+      "tendencies": "4–7 APG connector, active steals on top-of-key swings",
+      "defense_notes": "Anticipates top-of-key & wing entry passes",
+      "signature_moves": "Quick swing passes & transition feeds"
+    },
+    "biometric_anchors": {
+      "hair_and_face": "East Asian, short dark hair, guard/wing build",
+      "height_build": "6'0\" guard/wing",
+      "footwear_and_gear": "Athletic guard shoes",
+      "court_signature": "Unselfish passing & active passing-lane steals"
+    },
+    "default_team_role": "Campbell United & Sapa Boys / Guard / Facilitator",
+    "outfit_history": {
+      "2024-11-22_CCC_Aux_Gym": [
+        "At CCC Aux Gym run (Nov 21, 2024)"
+      ]
+    },
+    "updated_at": "2026-12-06T18:43:00Z",
+    "home_locations": [
+      "ccc-aux-gym"
+    ],
+    "court_frequency": {
+      "ccc-aux-gym": "regular"
+    }
+  },
+  "Talha Khan": {
+    "player_id": "league_talha_khan",
+    "name": "Talha Khan",
+    "display_name": "Talha Khan",
+    "aliases": [
+      "#15 Talha Khan",
+      "#15 Talha",
+      "#13 Talha",
+      "Talha"
+    ],
+    "cu_team": "Majestic League (Calabreezees / Red Morton)",
+    "default_team_role": "Majestic League Wing Shooter / CCC Pickup",
+    "permanent_traits": "South Asian wing/guard with short dark hair & beard; high-volume 3PT shooter (4x 3PM / 19-20 PPG vs CU)",
+    "physical_attributes": {
+      "height_build": "6'0\"–6'1\" sturdy wing/guard",
+      "hair_face": "South Asian, short dark hair, full beard",
+      "distinguishing_gear": "",
+      "handedness": "",
+      "notes": "Majestic League Calabreezees / Red Morton / No Fly Zone"
+    },
+    "play_style": {
+      "archetype": "Wing Scorer / 3PT Shooter",
+      "shot_profile": "High-volume catch-and-shoot & pull-up 3s",
+      "tendencies": "Physical downhill attacks & perimeter shooting",
+      "defense_notes": "",
+      "signature_moves": "Volume 3PT shooting"
+    },
+    "home_locations": [
+      "ccc-aux-gym"
+    ],
+    "court_frequency": {
+      "ccc-aux-gym": "regular"
+    },
+    "outfit_history": {
+      "2024-11-22_CCC_Aux_Gym": [
+        "Light green/grey Warriors tee, black shorts"
+      ]
+    },
+    "updated_at": "2026-12-06T18:43:00Z"
+  },
+  "Alexian Lin": {
+    "player_id": "league_alexian_lin",
+    "name": "Alexian Lin",
+    "display_name": "Alexian Lin",
+    "aliases": [
+      "#20 Alexian Lin",
+      "#20 Alexian",
+      "Alexian"
+    ],
+    "cu_team": "Majestic League (Calabreezees / Red Morton)",
+    "default_team_role": "Majestic League 3-and-D Wing / CCC Pickup",
+    "permanent_traits": "East Asian 3-and-D guard/wing from Majestic League (Calabreezees / Red Morton); knock-down 3PT shooter (5x 3PM vs CU) & active steals defender",
+    "physical_attributes": {
+      "height_build": "5'11\"–6'1\" athletic guard/wing",
+      "hair_face": "East Asian, short dark hair",
+      "distinguishing_gear": "",
+      "handedness": "",
+      "notes": "Majestic League Calabreezees / Red Morton"
+    },
+    "play_style": {
+      "archetype": "3-and-D Wing / Perimeter Scorer",
+      "shot_profile": "Catch-and-shoot 3PT specialist (5x 3PM vs CU)",
+      "tendencies": "Active hands (4 STL games), rebounds well from wing",
+      "defense_notes": "High-steal perimeter defender",
+      "signature_moves": "Wing 3PT spacing & steals"
+    },
+    "home_locations": [
+      "ccc-aux-gym"
+    ],
+    "court_frequency": {
+      "ccc-aux-gym": "regular"
+    },
+    "outfit_history": {
+      "2024-11-22_CCC_Aux_Gym": [
+        "At CCC Aux Gym run (Nov 21, 2024)"
+      ]
+    },
+    "updated_at": "2026-12-06T18:43:00Z"
   },
   "#14 Lamar": {
     "player_id": "cu_14_lamar",
@@ -924,13 +1298,15 @@
     "permanent_traits": "Spring '26 rostered forward/wing (#14), interior rebounder & defender across 3 games",
     "biometric_anchors": {
       "hair_and_face": "Athletic wing/forward",
-      "height_build": "6'1\"–6'2\" wing/forward",
+      "height_build": "6'1\"\u20136'2\" wing/forward",
       "footwear_and_gear": "Campbell United #14 jersey (Spring 2026)",
       "court_signature": "Defensive rebounding & paint effort"
     },
     "default_team_role": "Campbell United #14 / Forward / Defender",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#1 Josh (CU Alumni)": {
     "player_id": "cu_1_josh",
@@ -956,7 +1332,7 @@
       "ast": 5,
       "threepm": 3
     },
-    "permanent_traits": "3-season rostered alumni (#1 in Holiday '25–Spring '26), averaged 13.5 PPG across 2 Holiday '25 appearances",
+    "permanent_traits": "3-season rostered alumni (#1 in Holiday '25\u2013Spring '26), averaged 13.5 PPG across 2 Holiday '25 appearances",
     "biometric_anchors": {
       "hair_and_face": "Guard/wing build",
       "height_build": "6'1\" guard/wing",
@@ -965,7 +1341,9 @@
     },
     "default_team_role": "Campbell United #1 / Scoring Guard / Wing",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#11 Hursh": {
     "player_id": "cu_11_hursh",
@@ -995,7 +1373,13 @@
     },
     "default_team_role": "Campbell United #11 / Guest Call-Up Guard/Wing",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "sometimes"
+    }
   },
   "#12 David": {
     "player_id": "cu_12_david",
@@ -1025,7 +1409,9 @@
     },
     "default_team_role": "Campbell United #12 / Guest Call-Up Wing",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#2 Laquavious": {
     "player_id": "cu_2_laquavious",
@@ -1055,7 +1441,9 @@
     },
     "default_team_role": "Campbell United #2 / Guest Call-Up Guard",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#1 Josue": {
     "player_id": "cu_1_josue",
@@ -1085,7 +1473,9 @@
     },
     "default_team_role": "Campbell United #1 / Guest Call-Up Guard",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#0 Yash": {
     "player_id": "cu_0_yash",
@@ -1115,7 +1505,9 @@
     },
     "default_team_role": "Campbell United #0 / Guest Call-Up Guard",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#0 Geoff": {
     "player_id": "cu_0_geoff",
@@ -1145,7 +1537,9 @@
     },
     "default_team_role": "Campbell United #0 / Guest Call-Up Guard",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#2 Mohammed (CU Call-Up)": {
     "player_id": "cu_2_mohammed",
@@ -1175,49 +1569,9 @@
     },
     "default_team_role": "Campbell United #2 / Guest Call-Up Wing",
     "outfit_history": {},
-    "updated_at": "2026-11-13T04:58:50Z"
-  },
-  "#20 Shane Hoffman (White Pinnie / Black Sleeves)": {
-    "player_id": "cu_20_shane_pickup",
-    "name": "#20 Shane Hoffman (White Pinnie / Black Sleeves)",
-    "cu_jersey": "#20",
-    "cu_team": "Campbell United / Pickup",
-    "biometric_confidence": "93% Biometric Match (6'2\" brown-haired bearded forward in White Pinnie over Black Tee + Grey Shorts; post turnaround at 02:23 & middle-cut bank runner at 03:37)",
-    "permanent_traits": "Strong forward/wing, right-block post turnaround & middle-lane cutter with soft bank-shot touch",
-    "biometric_anchors": {
-      "hair_and_face": "Short brown hair with trimmed beard",
-      "height_build": "6'2\" strong athletic forward/wing",
-      "footwear_and_gear": "White pinnie over black t-shirt, grey athletic shorts, black crew socks, dark shoes",
-      "court_signature": "Middle lane cuts, right-block post-ups, bank-shot runners"
-    },
-    "default_team_role": "Campbell United #20 / Forward-Wing",
-    "outfit_history": {
-      "2026-10-04_CU_vs_Mustangs_Champ": [
-        "#20 Shane Hoffman (CU Red #20)"
-      ],
-      "2026-10-15_Pickup_G1": [
-        "#20 Shane Hoffman (White Pinnie / Black Sleeves)"
-      ],
-      "2026-11-01_CU_vs_Misfits2_G3": [
-        "#20 Shane Hoffman (CU Red #20)"
-      ]
-    },
-    "updated_at": "2026-11-06T01:45:00Z",
-    "majestic_ids": {
-      "Summer 2024 (TID 291)": 3253,
-      "Fall 2024 (TID 559)": 6312,
-      "Holiday 2024 (TID 532)": 6003,
-      "Winter 2025 (TID 510)": 5746,
-      "Spring 2025 (TID 478)": 5393,
-      "Summer 2025 (TID 442)": 4992,
-      "Fall 2025 (TID 409)": 4598,
-      "Holiday 2025 (TID 375)": 4198,
-      "Winter 2026 (TID 13)": 346,
-      "Spring 2026 (TID 58)": 606,
-      "Summer 2026 (TID 1539)": 7959,
-      "Fall 2026 (TID 1767)": 10048,
-      "Holiday 2026 (TID 2348)": 14396
-    }
+    "updated_at": "2026-11-13T04:58:50Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
   "White Pinnie / Grey Sleeves (Nike Shorts)": {
     "player_id": "pickup_white_pinnie_grey",
@@ -1238,7 +1592,10 @@
         "White Pinnie / Grey Sleeves (Nike Shorts)"
       ]
     },
-    "updated_at": "2026-11-06T01:45:00Z"
+    "updated_at": "2026-11-06T01:45:00Z",
+    "home_locations": [],
+    "court_frequency": {},
+    "name_status": "unknown"
   },
   "Gary Wang": {
     "player_id": "pickup_gary_wang",
@@ -1259,7 +1616,9 @@
         "Gary Wang (Dark Grey Tee / Double Knee Sleeves)"
       ]
     },
-    "updated_at": "2026-11-06T00:45:00Z"
+    "updated_at": "2026-11-06T00:45:00Z",
+    "home_locations": [],
+    "court_frequency": {}
   },
   "#23 White Tank (Top-Knot)": {
     "player_id": "pickup_23_topknot",
@@ -1280,7 +1639,10 @@
         "#23 White Tank (Top-Knot)"
       ]
     },
-    "updated_at": "2026-11-06T00:45:00Z"
+    "updated_at": "2026-11-06T00:45:00Z",
+    "home_locations": [],
+    "court_frequency": {},
+    "name_status": "unknown"
   },
   "Grey Warriors Tank (L-Leg Sleeve)": {
     "player_id": "pickup_warriors_tank",
@@ -1301,154 +1663,10 @@
         "Grey Warriors Tank (L-Leg Sleeve)"
       ]
     },
-    "updated_at": "2026-11-06T00:45:00Z"
-  },
-  "Josh": {
-    "player_id": "crew_josh",
-    "name": "Josh",
-    "permanent_traits": "Curly brown hair, stocky/muscular build, high-volume wing 3PT shooter & primary ball-handler",
-    "biometric_anchors": {
-      "hair_and_face": "Curly brown hair, medium-fair complexion",
-      "height_build": "Tall, stocky/muscular guard-forward",
-      "footwear_and_gear": "Black/white basketball shoes, white crew socks",
-      "court_signature": "High-arc wing 3PT pull-ups, primary top-of-key facilitator"
-    },
-    "default_team_role": "Far Hoop Squad Captain",
-    "outfit_history": {
-      "2026-10-31": [
-        "White \"Luigi's\" Tee"
-      ]
-    },
-    "updated_at": "2026-11-01T00:40:00Z"
-  },
-  "Damien": {
-    "player_id": "crew_damien",
-    "name": "Damien",
-    "permanent_traits": "Very tall post/forward, bald head, full beard, dominant rebounder & interior shot-blocker",
-    "biometric_anchors": {
-      "hair_and_face": "Bald head, full dark beard",
-      "height_build": "Tallest post/forward on court, broad shoulders",
-      "footwear_and_gear": "White/black basketball shoes, dark athletic shorts",
-      "court_signature": "Interior post anchor, weak-side blocks, offensive glass & transition finishes"
-    },
-    "default_team_role": "Near Hoop Anchor",
-    "outfit_history": {
-      "2026-10-31": [
-        "Maroon Tee"
-      ]
-    },
-    "updated_at": "2026-11-01T00:40:00Z"
-  },
-  "Kenny": {
-    "player_id": "crew_kenny",
-    "name": "Kenny",
-    "permanent_traits": "Tall, lean athletic wing, closely cropped/bald hair, bright teal/mint shoes, clutch wing 3PT shooter",
-    "biometric_anchors": {
-      "hair_and_face": "Closely cropped hair / bald",
-      "height_build": "Tall, lean, long-wingspan wing",
-      "footwear_and_gear": "Bright Teal/Mint basketball shoes, black track pants with white thigh logo",
-      "court_signature": "Left-wing catch-and-shoot 3PT, transition coast-to-coast runners"
-    },
-    "default_team_role": "Wing Sharpshooter",
-    "outfit_history": {
-      "2026-10-31": [
-        "Black Tee / Black Pants (Teal Shoes)"
-      ]
-    },
-    "updated_at": "2026-11-01T00:40:00Z"
-  },
-  "Brian": {
-    "player_id": "crew_brian",
-    "name": "Brian",
-    "permanent_traits": "Short blonde/light-brown hair, tall lean wing, left-wing slasher & high-arc runner finisher",
-    "biometric_anchors": {
-      "hair_and_face": "Short blonde / light-brown hair",
-      "height_build": "Tall, lean athletic wing",
-      "footwear_and_gear": "Dark/teal basketball shoes, black shorts",
-      "court_signature": "Left-wing drives into lane, high-bounce runners & baseline pull-ups"
-    },
-    "default_team_role": "Slasher / Wing",
-    "outfit_history": {
-      "2026-10-31": [
-        "Black Tee (Blonde Hair)"
-      ]
-    },
-    "updated_at": "2026-11-01T00:40:00Z"
-  },
-  "Donnie": {
-    "player_id": "crew_donnie",
-    "name": "Donnie",
-    "permanent_traits": "Wears glasses, dark hair, crafty baseline driver & reverse layup finisher",
-    "biometric_anchors": {
-      "hair_and_face": "Dark hair, wears athletic glasses/goggles",
-      "height_build": "Medium-build guard/wing",
-      "footwear_and_gear": "Athletic glasses, light-blue/grey shorts",
-      "court_signature": "Right-baseline drives, reverse layups, perimeter passing"
-    },
-    "default_team_role": "Guard / Wing",
-    "outfit_history": {
-      "2026-10-31": [
-        "Dark Blue \"Warriors\" Tee"
-      ]
-    },
-    "updated_at": "2026-11-01T00:40:00Z"
-  },
-  "Timor": {
-    "player_id": "crew_timor",
-    "name": "Timor",
-    "permanent_traits": "Quick two-way guard, dark hair, medium/compact build, smooth mid-range jumper & active on-ball steals",
-    "biometric_anchors": {
-      "hair_and_face": "Short dark hair",
-      "height_build": "Medium/compact quick guard",
-      "footwear_and_gear": "Black/white shoes, often layers long-sleeve under/over tee",
-      "court_signature": "Right-wing/elbow 15-ft pull-up jumper, midcourt on-ball steals"
-    },
-    "default_team_role": "Two-Way Guard",
-    "outfit_history": {
-      "2026-10-31": [
-        "Black Tee / Mint Green Shorts",
-        "Black Long-Sleeve / Mint Green Shorts"
-      ]
-    },
-    "updated_at": "2026-11-01T00:40:00Z"
-  },
-  "Rock": {
-    "player_id": "crew_rock",
-    "name": "Rock",
-    "permanent_traits": "Bald, stocky strong build, interior defender, active hands & clutch perimeter/post passer",
-    "biometric_anchors": {
-      "hair_and_face": "Bald head, veteran stocky build",
-      "height_build": "Stocky, strong forward/guard",
-      "footwear_and_gear": "Often swaps shirts mid-run (e.g. Black Tee -> Neon Yellow Tee)",
-      "court_signature": "Interior strips/blocks, offensive boards, clutch extra-pass dishes"
-    },
-    "default_team_role": "Point Forward / Defender",
-    "outfit_history": {
-      "2026-10-31": [
-        "Black Tee (Bald, Stocky) / Neon Yellow",
-        "Black Tee (Bald, Stocky)",
-        "Neon Yellow Tee"
-      ]
-    },
-    "updated_at": "2026-11-01T00:40:00Z"
-  },
-  "Spider": {
-    "player_id": "crew_spider",
-    "name": "Spider",
-    "permanent_traits": "Lean, high-motor rebounder, white shoes, relentless offensive glass putback specialist",
-    "biometric_anchors": {
-      "hair_and_face": "Lean athletic build",
-      "height_build": "Tall, lean high-motor forward/center",
-      "footwear_and_gear": "White basketball shoes, sleeveless cutoff tanks",
-      "court_signature": "Relentless offensive rebounds & immediate putback layups"
-    },
-    "default_team_role": "Glass Cleaner / Forward",
-    "outfit_history": {
-      "2026-10-31": [
-        "Grey Sleeveless Tank"
-      ]
-    },
-    "updated_at": "2026-11-01T00:40:00Z"
+    "updated_at": "2026-11-06T00:45:00Z",
+    "home_locations": [],
+    "court_frequency": {},
+    "name_status": "unknown"
   },
   "#2 Mohamed (Mo)": {
     "player_id": "majestic_274_mohamed",
@@ -1465,28 +1683,308 @@
     "permanent_traits": "High-volume wing sharpshooter (29x 3PM in 2026), coast-to-coast defensive rebounder & ball-pusher, active weak-side shot blocker & passing-lane thief",
     "biometric_anchors": {
       "hair_and_face": "Short dark hair, lean athletic guard/wing build",
-      "height_build": "6'1\"–6'2\" long-striding athletic guard/wing",
+      "height_build": "6'1\"\u20136'2\" long-striding athletic guard/wing",
       "footwear_and_gear": "Always wears #2 jersey (White/Red on WeTheNorth; Black/Dark on Crew 7), red/black athletic trim, white/light low-top basketball shoes",
       "court_signature": "High-arc right-handed wing catch-and-shoot & crossover pull-up 3s, grabs defensive board & immediately pushes middle, weak-side paint blocks"
     },
     "default_team_role": "Crew 7 & WeTheNorth #2 / Two-Way Wing Sharpshooter",
     "outfit_history": {
       "2026-01-18_C7_vs_Breadwinners_W2": [
-        "#2 Mohamed (Crew 7 #2 — 14 PTS, 4/4 3PT, 3 STL, 1 BLK)"
+        "#2 Mohamed (Crew 7 #2 \u2014 14 PTS, 4/4 3PT, 3 STL, 1 BLK)"
       ],
       "2026-01-25_C7_vs_BTA_W3": [
-        "#2 Mohamed (Crew 7 #2 — 13 PTS, 11 REB, 5 AST, 1 STL, 1 BLK)"
+        "#2 Mohamed (Crew 7 #2 \u2014 13 PTS, 11 REB, 5 AST, 1 STL, 1 BLK)"
       ],
       "2026-02-01_C7_vs_OutOfShape_W4": [
-        "#2 Mohamed (Crew 7 #2 — 25 PTS, 11/11 FG, 3/3 3PT, 9 REB, 1 BLK)"
+        "#2 Mohamed (Crew 7 #2 \u2014 25 PTS, 11/11 FG, 3/3 3PT, 9 REB, 1 BLK)"
       ],
       "2026-10-25_WTN_vs_NewAvengers_G2": [
-        "#2 Mo (WeTheNorth Red #2 — 7 PTS, 3/3 FG, 7 REB)"
+        "#2 Mo (WeTheNorth Red #2 \u2014 7 PTS, 3/3 FG, 7 REB)"
       ],
       "2026-11-01_WTN_vs_CrunchTime_G3": [
-        "#2 Mo (WeTheNorth White #2 — 15 PTS, 5x 3PM, 5 REB, 1 BLK)"
+        "#2 Mo (WeTheNorth White #2 \u2014 15 PTS, 5x 3PM, 5 REB, 1 BLK)"
       ]
     },
-    "updated_at": "2026-11-11T00:00:00Z"
+    "updated_at": "2026-11-11T00:00:00Z",
+    "home_locations": [],
+    "court_frequency": {}
+  },
+  "Vacarl": {
+    "player_id": "cp_vacarl",
+    "name": "Vacarl",
+    "default_team_role": "Campbell Park OG",
+    "permanent_traits": "Campbell Park OG regular; patient offense & smooth midrange pull-up jumper",
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "regular"
+    },
+    "outfit_history": {
+      "2025-06-01_CP_Summer_Heat": [
+        "Vacarl (OG)"
+      ]
+    },
+    "updated_at": "2026-12-06T23:05:35Z",
+    "play_style": {
+      "archetype": "Campbell Park OG / Midrange Scorer",
+      "shot_profile": "Patient offense, smooth midrange jumper",
+      "tendencies": "",
+      "defense_notes": "",
+      "signature_moves": "Patient midrange pull-up jumper"
+    }
+  },
+  "John": {
+    "player_id": "cp_john",
+    "name": "John",
+    "default_team_role": "Campbell Park Wing / Slasher",
+    "permanent_traits": "Athletic slasher, coast-to-coast transition finisher & paint scorer",
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "regular"
+    },
+    "outfit_history": {
+      "2025-06-01_CP_Summer_Heat": [
+        "John"
+      ]
+    },
+    "updated_at": "2026-12-06T14:15:00Z"
+  },
+  "Jacob": {
+    "player_id": "cp_jacob",
+    "name": "Jacob",
+    "default_team_role": "Campbell Park Guard / Wing",
+    "permanent_traits": "Crafty ball-handler, pump-fake corner 3PT shooter & active on-ball defender",
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "regular"
+    },
+    "outfit_history": {
+      "2025-06-01_CP_Summer_Heat": [
+        "Jacob"
+      ]
+    },
+    "updated_at": "2026-12-06T14:15:00Z"
+  },
+  "Coach Will": {
+    "player_id": "cp_coach_will",
+    "name": "Coach Will",
+    "aliases": [
+      "Will"
+    ],
+    "default_team_role": "Campbell Park Regular / Forward & Organizer",
+    "permanent_traits": "Black guy, Campbell Park regular; physical forward/playmaker & 2-3 zone organizer",
+    "physical_attributes": {
+      "height_build": "",
+      "hair_face": "Black",
+      "distinguishing_gear": "",
+      "handedness": "",
+      "notes": "Distinct from Pastor Will (Filipino bald guy)"
+    },
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "regular"
+    },
+    "outfit_history": {
+      "2025-06-01_CP_Summer_Heat": [
+        "Coach Will"
+      ]
+    },
+    "updated_at": "2026-12-06T18:36:00Z"
+  },
+  "Pastor Will": {
+    "player_id": "cp_pastor_will",
+    "name": "Pastor Will",
+    "aliases": [],
+    "default_team_role": "Campbell Park Regular / Slasher",
+    "permanent_traits": "Filipino, bald head; bullies left to bank runners off the glass & spots up from the right wing",
+    "physical_attributes": {
+      "height_build": "",
+      "hair_face": "Bald head, Filipino",
+      "distinguishing_gear": "",
+      "handedness": "Left-handed runner finisher",
+      "notes": "Distinct from Coach Will (Black guy)"
+    },
+    "play_style": {
+      "archetype": "Physical Slasher / Runner Finisher",
+      "shot_profile": "Left-hand bank runners & right-wing catch-and-shoot 3PT",
+      "tendencies": "Bullies downhill left inside the arc",
+      "defense_notes": "",
+      "signature_moves": "Lefty off-glass runner"
+    },
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "regular"
+    },
+    "outfit_history": {
+      "2025-06-01_CP_Summer_Heat": [
+        "Pastor Will"
+      ]
+    },
+    "updated_at": "2026-12-06T18:36:00Z"
+  },
+  "Graham": {
+    "player_id": "cp_graham",
+    "name": "Graham",
+    "default_team_role": "Campbell Park Post / Forward",
+    "permanent_traits": "Physical post scorer using size and angles on the block",
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "regular"
+    },
+    "outfit_history": {
+      "2025-06-01_CP_Summer_Heat": [
+        "Graham"
+      ]
+    },
+    "updated_at": "2026-12-06T14:15:00Z"
+  },
+  "Kevin": {
+    "player_id": "cp_kevin",
+    "name": "Kevin",
+    "default_team_role": "Campbell Park Defender",
+    "permanent_traits": "On-ball perimeter defender & fast-break stopper",
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "regular"
+    },
+    "outfit_history": {
+      "2025-06-01_CP_Summer_Heat": [
+        "Kevin"
+      ]
+    },
+    "updated_at": "2026-12-06T14:15:00Z"
+  },
+  "Jeremy": {
+    "player_id": "cp_jeremy",
+    "name": "Jeremy",
+    "aliases": [
+      "Gray",
+      "Gray-haired gentleman"
+    ],
+    "default_team_role": "Veteran Wing Shooter",
+    "permanent_traits": "Gray hair, catch-and-shoot corner 3PT shooter & composed elbow pull-up jumper",
+    "physical_attributes": {
+      "height_build": "",
+      "hair_face": "Gray hair",
+      "distinguishing_gear": "",
+      "handedness": "",
+      "notes": "Verified in 2025-06-01_CP_Summer_Heat (originally transcribed as Gray / Gray-haired gentleman)"
+    },
+    "play_style": {
+      "archetype": "Veteran Wing Shooter",
+      "shot_profile": "Catch-and-shoot corner 3PT & composed elbow pull-up jumper",
+      "tendencies": "Active passing-lane anticipation steals, relocates to corners",
+      "defense_notes": "",
+      "signature_moves": "Corner 3PT catch-and-shoot, elbow pull-up jumper"
+    },
+    "home_locations": [
+      "campbell-park"
+    ],
+    "court_frequency": {
+      "campbell-park": "regular"
+    },
+    "outfit_history": {
+      "2025-06-01_CP_Summer_Heat": [
+        "Jeremy (Gray Hair)"
+      ]
+    },
+    "updated_at": "2026-12-06T22:57:19Z"
+  },
+  "Thomas": {
+    "player_id": "ccc_thomas",
+    "name": "Thomas",
+    "display_name": "Thomas",
+    "aliases": [],
+    "default_team_role": "CCC Hoops Regular",
+    "permanent_traits": "CCC Hoops regular; wears green shirt in Nov 13, 2024 run",
+    "physical_attributes": {
+      "height_build": "",
+      "hair_face": "",
+      "distinguishing_gear": "Green shirt (Nov 13 CCC Hoops)",
+      "handedness": "",
+      "notes": "Green shirt in 2024-11-13_CCC_Hoops"
+    },
+    "home_locations": [
+      "ccc-aux-gym"
+    ],
+    "court_frequency": {
+      "ccc-aux-gym": "regular"
+    },
+    "outfit_history": {
+      "2024-11-13_CCC_Hoops": [
+        "Green shirt"
+      ]
+    },
+    "updated_at": "2026-12-06T18:54:00Z"
+  },
+  "Lefty John": {
+    "player_id": "ccc_lefty_john",
+    "name": "Lefty John",
+    "display_name": "Lefty John",
+    "aliases": [],
+    "default_team_role": "CCC Hoops Regular / Lefty",
+    "permanent_traits": "Left-handed CCC Hoops regular; wears white tee & black leg sleeve",
+    "physical_attributes": {
+      "height_build": "",
+      "hair_face": "",
+      "distinguishing_gear": "White t-shirt, black leg sleeve",
+      "handedness": "Left-handed",
+      "notes": "Lefty John in 2024-11-13_CCC_Hoops (white tee, black leg sleeve)"
+    },
+    "home_locations": [
+      "ccc-aux-gym"
+    ],
+    "court_frequency": {
+      "ccc-aux-gym": "regular"
+    },
+    "outfit_history": {
+      "2024-11-13_CCC_Hoops": [
+        "White tee, black leg sleeve (lefty)"
+      ]
+    },
+    "updated_at": "2026-12-06T18:54:00Z"
+  },
+  "Ty": {
+    "player_id": "ccc_ty",
+    "name": "Ty",
+    "display_name": "Ty",
+    "aliases": [
+      "#6 Ty"
+    ],
+    "cu_team": "Majestic League / CCC Pickup",
+    "default_team_role": "Majestic League Player / CCC Pickup",
+    "permanent_traits": "Black guy, Majestic League player; wears backwards cap & white cutoff tee in Nov 13, 2024 CCC Hoops run",
+    "physical_attributes": {
+      "height_build": "",
+      "hair_face": "Black guy, backwards cap",
+      "distinguishing_gear": "Backwards cap, white cutoff tee",
+      "handedness": "",
+      "notes": "Confirmed at CCC Hoops (Nov 13, 2024) in backwards cap & white cutoff tee; also plays Majestic League"
+    },
+    "home_locations": [
+      "ccc-aux-gym"
+    ],
+    "court_frequency": {
+      "ccc-aux-gym": "regular"
+    },
+    "outfit_history": {
+      "2024-11-13_CCC_Hoops": [
+        "Backwards cap, white cutoff tee"
+      ]
+    },
+    "updated_at": "2026-12-06T18:54:00Z"
   }
 }

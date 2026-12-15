@@ -1,4 +1,4 @@
-# Heavy local video files (backed up in gs://basketball-highlights-store)
+# Heavy local video & intermediate audio files (backed up in gs://basketball-highlights-store)
 *.mp4
 *.MP4
 *.mov
@@ -6,6 +6,12 @@
 *.avi
 *.mkv
 *.webm
+*.wav
+*.WAV
+data/d1_graph_lab/audio_work/
+majestic_oct2026/d1_graph_series/*.mp3
+.yt_rolling_cache_b2/
+archer_reels/work/
 
 # Python & virtual environments
 __pycache__/
@@ -29,3 +35,5 @@ espn_film_room_qa.png
 *.key
 service-account*.json
 .env
+data/pickup_hub/gphotos_*.json
+data/pickup_media/

@@ -1,0 +1,202 @@
+{
+  "ep1": {
+    "ep": 1,
+    "title": "Ep 1: Nodes, Edges & Centrality \u2014 Why D1's 5-1 Giants Collapsed",
+    "total_duration_s": 503.3667,
+    "total_frames_30fps": 15101,
+    "master_wav": "C:\\dev\\bball_annotation\\data\\d1_graph_lab\\audio_work\\ep1_master_48k.wav",
+    "podcast_mp3": "C:\\dev\\bball_annotation\\majestic_oct2026\\d1_graph_series\\court_graphs_ep1_podcast.mp3",
+    "chapters": [
+      {
+        "idx": 1,
+        "title": "Welcome to D1 & The $0 Graph Stack",
+        "badge": "CH 1 \u2022 PROMOTION TO D1 & ZERO-DOLLAR NEO4J",
+        "start_s": 0.0,
+        "start_frame": 0,
+        "duration_s": 47.3333,
+        "frames": 1420,
+        "end_s": 47.3333
+      },
+      {
+        "idx": 2,
+        "title": "Property Graphs 101: Nodes, Directed Edges & Film Truth",
+        "badge": "CH 2 \u2022 PROPERTY GRAPHS & CYPHER 101",
+        "start_s": 47.3333,
+        "start_frame": 1420,
+        "duration_s": 51.7667,
+        "frames": 1553,
+        "end_s": 99.1
+      },
+      {
+        "idx": 3,
+        "title": "The 4 Centrality Metrics Every Coach Needs",
+        "badge": "CH 3 \u2022 DEGREE, PAGERANK & BETWEENNESS",
+        "start_s": 99.1,
+        "start_frame": 2973,
+        "duration_s": 43.6,
+        "frames": 1308,
+        "end_s": 142.7
+      },
+      {
+        "idx": 4,
+        "title": "D1 Case Study #1: Out The Net's Heliocentric Solar System",
+        "badge": "CH 4 \u2022 OUT THE NET (5-1 REG \u2022 HELIOCENTRIC HUB)",
+        "start_s": 142.7,
+        "start_frame": 4281,
+        "duration_s": 56.0,
+        "frames": 1680,
+        "end_s": 198.7
+      },
+      {
+        "idx": 5,
+        "title": "D1 Case Study #2: Out of Shape & The 0-Assist Semifinal Collapse",
+        "badge": "CH 5 \u2022 OUT OF SHAPE (57.4% HUB -> PLAYOFF COLLAPSE)",
+        "start_s": 198.7,
+        "start_frame": 5961,
+        "duration_s": 54.9,
+        "frames": 1647,
+        "end_s": 253.6
+      },
+      {
+        "idx": 6,
+        "title": "D1 Case Study #3: Fleetwork's Single-Engine Volatility",
+        "badge": "CH 6 \u2022 FLEETWORK (#24 DARRELL B \u2022 25x 3PM IN 4 GP)",
+        "start_s": 253.6,
+        "start_frame": 7608,
+        "duration_s": 72.3333,
+        "frames": 2170,
+        "end_s": 325.9333
+      },
+      {
+        "idx": 7,
+        "title": "Campbell United's Mesh Benchmark & Verified Height Ladder",
+        "badge": "CH 7 \u2022 CU HEIGHT LADDER (5'9\" TO 6'4\") & MESH",
+        "start_s": 325.9333,
+        "start_frame": 9778,
+        "duration_s": 57.6667,
+        "frames": 1730,
+        "end_s": 383.6
+      },
+      {
+        "idx": 8,
+        "title": "Tactical Disruption: Top-Locking D1 Hubs Without Mismatch Bleed",
+        "badge": "CH 8 \u2022 X'S & O'S: TOP-LOCK & EDGE-CUT SCHEME",
+        "start_s": 383.6,
+        "start_frame": 11508,
+        "duration_s": 61.9333,
+        "frames": 1858,
+        "end_s": 445.5333
+      },
+      {
+        "idx": 9,
+        "title": "Episode 1 Cypher Takeaway & Preview of Episode 2",
+        "badge": "CH 9 \u2022 CYPHER LAB RECAP & UP NEXT: CALABREEZEES",
+        "start_s": 445.5333,
+        "start_frame": 13366,
+        "duration_s": 57.8333,
+        "frames": 1735,
+        "end_s": 503.3667
+      }
+    ]
+  },
+  "ep2": {
+    "ep": 2,
+    "title": "Ep 2: Louvain Communities, Bridge Cuts & Height Warfare \u2014 Calabreezees & Misfits 1",
+    "total_duration_s": 516.2,
+    "total_frames_30fps": 15486,
+    "master_wav": "C:\\dev\\bball_annotation\\data\\d1_graph_lab\\audio_work\\ep2_master_48k.wav",
+    "podcast_mp3": "C:\\dev\\bball_annotation\\majestic_oct2026\\d1_graph_series\\court_graphs_ep2_podcast.mp3",
+    "chapters": [
+      {
+        "idx": 1,
+        "title": "Why Face-Guarding Fails Against D1's Championship Finalists",
+        "badge": "EP 2 \u2022 CH 1 \u2022 DISTRIBUTED MESHES & COMMUNITIES",
+        "start_s": 0.0,
+        "start_frame": 0,
+        "duration_s": 45.0,
+        "frames": 1350,
+        "end_s": 45.0
+      },
+      {
+        "idx": 2,
+        "title": "Louvain Community Detection & Modularity Explained",
+        "badge": "CH 2 \u2022 LOUVAIN COMMUNITIES & MODULARITY MATH",
+        "start_s": 45.0,
+        "start_frame": 1350,
+        "duration_s": 59.1333,
+        "frames": 1774,
+        "end_s": 104.1333
+      },
+      {
+        "idx": 3,
+        "title": "Inside Calabreezees: Two Communities & The Red Morton Stretch-Big Bridge",
+        "badge": "CH 3 \u2022 CALABREEZEES (D1 CHAMPS \u2022 11.4 3PM/G)",
+        "start_s": 104.1333,
+        "start_frame": 3124,
+        "duration_s": 54.4333,
+        "frames": 1633,
+        "end_s": 158.5667
+      },
+      {
+        "idx": 4,
+        "title": "The Tale of Two Absences: Why Misfits Collapsed Without #23 Daniel",
+        "badge": "CH 4 \u2022 BETWEENNESS PROOF: #23 DANIEL VS #13 SHINOBU",
+        "start_s": 158.5667,
+        "start_frame": 4757,
+        "duration_s": 62.4667,
+        "frames": 1874,
+        "end_s": 221.0333
+      },
+      {
+        "idx": 5,
+        "title": "Scouting Misfits 1 & Lockdown Elite: Binary Stars & Glass Eaters",
+        "badge": "CH 5 \u2022 MISFITS 1 (CU 1-5 NEMESIS) & LOCKDOWN ELITE",
+        "start_s": 221.0333,
+        "start_frame": 6631,
+        "duration_s": 51.2,
+        "frames": 1536,
+        "end_s": 272.2333
+      },
+      {
+        "idx": 6,
+        "title": "The Hidden Vulnerability of D1 Meshes: Frontcourt Foul Trouble!",
+        "badge": "CH 6 \u2022 D1 FOUL VULNERABILITY & CU 6'4\" FRONTCOURT",
+        "start_s": 272.2333,
+        "start_frame": 8167,
+        "duration_s": 66.5667,
+        "frames": 1997,
+        "end_s": 338.8
+      },
+      {
+        "idx": 7,
+        "title": "Chalkboard #1: Switching Jagos -> James Pick-and-Pops & Guard Matchups",
+        "badge": "CH 7 \u2022 X'S & O'S: SWITCHING CALABREEZEES' STRETCH BRIDGE",
+        "start_s": 338.8,
+        "start_frame": 10164,
+        "duration_s": 65.4333,
+        "frames": 1963,
+        "end_s": 404.2333
+      },
+      {
+        "idx": 8,
+        "title": "Chalkboard #2: Breaking Misfits 1 \u2014 Bridge Pressure & 5-Out Ralph Extraction",
+        "badge": "CH 8 \u2022 X'S & O'S: CUTTING #23 DANIEL & STRETCHING #8 RALPH",
+        "start_s": 404.2333,
+        "start_frame": 12127,
+        "duration_s": 57.7333,
+        "frames": 1732,
+        "end_s": 461.9667
+      },
+      {
+        "idx": 9,
+        "title": "Run the Free Cypher Lab Yourself & What's Coming in Episodes 3\u20135",
+        "badge": "CH 9 \u2022 YOUR $0 CYPHER WORKBOOK & EPISODES 3-5 ROADMAP",
+        "start_s": 461.9667,
+        "start_frame": 13859,
+        "duration_s": 54.2333,
+        "frames": 1627,
+        "end_s": 516.2
+      }
+    ]
+  }
+}
