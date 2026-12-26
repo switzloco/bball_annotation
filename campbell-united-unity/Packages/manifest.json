@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "com.unity.cinemachine": "3.1.2",
+    "com.unity.cloud.gltfast": "6.8.0",
+    "com.unity.inputsystem": "1.11.2",
+    "com.unity.render-pipelines.universal": "17.0.3",
+    "com.unity.ugui": "2.0.0"
+  }
+}
