@@ -33,6 +33,16 @@ import { MobileTouchControls3D, type Touch3DState } from './components/MobileTou
 import { RosterPanel3D } from './components/RosterPanel3D';
 import { PlayerAvatar } from './components/PlayerAvatar';
 import { OPPONENT_SQUADS } from './engine3d/roster';
+import { getQaScenario, QA_SCENARIOS } from './qa/scenarios';
+import {
+  QA_FIXED_DT,
+  QA_SAMPLE_EVERY,
+  installQaErrorCapture,
+  readQaParams,
+  sampleEngine,
+  scenarioInputAt,
+  type HoopsQaApi,
+} from './qa/driver';
 
 const PARK_DEFAULT_IDS = ['pk_15_josh', 'pk_5_donnie', 'pk_2_mo', 'pk_10_spider', 'pk_22_mohammed'];
 const CU_DEFAULT_IDS = ['cu_31_evan', 'cu_4_adam', 'cu_7_nick', 'cu_44_christian', 'cu_16_chris'];
@@ -110,9 +120,15 @@ function parseInitialConfig() {
 
 export function App() {
   const initialCfg = useMemo(() => parseInitialConfig(), []);
+  const qaParams = useMemo(() => readQaParams(), []);
+  const qaScenario = useMemo(
+    () => (qaParams.scenarioId ? getQaScenario(qaParams.scenarioId) : null),
+    [qaParams]
+  );
+  const [fpsText, setFpsText] = useState('');
   const [activeTab, setActiveTab] = useState<App3DTab>('play');
-  const [venueTheme, setVenueTheme] = useState<VenueTheme>(initialCfg.venue);
-  const [cameraMode, setCameraMode] = useState<Camera3DMode>('2k_low');
+  const [venueTheme, setVenueTheme] = useState<VenueTheme>(qaScenario?.venue ?? initialCfg.venue);
+  const [cameraMode, setCameraMode] = useState<Camera3DMode>(qaScenario?.camera ?? '2k_low');
   const [rulesMode, setRulesMode] = useState<RulesMode>(initialCfg.rules);
   const [defenseScheme, setDefenseScheme] = useState<DefenseScheme>(initialCfg.defense);
   const [targetScore, setTargetScore] = useState<number>(initialCfg.targetScore);
@@ -259,7 +275,7 @@ export function App() {
   useEffect(() => {
     const host = stageHostRef.current;
     if (!host) return;
-    const stage = new ThreeCourtStage(host);
+    const stage = new ThreeCourtStage(host, { preserveDrawingBuffer: Boolean(qaScenario) });
     stageRef.current = stage;
 
     const onResize = () => stage.resize();
@@ -268,10 +284,79 @@ export function App() {
     let rafId = 0;
     let last = performance.now();
     let hudTimer = 0;
+    let fpsEma = 60;
+    let fpsTimer = 0;
+
+    // === QA scenario mode: deterministic fixed-step scripted input (see studio/ARCHITECTURE.md) ===
+    let qaApi: HoopsQaApi | null = null;
+    if (qaScenario) {
+      engine.setSeed(qaParams.seed);
+      engine.startPossession(qaScenario.userOffense);
+      qaScenario.setup?.(engine);
+      const errors: string[] = [];
+      installQaErrorCapture(errors);
+      const api: HoopsQaApi = {
+        version: 1,
+        scenario: qaScenario.id,
+        ready: false,
+        done: false,
+        frame: 0,
+        durationFrames: Math.round(qaScenario.durationSec / QA_FIXED_DT),
+        advance: () => {},
+        telemetry: [],
+        perf: { fps: 0, drawCalls: 0, triangles: 0, frameMs: 0 },
+        errors,
+        expect: qaScenario.expect,
+        allScenarios: QA_SCENARIOS.map((s) => s.id),
+      };
+      api.advance = (n: number) => {
+        const steps = Math.max(1, Math.floor(n));
+        const t0 = performance.now();
+        for (let i = 0; i < steps; i++) {
+          engine.step(QA_FIXED_DT, scenarioInputAt(qaScenario, api.frame));
+          engine.drainSounds();
+          api.frame += 1;
+          if (api.frame % QA_SAMPLE_EVERY === 0) api.telemetry.push(sampleEngine(engine, api.frame));
+        }
+        stage.render(engine, cfgRef.current.cameraMode, steps * QA_FIXED_DT, cfgRef.current.showNameplates);
+        const perf = stage.getPerfInfo();
+        api.perf.drawCalls = perf.drawCalls;
+        api.perf.triangles = perf.triangles;
+        api.perf.frameMs = Math.round((performance.now() - t0) * 10) / 10;
+        if (api.frame >= api.durationFrames) api.done = true;
+      };
+      qaApi = api;
+      window.__HOOPS_QA__ = api;
+      // First frame so the page shows the scene before any stepping.
+      stage.render(engine, cfgRef.current.cameraMode, QA_FIXED_DT, cfgRef.current.showNameplates);
+      api.ready = true;
+    }
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
+      fpsEma = fpsEma * 0.92 + (1 / dt) * 0.08;
+      fpsTimer += dt;
+      if (qaParams.showFps && fpsTimer >= 0.5) {
+        fpsTimer = 0;
+        const pi = stage.getPerfInfo();
+        setFpsText(`${Math.round(fpsEma)} fps · ${pi.drawCalls} calls · ${(pi.triangles / 1000).toFixed(0)}k tris`);
+      }
+
+      if (qaApi) {
+        // Manual mode: the capture script drives frames via advance(n). Auto mode: 1 fixed step per RAF.
+        if (!qaParams.manual && !qaApi.done) {
+          qaApi.advance(1);
+          qaApi.perf.fps = Math.round(fpsEma);
+        }
+        hudTimer += dt;
+        if (hudTimer >= 0.1) {
+          hudTimer = 0;
+          setTelemetry(engine.getTelemetry());
+        }
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
 
       const k = keysRef.current;
       const p = pendingRef.current;
@@ -350,8 +435,9 @@ export function App() {
       window.removeEventListener('resize', onResize);
       stage.dispose();
       stageRef.current = null;
+      if (qaApi && window.__HOOPS_QA__ === qaApi) delete window.__HOOPS_QA__;
     };
-  }, [engine]);
+  }, [engine, qaScenario, qaParams]);
 
   const opp = OPPONENT_SQUADS[defenseScheme];
   const controlledRoster =
@@ -567,6 +653,7 @@ export function App() {
           </div>
         )}
 
+        {!qaScenario && (
         <MobileTouchControls3D
           touchRef={touchRef}
           phase={telemetry.phase}
@@ -574,6 +661,12 @@ export function App() {
           crossHint={telemetry.crossHint}
           onFirstInteract={() => courtAudio3D.unlock()}
         />
+        )}
+        {qaParams.showFps && fpsText && (
+          <div className="pointer-events-none absolute left-2 top-2 z-30 rounded bg-black/70 px-2 py-0.5 font-mono-num text-[10px] font-bold text-lime-300">
+            {fpsText}
+          </div>
+        )}
       </div>
 
       {/* Roster Tab */}

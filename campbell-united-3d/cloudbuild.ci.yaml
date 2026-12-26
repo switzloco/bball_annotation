@@ -1,0 +1,134 @@
+# Campbell Park 3D — CI + tagged preview + headless QA capture + Gemini critique.
+# Trigger from campbell-united-3d/:  powershell -File scripts/ci.ps1 -Tag dev
+# Never moves live traffic: deploys with --no-traffic and a revision tag.
+substitutions:
+  _TAG: dev
+  _SERVICE: campbell-united-3d
+  _REGION: us-central1
+  _QA_SCENARIOS: all
+  _QA_BUCKET: basketball-highlights-store
+  _GEMINI_MODEL: gemini-4-hydrogen
+  _GEMINI_LOCATION: global
+
+options:
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY
+  dynamicSubstitutions: true
+
+timeout: 3000s
+
+steps:
+  - id: test
+    name: node:22
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        npm ci --no-audit --no-fund
+        npm run typecheck
+        npx vitest run
+        npm run build
+
+  - id: image
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/${_SERVICE}:${_TAG}-$BUILD_ID
+      - .
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/${_SERVICE}:${_TAG}-$BUILD_ID
+
+  - id: deploy-preview
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        gcloud run deploy ${_SERVICE} \
+          --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/${_SERVICE}:${_TAG}-$BUILD_ID \
+          --region=${_REGION} --project=$PROJECT_ID \
+          --no-traffic --tag=${_TAG} --quiet
+        gcloud run services describe ${_SERVICE} --region=${_REGION} --project=$PROJECT_ID --format=json > /workspace/service.json
+        python3 -c "import json; d=json.load(open('/workspace/service.json')); print(next(t['url'] for t in d['status']['traffic'] if t.get('tag')=='${_TAG}'), end='')" > /workspace/preview_url.txt
+        echo "Preview URL: $$(cat /workspace/preview_url.txt)"
+
+  - id: capture
+    name: mcr.microsoft.com/playwright:v1.49.0-noble
+    entrypoint: bash
+    env:
+      - QA_SCENARIOS=${_QA_SCENARIOS}
+      - QA_OUT=/workspace/qa-artifacts
+      - PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        apt-get update -qq >/dev/null
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg >/dev/null
+        mkdir -p /workspace/qa-runner
+        cp qa/capture.mjs /workspace/qa-runner/
+        cd /workspace/qa-runner
+        echo '{"type":"module","private":true}' > package.json
+        npm i --no-save --no-audit --no-fund playwright@1.49.0 >/dev/null
+        PREVIEW_URL="$$(cat /workspace/preview_url.txt)" node capture.mjs
+
+  - id: upload-media
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        gcloud storage cp -r /workspace/qa-artifacts/* gs://${_QA_BUCKET}/hoops-qa/${_TAG}/$BUILD_ID/
+
+  - id: critique
+    name: python:3.12-slim
+    entrypoint: bash
+    allowFailure: true
+    env:
+      - GCP_PROJECT=$PROJECT_ID
+      - GEMINI_MODEL=${_GEMINI_MODEL}
+      - GEMINI_LOCATION=${_GEMINI_LOCATION}
+      - QA_GCS_PREFIX=gs://${_QA_BUCKET}/hoops-qa/${_TAG}/$BUILD_ID
+      - QA_OUT=/workspace/qa-artifacts
+      - QA_TAG=${_TAG}
+      - BUILD_ID=$BUILD_ID
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        pip install -q --disable-pip-version-check google-genai
+        python qa/critique.py
+
+  - id: publish
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -uo pipefail
+        PREFIX=gs://${_QA_BUCKET}/hoops-qa/${_TAG}/$BUILD_ID
+        for f in critique.json critique.md; do
+          [ -f /workspace/qa-artifacts/$$f ] && gcloud storage cp /workspace/qa-artifacts/$$f $$PREFIX/$$f
+        done
+        python3 - <<'PY'
+        import json, datetime
+        url = open('/workspace/preview_url.txt').read().strip()
+        json.dump({
+          "tag": "${_TAG}",
+          "build_id": "$BUILD_ID",
+          "preview_url": url,
+          "gcs_prefix": "gs://${_QA_BUCKET}/hoops-qa/${_TAG}/$BUILD_ID",
+          "commit": "$SHORT_SHA",
+          "created_utc": datetime.datetime.utcnow().isoformat() + "Z",
+        }, open('/workspace/latest.json', 'w'), indent=2)
+        PY
+        gcloud storage cp /workspace/latest.json gs://${_QA_BUCKET}/hoops-qa/${_TAG}/latest.json
+        cat /workspace/latest.json

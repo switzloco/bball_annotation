@@ -235,6 +235,11 @@ export class Game3DEngine {
     return this.rngState / 4294967296;
   }
 
+  /** Reseeds the deterministic RNG (used by QA scenarios and seeded tests). */
+  setSeed(seed: number): void {
+    this.rngState = (seed >>> 0) || 13379;
+  }
+
   private createEmptyBall(): Ball3DState {
     return {
       holderId: null,

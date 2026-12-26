@@ -100,8 +100,13 @@ export class ThreeCourtStage {
   private netPositions: Float32Array;
   private raycaster = new THREE.Raycaster();
 
-  constructor(private container: HTMLElement) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  constructor(private container: HTMLElement, opts: { preserveDrawingBuffer?: boolean } = {}) {
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: Boolean(opts.preserveDrawingBuffer),
+    });
+    this.renderer.info.autoReset = false;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -349,10 +354,20 @@ export class ThreeCourtStage {
     updateCamera3D(this.camera, cameraMode, focusX, focusY, this.camera.aspect, dt);
 
     if (this.composer) {
+      this.renderer.info.reset();
       this.composer.render();
     } else {
+      this.renderer.info.reset();
       this.renderer.render(this.scene, this.camera);
     }
+  }
+
+  /** Draw calls and triangles for the last rendered frame (all passes). */
+  getPerfInfo(): { drawCalls: number; triangles: number } {
+    return {
+      drawCalls: this.renderer.info.render.calls,
+      triangles: this.renderer.info.render.triangles,
+    };
   }
 
   /** Converts screen-space thumbstick / WASD input into camera-relative court XZ vector. */
