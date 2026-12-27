@@ -21,9 +21,9 @@ let sharedToonGrad: THREE.DataTexture | null = null;
 export function getToonGradient(): THREE.DataTexture {
   if (sharedToonGrad) return sharedToonGrad;
   const data = new Uint8Array([
-    82, 86, 102, 255,
-    156, 160, 174, 255,
-    226, 229, 236, 255,
+    144, 150, 166, 255,
+    198, 202, 214, 255,
+    238, 240, 246, 255,
     255, 255, 255, 255,
   ]);
   const tex = new THREE.DataTexture(data, 4, 1, THREE.RGBAFormat);
@@ -64,6 +64,16 @@ function getContactShadowTexture(): THREE.CanvasTexture | null {
   tex.colorSpace = THREE.SRGBColorSpace;
   sharedContactShadowTex = tex;
   return tex;
+}
+
+function isLightHex(hex: string): boolean {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return false;
+  const n = parseInt(clean, 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
 }
 
 function shadeHex(hex: string, delta: number): string {
@@ -169,7 +179,8 @@ function makeJerseyTexture(
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = isPark ? '#fef9c3' : '#fde68a';
+  const lightKit = isLightHex(primary);
+  ctx.fillStyle = lightKit ? '#0f766e' : isPark ? '#fef9c3' : '#fde68a';
   ctx.font = '800 32px "Barlow Condensed", Impact, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -180,7 +191,7 @@ function makeJerseyTexture(
   ctx.lineWidth = 14;
   ctx.strokeStyle = '#0b1120';
   ctx.strokeText(jersey, 256, 294);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = lightKit ? '#0f766e' : '#ffffff';
   ctx.fillText(jersey, 256, 294);
 
   // Back bold outlined jersey number wrapped across UV seam (x=0 and x=512)
@@ -242,7 +253,9 @@ export class PlayerRig3D {
     this.displayJersey = player.jersey;
     this.displayName = player.shortName;
     this.isHomeTeam = isHomeTeam;
-    const isParkJersey = jerseyPrimary.toLowerCase() === '#0f766e';
+    const isParkJersey =
+      isHomeTeam &&
+      (jerseyPrimary.toLowerCase() === '#f8fafc' || jerseyPrimary.toLowerCase() === '#0f766e');
     const bio = player.biometrics;
     this.isLeftyPlayer = bio.dominantHand === 'L';
     this.bioKey = `${player.jersey}|${jerseyPrimary}|${bio.skinTone}|${bio.hairColor}|${bio.hairStyle}|${bio.beardStyle ?? ''}|${bio.glasses ? 1 : 0}|${bio.heightInches}|${bio.buildType}|${bio.dominantHand}|${bio.shoeColor}`;
@@ -259,7 +272,12 @@ export class PlayerRig3D {
       ? new THREE.MeshToonMaterial({ map: this.jerseyTex, gradientMap: grad })
       : new THREE.MeshToonMaterial({ color: jerseyPrimary, gradientMap: grad });
     const jerseySolidMat = new THREE.MeshToonMaterial({ color: jerseyPrimary, gradientMap: grad });
-    const shortsMat = new THREE.MeshToonMaterial({ color: '#111827', gradientMap: grad });
+    const shortsColor = isParkJersey
+      ? '#0f766e'
+      : isHomeTeam
+        ? '#7f1d1d'
+        : '#334155';
+    const shortsMat = new THREE.MeshToonMaterial({ color: shortsColor, gradientMap: grad });
     const sockMat = new THREE.MeshToonMaterial({ color: isHomeTeam ? '#f8fafc' : '#1e293b', gradientMap: grad });
     const soleMat = new THREE.MeshToonMaterial({ color: '#f1f5f9', gradientMap: grad });
     const shoeMat = new THREE.MeshToonMaterial({ color: bio.shoeColor, gradientMap: grad });

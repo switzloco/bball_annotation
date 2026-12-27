@@ -1,7 +1,7 @@
 ---
 id: T-0109
 title: Portrait camera framing and character readability
-status: todo
+status: in_progress
 milestone: M1
 area: render
 priority: P0
@@ -9,8 +9,8 @@ owner: hoops_render_perf_engineer
 depends_on: [T-0001]
 quality_bar: [Q1, Q9, Q11]
 qa_scenarios: [idle_sizeup, hesi_blowby, defense_slide, cpu_possession]
-branch: ""
-preview_tag: ""
+branch: "studio/T-0109-camera-and-readability"
+preview_tag: "t-0109"
 ---
 
 ## Problem (seen directly in QA frame strips, build 7bafdb4f)

@@ -8,7 +8,8 @@ export function updateCamera3D(
   focusCourtX: number,
   focusCourtY: number,
   aspect: number,
-  dt: number
+  dt: number,
+  snap = false
 ): void {
   const focusWorld = courtToWorld(focusCourtX, focusCourtY, 4.2);
   const rimWorld = courtToWorld(25, 5.25, 10.0);
@@ -18,25 +19,26 @@ export function updateCamera3D(
   const desiredLook = new THREE.Vector3();
 
   if (mode === '2k_low') {
-    // Classic behind-the-offense NBA 2K perspective — shows sky, trees, gooseneck hoop, and players!
-    const distBack = isPortrait ? 31.0 : 25.5;
-    const height = isPortrait ? 15.5 : 13.0;
+    // Elevated off-axis portrait 2K angle keeps handler, defender, and rim clearly separated!
+    const distBack = isPortrait ? 25.5 : 24.5;
+    const height = isPortrait ? 22.0 : 13.5;
+    const offAxisX = isPortrait ? (focusWorld.x >= 0 ? 2.4 : -2.4) : 0;
     desiredPos.set(
-      THREE.MathUtils.clamp(focusWorld.x * 0.42, -11, 11),
+      THREE.MathUtils.clamp(focusWorld.x * 0.52 + offAxisX, -12, 12),
       height,
-      Math.max(focusWorld.z + distBack, 27.5)
+      Math.max(focusWorld.z + distBack, isPortrait ? 24.5 : 27.0)
     );
     desiredLook.set(
-      focusWorld.x * 0.25,
-      isPortrait ? 5.6 : 6.4,
-      (rimWorld.z * 0.72 + focusWorld.z * 0.28)
+      focusWorld.x * 0.30,
+      isPortrait ? 3.0 : 6.0,
+      isPortrait ? (rimWorld.z * 0.56 + focusWorld.z * 0.44) : (rimWorld.z * 0.72 + focusWorld.z * 0.28)
     );
-    cam.fov = isPortrait ? 60 : 52;
+    cam.fov = isPortrait ? 48 : 52;
   } else if (mode === 'broadcast_3d') {
     // Sideline TV angle looking across court
-    desiredPos.set(isPortrait ? 48 : 44, isPortrait ? 24 : 20, 6);
-    desiredLook.set(focusWorld.x * 0.35, 5.0, (focusWorld.z + rimWorld.z) * 0.42);
-    cam.fov = isPortrait ? 56 : 46;
+    desiredPos.set(isPortrait ? 46 : 44, isPortrait ? 25 : 20, isPortrait ? 5 : 6);
+    desiredLook.set(focusWorld.x * 0.35, isPortrait ? 4.2 : 5.0, (focusWorld.z + rimWorld.z) * 0.42);
+    cam.fov = isPortrait ? 52 : 46;
   } else {
     // Park Courtside wing view
     desiredPos.set(-30, 12.5, 22);
@@ -45,7 +47,11 @@ export function updateCamera3D(
   }
 
   cam.updateProjectionMatrix();
-  const smooth = 1 - Math.exp(-5.2 * dt);
-  cam.position.lerp(desiredPos, smooth);
+  if (snap) {
+    cam.position.copy(desiredPos);
+  } else {
+    const smooth = 1 - Math.exp(-5.2 * dt);
+    cam.position.lerp(desiredPos, smooth);
+  }
   cam.lookAt(desiredLook);
 }
