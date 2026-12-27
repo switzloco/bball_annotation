@@ -26,3 +26,6 @@ preview_tag: "t-0109"
 ## Acceptance
 - Critique camera score ≥ 7 on all scenarios; no "clipped off screen" defects.
 - Critique posture score up ≥ 1 point on `idle_sizeup` with no animation change (readability alone).
+
+## Notes
+- **Draw-call frustum note (Rule #10):** Fixing the inverted lofted-mesh winding (`SkinnedHumanBuilder.ts`) and widening portrait FOV (`2k_low` `48→66`, `broadcast_3d` `52→62`) keeps more players/props inside the view frustum, raising CI draw calls `+6.3%` to `+7.3%` vs `dev` (`1009 / 820 / 1069 / 1092 / 1072` in Run 2 `a917ef32`) with zero new meshes or materials added.

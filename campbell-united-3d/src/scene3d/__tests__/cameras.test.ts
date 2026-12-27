@@ -37,16 +37,21 @@ describe('camera framing, outward normals, and readability (T-0109)', () => {
     geo.dispose();
   });
 
-  it('frames portrait 2k_low wide & off-axis with separation pullback keeping players in NDC bounds', () => {
+  it('frames portrait 2k_low continuously (no sign-flip jump) keeping wings and rim in NDC bounds', () => {
+    const camNeg = new THREE.PerspectiveCamera(54, 412 / 915, 0.5, 420);
+    const camPos = new THREE.PerspectiveCamera(54, 412 / 915, 0.5, 420);
+    updateCamera3D(camNeg, '2k_low', 24.9, 22, 412 / 915, 1 / 60, true, 0);
+    updateCamera3D(camPos, '2k_low', 25.1, 22, 412 / 915, 1 / 60, true, 0);
+    expect(Math.abs(camPos.position.x - camNeg.position.x)).toBeLessThan(0.5);
+
     const cam = new THREE.PerspectiveCamera(54, 412 / 915, 0.5, 420);
     updateCamera3D(cam, '2k_low', 25, 22, 412 / 915, 1 / 60, true, 24);
-    expect(cam.fov).toBe(62);
-    expect(Math.abs(cam.position.x)).toBeGreaterThanOrEqual(4.0);
+    expect(cam.fov).toBe(70);
     cam.updateMatrixWorld(true);
 
     for (const pt of [
-      new THREE.Vector3(-12, 0, -1.5),
-      new THREE.Vector3(12, 0, -1.5),
+      new THREE.Vector3(-22, 4, -8),
+      new THREE.Vector3(22, 4, -8),
       new THREE.Vector3(0, 10, -18.25),
     ]) {
       const ndc = pt.clone().project(cam);
@@ -58,13 +63,13 @@ describe('camera framing, outward normals, and readability (T-0109)', () => {
   it('frames portrait broadcast_3d wide enough to keep wings and baseline rim inside viewport', () => {
     const cam = new THREE.PerspectiveCamera(54, 412 / 915, 0.5, 420);
     updateCamera3D(cam, 'broadcast_3d', 25, 20, 412 / 915, 1 / 60, true);
-    expect(cam.fov).toBe(60);
+    expect(cam.fov).toBe(62);
     cam.updateMatrixWorld(true);
 
     for (const pt of [
       new THREE.Vector3(0, 4, -18.25),
-      new THREE.Vector3(-10, 4, 2),
-      new THREE.Vector3(10, 4, 2),
+      new THREE.Vector3(-12, 4, 2),
+      new THREE.Vector3(12, 4, 2),
     ]) {
       const ndc = pt.clone().project(cam);
       expect(Math.abs(ndc.x)).toBeLessThan(0.95);
