@@ -14,6 +14,14 @@ Newest first. Every iteration (scheduled or manual) appends one entry:
 
 ---
 
+## 2026-12-26 23:44 — T-0102 — merged (PASS)
+- Branch / preview: `studio/T-0102-player-collision` (`3364b64`) → `game-dev` (`d0d4eef`) → https://t-0102---campbell-united-3d-lkvqnsmcma-uc.a.run.app/?match=park_run&to=11&venue=park (0% traffic; live stays on 00007-4f8)
+- CI build: `6778ecd9-c304-4761-acce-802fc1821872` (5 scen: `drive_right_layup,defense_slide,cpu_possession,post_away_christian,hesi_blowby`, 7m23s) | Tests: 25/25 (incl. `minPlayerDistanceFt >= 1.6` on all 8 scenarios) | CI draw calls: 764–1,062
+- Critique (`gemini-4-hydrogen`, 4-scen apples-to-apples vs T-0101): `contact` **2.5→3.25 (+0.75)** (`drive_right_layup 3→5`, `cpu_possession 1→3`, `post_away_christian 2→3`), `posture` 3.5→3.5, `move_readability` 3.2→3.0, `locomotion_feet` 3.0→2.5, `ball_hand` 3.8→3.25, `camera` 5.5→4.25. 5-scen mean (incl. `hesi_blowby`): `posture 3.2 | locomotion_feet 2.4 | ball_hand 3.0 | move_readability 2.6 | contact 2.8 | camera 4.2`.
+- What changed: Added `src/engine3d/collision.ts` (`getPlayerRadiusFt`, `getPlayerMass` with `3.5x` screen anchor, 3-iteration `resolvePlayerCollisions`, `computeAvoidanceSteer`), wired into `game3d.ts` before `stepPhysicsAndNet(dt)` and inside `startPossession`. Widened `post_away` screen clearance (`screenSpotY 9.0→10.4`).
+- Telemetry `minPlayerDistanceFt`: `drive_right_layup` `0.98→2.04`, `hesi_blowby` `0.08→2.00` (note: ray-stacked along `x=25` so still reads overlapped in 2D), `defense_slide` `0.15→1.88`, `cpu_possession` `0.15→1.88`, `post_away_christian` `0.90→2.04`.
+- Next: `T-0109` (brighter kits, lifted lighting, clean portrait camera framing & moving right-sideline trees behind `broadcast_3d`).
+
 ## 2026-12-26 23:28 — T-0101 — merged (PASS)
 - Branch / preview: `studio/T-0101-momentum-locomotion` (`6ba775f`) → `game-dev` (`b4c2b17`) → https://t-0101---campbell-united-3d-lkvqnsmcma-uc.a.run.app/?match=park_run&to=11&venue=park (0% traffic; live stays on 00007-4f8)
 - CI builds: `963ffba7` (r1, 3 scen, critic FAIL), `9af46dcf` (r2, 4 scen: `drive_right_layup,cross_combo,idle_sizeup,post_away_christian`, 6m33s, critic PASS) | Tests: 23/23 | CI draw calls: 761–1,027 (flat vs dev)
