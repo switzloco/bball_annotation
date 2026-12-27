@@ -58,5 +58,27 @@ describe('QA scenarios', () => {
     const combo = runScenario('cross_combo').samples;
     const seen = new Set(combo.flatMap((s) => s.players.filter((p) => p.id.startsWith('home_0')).map((p) => p.mv)));
     expect(seen.has('crossover')).toBe(true);
+    const layup = runScenario('drive_right_layup').samples;
+    const layupMoves = new Set(layup.flatMap((s) => s.players.filter((p) => p.id.startsWith('home_0')).map((p) => p.mv)));
+    expect(layupMoves.has('layup')).toBe(true);
+    const maxShooterZ = Math.max(...layup.flatMap((s) => s.players.filter((p) => p.id.startsWith('home_0')).map((p) => p.z)));
+    expect(maxShooterZ).toBeGreaterThan(1.3);
+    expect(maxShooterZ).toBeLessThan(3.2);
+    const maxBallZ = Math.max(...layup.map((s) => s.ball.z));
+    expect(maxBallZ).toBeGreaterThanOrEqual(10.2);
+    expect(maxBallZ).toBeLessThan(12.6);
+    for (const s of layup) {
+      if (s.f < 108) expect(s.phase).not.toBe('resetting');
+    }
+    const maxLayupContesters = Math.max(...layup.map((s) => s.players.filter((p) => p.mv === 'contest').length));
+    expect(maxLayupContesters).toBeGreaterThanOrEqual(1);
+    expect(maxLayupContesters).toBeLessThanOrEqual(2);
+    for (const sc of QA_SCENARIOS) {
+      const { samples } = runScenario(sc.id);
+      for (const s of samples) {
+        const contesters = s.players.filter((p) => p.mv === 'contest').length;
+        expect(contesters).toBeLessThanOrEqual(2);
+      }
+    }
   });
 });

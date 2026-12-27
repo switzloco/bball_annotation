@@ -71,12 +71,12 @@ export const QA_SCENARIOS: QaScenario[] = [
     userOffense: true,
     setup: (e) => placeHandler(e, 34, 23),
     holds: [
-      { from: 0.2, to: 1.7, input: { moveX: -0.45, moveY: -0.9, sprint: true } },
-      { from: 1.6, to: 1.95, input: { shootHeld: true } },
+      { from: 0.2, to: 1.32, input: { moveX: -0.45, moveY: -0.9, sprint: true } },
+      { from: 1.25, to: 1.55, input: { shootHeld: true } },
     ],
     taps: [
-      { t: 1.6, input: { shootJustPressed: true } },
-      { t: 1.95, input: { shootJustReleased: true } },
+      { t: 1.25, input: { shootJustPressed: true } },
+      { t: 1.55, input: { shootJustReleased: true } },
     ],
   },
   {

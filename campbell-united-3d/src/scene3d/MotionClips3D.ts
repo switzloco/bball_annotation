@@ -277,51 +277,58 @@ export function evaluateBasketballPose(
     return pose;
   }
 
-  // 6. MOVING 1-2 DRIVING LAYUP / SCOOP RUNNER
+  // 6. MOVING 1-2 DRIVING LAYUP / SCOOP FINGER-ROLL
   if (state.moveType === 'layup') {
     const scoop = style === 'lefty_scoop_runner';
     const g = state.followThroughTimer > 0 ? 1 : clamp01(state.gatherProgress || moveT);
     const ext = smooth(g);
-    pose.hipsOffset = [0, -0.44 * (1 - ext), 0];
-    setB(pose, BONE_IDX.spine, -0.14 * ext + 0.24 * (1 - ext), domSign * -0.18 * ext, domSign * -0.08);
-    setB(pose, BONE_IDX.chest, -0.16 * ext + 0.14 * (1 - ext), domSign * -0.22 * ext, domSign * -0.08);
-    setB(pose, BONE_IDX.head, -0.32 * ext, headLookYaw * 0.35, 0);
-    setB(pose, domTh, -1.28 * ext, 0, outZ(domSign, 0.08));
-    setB(pose, domKn, 1.52 * ext, 0, 0);
-    setB(pose, offTh, 0.20 * ext, 0, outZ(-domSign, 0.08));
-    setB(pose, offKn, 0.28, 0, 0);
-    setB(pose, BONE_IDX.footL, 0.42 * ext, 0, 0);
-    setB(pose, BONE_IDX.footR, 0.42 * ext, 0, 0);
-    if (scoop && ext > 0.25) {
-      setB(pose, domSh, -1.1 - 1.52 * ext, 0, outZ(domSign, 0.14));
-      setB(pose, domFo, -0.68 + 0.56 * ext, 0, 0);
-      setB(pose, domHa, -0.45 * ext, 0, 0);
+    pose.hipsOffset = [0, -0.36 * (1 - ext), 0.12 * ext];
+    setB(pose, BONE_IDX.hips, 0.14 * (1 - ext), domSign * -0.16 * ext, 0);
+    setB(pose, BONE_IDX.spine, 0.18 * (1 - ext) - 0.05 * ext, 0, 0);
+    setB(pose, BONE_IDX.chest, 0.10 * (1 - ext) - 0.06 * ext, domSign * -0.14 * ext, 0);
+    setB(pose, BONE_IDX.head, -0.28, headLookYaw * 0.3, 0);
+    // 135° scissor split: shooting-side knee drives high, inside takeoff leg extends back
+    setB(pose, domTh, -0.30 - 1.18 * ext, 0, outZ(domSign, 0.08));
+    setB(pose, domKn, 0.45 + 1.22 * ext, 0, 0);
+    setB(pose, isLefty ? BONE_IDX.footL : BONE_IDX.footR, -0.24, 0, 0);
+    setB(pose, offTh, 0.12 + 0.56 * ext, 0, outZ(-domSign, 0.08));
+    setB(pose, offKn, 0.16, 0, 0);
+    setB(pose, isLefty ? BONE_IDX.footR : BONE_IDX.footL, 0.48 * ext, 0, 0);
+    // Short two-hand gather -> high front-of-face one-hand finger-roll; off-arm tucks down
+    if (g < 0.18) {
+      const gt = smooth(g / 0.18);
+      setB(pose, domSh, -0.86 - 0.24 * gt, 0, outZ(domSign, -0.18));
+      setB(pose, domFo, -1.18, 0, 0);
+      setB(pose, domHa, -0.25, 0, 0);
+      setB(pose, offSh, -0.82 - 0.18 * gt, 0, outZ(-domSign, -0.22));
+      setB(pose, offFo, -1.16, 0, 0);
     } else {
-      setB(pose, domSh, -0.95 - 1.78 * ext, 0, outZ(domSign, 0.08));
-      setB(pose, domFo, -0.92 + 0.78 * ext, 0, 0);
-      setB(pose, domHa, -0.32 * ext, 0, 0);
+      const rt = smooth((g - 0.18) / 0.68);
+      setB(pose, domSh, -1.10 - (scoop ? 1.05 : 1.18) * rt, 0, outZ(domSign, -0.14));
+      setB(pose, domFo, -1.18 + 0.94 * rt, 0, 0);
+      setB(pose, domHa, -0.25 - 0.30 * rt, 0, 0);
+      setB(pose, offSh, -1.00 + 0.62 * rt, 0, outZ(-domSign, -0.22 + 0.36 * rt));
+      setB(pose, offFo, -1.16 + 0.30 * rt, 0, 0);
     }
-    setB(pose, offSh, -1.05, 0, outZ(-domSign, 0.58));
-    setB(pose, offFo, -0.92, 0, 0);
     return pose;
   }
 
-  // 7. HIGH-ARC TEARDROP FLOATER
+  // 7. COMPACT LANE TEARDROP FLOATER
   if (state.moveType === 'floater') {
     const ext = state.followThroughTimer > 0 ? 1 : smooth(state.gatherProgress || moveT);
-    pose.hipsOffset = [0, -0.38 * (1 - ext), 0];
-    setB(pose, BONE_IDX.spine, 0.18 * (1 - ext) - 0.06 * ext, domSign * -0.12, 0);
-    setB(pose, BONE_IDX.chest, 0.10 * (1 - ext) - 0.12 * ext, domSign * -0.16, 0);
-    setB(pose, BONE_IDX.head, -0.28, headLookYaw * 0.3, 0);
-    setB(pose, domTh, -0.88 * ext, 0, 0);
-    setB(pose, domKn, 1.16 * ext, 0, 0);
-    setB(pose, offTh, 0.10, 0, 0);
-    setB(pose, offKn, 0.24, 0, 0);
-    setB(pose, domSh, -2.18 * ext - 0.35, 0, outZ(domSign, 0.08));
-    setB(pose, domFo, -0.24 - 0.55 * (1 - ext), 0, 0);
-    setB(pose, domHa, 0.48 * ext, 0, 0);
-    setB(pose, offSh, -0.82, 0, outZ(-domSign, 0.42));
-    setB(pose, offFo, -0.88, 0, 0);
+    pose.hipsOffset = [0, -0.34 * (1 - ext), 0.06 * ext];
+    setB(pose, BONE_IDX.spine, 0.16 * (1 - ext) - 0.04 * ext, domSign * -0.10, 0);
+    setB(pose, BONE_IDX.chest, 0.08 * (1 - ext) - 0.08 * ext, domSign * -0.12, 0);
+    setB(pose, BONE_IDX.head, -0.26, headLookYaw * 0.3, 0);
+    setB(pose, domTh, -1.02 * ext, 0, outZ(domSign, 0.06));
+    setB(pose, domKn, 1.28 * ext, 0, 0);
+    setB(pose, offTh, 0.34 * ext, 0, outZ(-domSign, 0.06));
+    setB(pose, offKn, 0.20, 0, 0);
+    setB(pose, domSh, -0.85 - 1.32 * ext, 0, outZ(domSign, -0.16));
+    setB(pose, domFo, -1.15 + 0.72 * ext, 0, 0);
+    setB(pose, domHa, 0.52 * ext, 0, 0);
+    setB(pose, offSh, -0.78 * (1 - 0.4 * ext), 0, outZ(-domSign, -0.16 + 0.28 * ext));
+    setB(pose, offFo, -1.02, 0, 0);
     return pose;
   }
 
@@ -507,20 +514,32 @@ export function evaluateBasketballPose(
     return pose;
   }
 
-  // 14. VERTICAL RIM-PROTECTION SWAT / CONTEST / REBOUND
+  // 14. VERTICAL ONE-HAND SHOT CONTEST / TWO-HAND REBOUND
   if (state.moveType === 'contest' || state.moveType === 'rebound') {
     const both = state.moveType === 'rebound';
-    setB(pose, BONE_IDX.spine, -0.14, 0, 0);
-    setB(pose, BONE_IDX.chest, -0.18, 0, 0);
-    setB(pose, BONE_IDX.head, -0.32, headLookYaw * 0.35, 0);
-    setB(pose, domSh, -2.82, 0, outZ(domSign, 0.12));
-    setB(pose, domFo, -0.10, 0, 0);
-    setB(pose, offSh, both ? -2.78 : -2.32, 0, outZ(-domSign, 0.14));
-    setB(pose, offFo, -0.14, 0, 0);
-    setB(pose, BONE_IDX.thighL, -0.28, 0, outZ(1, 0.12));
-    setB(pose, BONE_IDX.shinL, 0.44, 0, 0);
-    setB(pose, BONE_IDX.thighR, -0.22, 0, outZ(-1, 0.12));
-    setB(pose, BONE_IDX.shinR, 0.36, 0, 0);
+    setB(pose, BONE_IDX.spine, -0.12, 0, 0);
+    setB(pose, BONE_IDX.chest, -0.16, 0, 0);
+    setB(pose, BONE_IDX.head, -0.30, headLookYaw * 0.35, 0);
+    if (both) {
+      setB(pose, domSh, -2.82, 0, outZ(domSign, 0.12));
+      setB(pose, domFo, -0.10, 0, 0);
+      setB(pose, offSh, -2.78, 0, outZ(-domSign, 0.14));
+      setB(pose, offFo, -0.14, 0, 0);
+      setB(pose, BONE_IDX.thighL, -0.28, 0, outZ(1, 0.12));
+      setB(pose, BONE_IDX.shinL, 0.44, 0, 0);
+      setB(pose, BONE_IDX.thighR, -0.22, 0, outZ(-1, 0.12));
+      setB(pose, BONE_IDX.shinR, 0.36, 0, 0);
+    } else {
+      // Disciplined one-hand vertical contest; off-arm stays low
+      setB(pose, domSh, -2.68, 0, outZ(domSign, 0.06));
+      setB(pose, domFo, -0.12, 0, 0);
+      setB(pose, offSh, -0.52, 0, outZ(-domSign, 0.28));
+      setB(pose, offFo, -0.88, 0, 0);
+      setB(pose, BONE_IDX.thighL, -0.24, 0, outZ(1, 0.12));
+      setB(pose, BONE_IDX.shinL, 0.38, 0, 0);
+      setB(pose, BONE_IDX.thighR, -0.16, 0, outZ(-1, 0.12));
+      setB(pose, BONE_IDX.shinR, 0.28, 0, 0);
+    }
     return pose;
   }
 

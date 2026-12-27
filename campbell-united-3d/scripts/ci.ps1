@@ -18,7 +18,9 @@ if ($Tag -notmatch '^[a-z][a-z0-9-]{0,40}$') {
 if ($Tag -eq 'live' -or $Tag -eq 'prod') { Write-Error "Reserved tag '$Tag'." }
 
 $gameDir = Split-Path -Parent $PSScriptRoot
+$ErrorActionPreference = 'Continue'
 $commit = (git -C $gameDir rev-parse --short HEAD 2>$null)
+$ErrorActionPreference = 'Stop'
 Write-Host "Submitting CI for tag '$Tag' (commit $commit, scenarios: $Scenarios) from $gameDir"
 
 $subs = "^;^_TAG=$Tag;_QA_SCENARIOS=$Scenarios;_COMMIT=$commit"
@@ -29,7 +31,9 @@ $argsList = @('builds', 'submit', $gameDir,
   "--substitutions=$subs")
 if ($Async) { $argsList += '--async' }
 
+$ErrorActionPreference = 'Continue'
 & gcloud @argsList
 $code = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
 if ($code -ne 0) { Write-Host "CI FAILED (exit $code). See the build log link above."; exit $code }
 Write-Host "CI finished. Read results with: powershell -File scripts/qa-report.ps1 -Tag $Tag"

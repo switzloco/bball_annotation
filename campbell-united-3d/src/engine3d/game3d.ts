@@ -138,6 +138,11 @@ export class Game3DEngine {
   private nextCalloutId = 1;
   private rngState = 13379;
   private shooterAtRelease: CourtPlayer3D | null = null;
+  private shotSeq = 0;
+  private currentShotId = 0;
+  private shotReleasedAt = -10;
+  private loosePickupCooldown = 0;
+  private contestedShotMap = new Map<string, number>();
 
   constructor(opts: {
     lineup: RosterPlayer[];
@@ -510,6 +515,8 @@ export class Game3DEngine {
     this.shooterAtRelease = null;
     this.shotGlideTarget = null;
     this.euroBonusActive = false;
+    this.loosePickupCooldown = 0;
+    this.contestedShotMap.clear();
   }
 
   private pushCallout(text: string, color: string, pos: { x: number; y: number; z: number }, subtext?: string): void {
@@ -594,21 +601,28 @@ export class Game3DEngine {
       speed > 0.5 && dFt > 0.5 ? (moveVel.x * dxH + moveVel.y * dyH) / (speed * dFt) : 0;
 
     if (
-      dFt <= 9.8 &&
-      dotToHoop > 0.25 &&
-      speed > 6.0 &&
-      (sprinting || shooter.roster.biometrics.heightInches >= 74) &&
-      (shooter.roster.biometrics.heightInches >= 73 || shooter.roster.attributes.driveFinish >= 83)
+      dFt <= 8.8 &&
+      dotToHoop > 0.40 &&
+      speed > 7.2 &&
+      (sprinting || shooter.roster.biometrics.heightInches >= 75) &&
+      (shooter.roster.biometrics.heightInches >= 73 || shooter.roster.attributes.driveFinish >= 84)
     ) {
       return 'dunk';
     }
-    if (dFt <= 10.5 || (dFt <= 12.2 && dotToHoop > 0.3 && speed > 5.0)) {
+    if ((dFt <= 9.5 && dotToHoop > 0.38 && speed > 4.5) || dFt <= 5.5) {
       return 'layup';
     }
-    if (dFt <= 14.8 && dotToHoop > 0.25 && speed > 5.0) {
+    if (
+      dFt > 7.5 &&
+      dFt <= 11.8 &&
+      Math.abs(shooter.pos.x - HOOP_X) <= 6.5 &&
+      shooter.pos.y >= HOOP_Y + 3.5 &&
+      dotToHoop > 0.62 &&
+      speed > 7.5
+    ) {
       return 'floater';
     }
-    if (speed > 6.5 && shooter.moveType !== 'stepback') {
+    if (speed > 6.2 && shooter.moveType !== 'stepback') {
       return 'pullup';
     }
     return 'jumpshot';
@@ -640,26 +654,25 @@ export class Game3DEngine {
     evalInfo: ShotEval3D,
     shotType?: 'jumpshot' | 'pullup' | 'layup' | 'floater' | 'dunk'
   ): void {
-    const resolvedType =
-      shotType ??
-      (evalInfo.distanceFt < 9.0
-        ? 'layup'
-        : evalInfo.distanceFt < 14.0 && Math.hypot(shooter.vel.x, shooter.vel.y) > 4.5
-          ? 'floater'
-          : 'jumpshot');
+    const resolvedType = shotType ?? this.classifyShotType(shooter, shooter.vel, false);
 
+    const topLayupZ = getStandingReachFt(shooter.roster.biometrics.heightInches) - 0.55 + shooter.jumpZ;
+    const pocketRefZ = 3.2 + shooter.jumpZ;
+    const gLift = clamp((shooter.gatherProgress || 1) / 0.65, 0.35, 1.0);
+    const layupLiftSmooth = gLift * gLift * (3 - 2 * gLift);
     const startZ =
       resolvedType === 'dunk'
-        ? RIM_Z + 0.55
+        ? Math.max(RIM_Z + 0.35, getStandingReachFt(shooter.roster.biometrics.heightInches) - 0.25 + shooter.jumpZ)
         : resolvedType === 'layup'
-          ? Math.max(8.4, (shooter.roster.biometrics.heightInches / 12) + 2.1 + shooter.jumpZ * 0.45)
-          : (shooter.roster.biometrics.heightInches / 12) + 1.35 + shooter.jumpZ * 0.5;
+          ? pocketRefZ + (topLayupZ - pocketRefZ) * layupLiftSmooth
+          : (shooter.roster.biometrics.heightInches / 12) + 1.15 + shooter.jumpZ * 0.85;
     const isLefty = shooter.roster.biometrics.dominantHand === 'L';
-    // For facing f = atan2(vx, vy): anatomical LEFT is (+cos(f), -sin(f)), RIGHT is (-cos(f), +sin(f))
-    const handSide = isLefty ? 0.55 : -0.55;
+    // For facing f = atan2(vx, vy): forward is (+sin(f), +cos(f)), anatomical LEFT is (+cos(f), -sin(f))
+    const fwdOffset = resolvedType === 'layup' ? 1.10 : resolvedType === 'floater' ? 0.90 : 0.68;
+    const handSide = isLefty ? 0.28 : -0.28;
     const start = {
-      x: shooter.pos.x + Math.cos(shooter.facing) * handSide,
-      y: shooter.pos.y - Math.sin(shooter.facing) * handSide,
+      x: shooter.pos.x + Math.sin(shooter.facing) * fwdOffset + Math.cos(shooter.facing) * handSide,
+      y: shooter.pos.y + Math.cos(shooter.facing) * fwdOffset - Math.sin(shooter.facing) * handSide,
       z: startZ,
     };
 
@@ -678,8 +691,8 @@ export class Game3DEngine {
     const useBankGlass =
       resolvedType === 'layup' &&
       shouldMake &&
-      Math.abs(shooter.pos.x - HOOP_X) >= 2.5 &&
-      shooter.pos.y >= BACKBOARD_Y + 1.25;
+      Math.abs(shooter.pos.x - HOOP_X) >= 1.6 &&
+      shooter.pos.y >= BACKBOARD_Y + 0.8;
 
     if (resolvedType === 'dunk' && shouldMake) {
       // Ferocious straight-down slam through the rim cylinder!
@@ -695,7 +708,7 @@ export class Game3DEngine {
       // Exact closed-form Newtonian off-glass bank shot matching stepBallPhysics3D restitution (0.58 Y / 0.84 X / 0.82 Z)!
       const bankY = BACKBOARD_Y + BALL_RADIUS_FT + 0.02;
       const distY = Math.max(0.8, start.y - bankY);
-      const tFly = clamp(distY / 9.5, 0.28, 0.56);
+      const tFly = clamp(distY / 11.2, 0.20, 0.42);
       const vyAfter = 0.58 * (distY / tFly);
       const tDrop = clamp((HOOP_Y - bankY) / Math.max(0.5, vyAfter), 0.14, 0.36);
       const r = tDrop / tFly;
@@ -704,7 +717,7 @@ export class Game3DEngine {
         (RIM_Z + 0.5 * GRAVITY_FT_S2 * tDrop * tDrop + 0.82 * r * start.z + 0.41 * GRAVITY_FT_S2 * tFly * tDrop) /
           (1 + 0.82 * r),
         RIM_Z + 0.35,
-        RIM_Z + 2.35
+        RIM_Z + 1.55
       );
       vel = {
         x: (bankX - start.x) / tFly,
@@ -729,9 +742,11 @@ export class Game3DEngine {
         targetY = HOOP_Y + (this.rand() - 0.5) * 0.14;
       }
       const apexFt =
-        resolvedType === 'floater'
-          ? clamp(16.8 + evalInfo.distanceFt * 0.15, 16.5, 19.8)
-          : clamp(14.5 + evalInfo.distanceFt * 0.26, 15.0, 23.5);
+        resolvedType === 'layup'
+          ? clamp(Math.max(start.z + 0.75, RIM_Z + 1.15 + evalInfo.distanceFt * 0.08), 11.0, 12.1)
+          : resolvedType === 'floater'
+            ? clamp(14.6 + evalInfo.distanceFt * 0.14, 14.5, 17.6)
+            : clamp(14.5 + evalInfo.distanceFt * 0.26, 15.0, 23.5);
       vel = solveBallisticShot(start, { x: targetX, y: targetY, z: RIM_Z }, apexFt);
       if (resolvedType === 'floater') {
         this.pushCallout('FLOATER!', '#fbbf24', { x: shooter.pos.x, y: shooter.pos.y, z: 8.4 });
@@ -758,16 +773,18 @@ export class Game3DEngine {
     this.ball.hasPassedRimPlane = false;
     this.ball.blockChecked = false;
 
-    shooter.jumpVel = Math.max(
-      shooter.jumpVel,
-      resolvedType === 'dunk' ? 13.8 : resolvedType === 'layup' ? 11.4 : resolvedType === 'floater' ? 9.8 : 9.2
-    );
+    if (shooter.jumpZ <= 0.05 && shooter.jumpVel <= 0) {
+      shooter.jumpVel =
+        resolvedType === 'dunk' ? 13.8 : resolvedType === 'layup' ? 11.4 : resolvedType === 'floater' ? 9.8 : 9.2;
+    }
     shooter.moveType = resolvedType;
     shooter.moveDuration = resolvedType === 'dunk' ? 0.68 : 0.72;
     shooter.moveTimer = shooter.moveDuration;
     shooter.followThroughTimer = resolvedType === 'dunk' ? 0.55 : 0.68;
     shooter.gatherProgress = 1.0;
     this.shooterAtRelease = shooter;
+    this.currentShotId = ++this.shotSeq;
+    this.shotReleasedAt = this.simTime;
     this.shotGlideTarget = null;
     this.euroBonusActive = false;
 
@@ -826,6 +843,7 @@ export class Game3DEngine {
     if (this.rimShakeTimer > 0) this.rimShakeTimer = Math.max(0, this.rimShakeTimer - dt);
     if (this.assistTimer > 0) this.assistTimer = Math.max(0, this.assistTimer - dt);
     if (this.autoMoveCooldown > 0) this.autoMoveCooldown = Math.max(0, this.autoMoveCooldown - dt);
+    if (this.loosePickupCooldown > 0) this.loosePickupCooldown = Math.max(0, this.loosePickupCooldown - dt);
     if (this.shotMeter.feedbackTimer > 0) {
       this.shotMeter.feedbackTimer = Math.max(0, this.shotMeter.feedbackTimer - dt);
     }
@@ -1139,8 +1157,21 @@ export class Game3DEngine {
       }
       this.wasSprinting = input.sprint;
     } else if (!this.shotMeter.active) {
-      active.vel.x *= 0.72;
-      active.vel.y *= 0.72;
+      if (
+        active.jumpZ > 0.05 &&
+        (active.moveType === 'layup' || active.moveType === 'dunk' || active.moveType === 'floater')
+      ) {
+        const drag = Math.exp(-1.5 * dt);
+        active.vel.x *= drag;
+        active.vel.y *= drag;
+        const nextX = clamp(active.pos.x + active.vel.x * dt, 2.0, COURT_WIDTH - 2.0);
+        const minFinishY = Math.abs(nextX - HOOP_X) < 4.5 ? BACKBOARD_Y + 0.65 : 2.8;
+        active.pos.x = nextX;
+        active.pos.y = clamp(active.pos.y + active.vel.y * dt, minFinishY, COURT_LENGTH - 1.8);
+      } else {
+        active.vel.x *= 0.72;
+        active.vel.y *= 0.72;
+      }
       active.stamina = Math.min(100, active.stamina + dt * 6);
       active.sizeupPhase += dt * 3.1;
       active.bodyFacing += wrapDiff(rimYaw, active.bodyFacing) * (1 - Math.exp(-10 * dt));
@@ -1231,11 +1262,11 @@ export class Game3DEngine {
         active.moveTimer = 0.75;
         active.gatherProgress = 0;
 
-        // Compute ideal moving takeoff spot toward the hoop (NEVER freeze momentum on drives!)
+        // Compute ideal moving takeoff spot toward the hoop (keep wing glass angle & in front of backboard!)
         if (shotType === 'layup' || shotType === 'dunk') {
           this.shotGlideTarget = {
-            x: clamp(HOOP_X + this.activeShotMoveDir * (shotType === 'dunk' ? 0.8 : 2.3), 18, 32),
-            y: clamp(HOOP_Y + (shotType === 'dunk' ? 2.2 : 3.2), 6.2, 11.5),
+            x: clamp(HOOP_X + this.activeShotMoveDir * (shotType === 'dunk' ? 0.9 : 2.5), 18, 32),
+            y: clamp(Math.min(active.pos.y, HOOP_Y + (shotType === 'dunk' ? 1.5 : 2.2)), BACKBOARD_Y + 0.85, 11.5),
           };
         } else if (shotType === 'floater') {
           const dH = Math.max(1, Math.hypot(HOOP_X - active.pos.x, HOOP_Y - active.pos.y));
@@ -1266,15 +1297,18 @@ export class Game3DEngine {
           const gSpd = this.activeShotType === 'dunk' ? 14.5 : this.activeShotType === 'layup' ? 12.2 : 8.8;
           active.vel.x = (gx / gd) * gSpd;
           active.vel.y = (gy / gd) * gSpd;
-          active.pos.x = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
-          active.pos.y = clamp(active.pos.y + active.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
+          const nextX = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+          const minFinishY = Math.abs(nextX - HOOP_X) < 4.5 ? BACKBOARD_Y + 0.65 : 2.8;
+          active.pos.x = nextX;
+          active.pos.y = clamp(active.pos.y + active.vel.y * dt, minFinishY, COURT_LENGTH - 1.8);
           active.stridePhase += dt * 11;
           active.bodyFacing = rimYaw;
         }
-        // Trigger soaring takeoff at 35% of gather progress!
-        if (this.shotMeter.progress >= 0.32 && active.jumpZ === 0 && active.jumpVel === 0) {
+        // Trigger early soaring takeoff so driver is airborne before release!
+        const takeoffAt = this.activeShotType === 'layup' || this.activeShotType === 'dunk' ? 0.08 : 0.24;
+        if (this.shotMeter.progress >= takeoffAt && active.jumpZ === 0 && active.jumpVel === 0) {
           active.jumpVel =
-            this.activeShotType === 'dunk' ? 14.2 : this.activeShotType === 'layup' ? 11.4 : 9.4;
+            this.activeShotType === 'dunk' ? 14.2 : this.activeShotType === 'layup' ? 11.8 : 9.4;
         }
       } else {
         active.vel.x *= 0.78;
@@ -1434,6 +1468,7 @@ export class Game3DEngine {
       d.facing = Math.atan2(targetOff.pos.x - d.pos.x, targetOff.pos.y - d.pos.y);
       d.bodyFacing = d.facing;
     }
+    this.stepAIShotContests(def, activeDef.id);
 
     // Off-ball CPU spacing & wing cuts so the offense feels alive!
     for (let i = 0; i < off.length; i++) {
@@ -1503,12 +1538,21 @@ export class Game3DEngine {
       }
 
       const driveDir = this.simTime % 3.6 < 1.8 ? -1 : 1;
-      const tx = clamp(HOOP_X + driveDir * 8.5, 8, COURT_WIDTH - 8);
-      const ty = clamp(holder.pos.y - 4.0, 9.0, 27.5);
+      const openLane = dist2D(activeDef.pos, holder.pos) > 4.4 || activeDef.frozenTimer > 0;
+      const wantsDrive =
+        openLane &&
+        (holder.roster.attributes.driveFinish >= holder.roster.attributes.threePoint + 4 ||
+          this.aiShotDelay < 1.8);
+      const tx = wantsDrive
+        ? clamp(HOOP_X + driveDir * 2.2, 18, 32)
+        : clamp(HOOP_X + driveDir * 11.5, 7, COURT_WIDTH - 7);
+      const ty = wantsDrive
+        ? HOOP_Y + 2.2
+        : clamp(18.5 + Math.sin(this.simTime * 0.8) * 5.5, 14.5, 26.5);
       const dmx = tx - holder.pos.x;
       const dmy = ty - holder.pos.y;
       const dl = Math.hypot(dmx, dmy);
-      const aiSpd = holder.moveType === 'hesi' ? 2.6 : 6.4;
+      const aiSpd = holder.moveType === 'hesi' ? 2.6 : wantsDrive ? 9.6 : 6.2;
       if (dl > 1.2) {
         holder.vel.x = (dmx / dl) * aiSpd;
         holder.vel.y = (dmy / dl) * aiSpd;
@@ -1566,26 +1610,73 @@ export class Game3DEngine {
       active.moveTimer = 0.65;
     }
 
-    // All other players crash toward the ball landing zone!
+    // Proximity-only spaced rebound crashing (closest 2 AI per team within 16.5 ft)
     const all = this.getAllPlayers();
+    const ballPos2D = { x: this.ball.pos.x, y: this.ball.pos.y };
+    const homeCrashers = this.homeTeam
+      .filter((p) => p.id !== active.id)
+      .sort((a, b) => dist2D(a.pos, ballPos2D) - dist2D(b.pos, ballPos2D))
+      .slice(0, 2)
+      .filter((p) => dist2D(p.pos, ballPos2D) <= 16.5)
+      .map((p) => p.id);
+    const awayCrashers = this.awayTeam
+      .filter((p) => p.id !== active.id)
+      .sort((a, b) => dist2D(a.pos, ballPos2D) - dist2D(b.pos, ballPos2D))
+      .slice(0, 2)
+      .filter((p) => dist2D(p.pos, ballPos2D) <= 16.5)
+      .map((p) => p.id);
+    const crashSet = new Set([...homeCrashers, ...awayCrashers]);
+    let airborneAI = all.filter((q) => q.id !== active.id && q.jumpZ > 0.1).length;
+
     for (const p of all) {
       if (p.id === active.id) continue;
-      const dx = this.ball.pos.x - p.pos.x;
-      const dy = this.ball.pos.y - p.pos.y;
-      const d = Math.hypot(dx, dy);
-      if (d > 1.0) {
-        const sp = 8.4 + (p.roster.attributes.rebounding - 60) * 0.08;
-        p.pos.x += (dx / d) * sp * dt;
-        p.pos.y += (dy / d) * sp * dt;
-        p.stridePhase += dt * 8.5;
-      }
-      if (d < 4.0 && this.ball.pos.z < 9.5 && p.jumpZ === 0 && this.rand() < 0.09) {
-        p.jumpVel = 10.5;
+      const dBall = dist2D(p.pos, ballPos2D);
+      if (crashSet.has(p.id)) {
+        const angle = p.slotIndex * 1.25 + (p.id.startsWith('home_') ? 0.2 : 0.85);
+        const targetX = clamp(this.ball.pos.x + Math.cos(angle) * 1.65, 2.0, COURT_WIDTH - 2.0);
+        const targetY = clamp(this.ball.pos.y + Math.sin(angle) * 1.65, 2.5, COURT_LENGTH - 2.0);
+        const dx = targetX - p.pos.x;
+        const dy = targetY - p.pos.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 0.6) {
+          const sp = 8.4 + (p.roster.attributes.rebounding - 60) * 0.08;
+          p.vel.x = (dx / d) * sp;
+          p.vel.y = (dy / d) * sp;
+          p.pos.x = clamp(p.pos.x + p.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
+          p.pos.y = clamp(p.pos.y + p.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+          p.stridePhase += dt * 8.5;
+          p.bodyFacing = Math.atan2(p.vel.x, p.vel.y);
+        } else {
+          p.vel.x *= 0.72;
+          p.vel.y *= 0.72;
+        }
+        p.facing = Math.atan2(this.ball.pos.x - p.pos.x, this.ball.pos.y - p.pos.y);
+
+        if (
+          airborneAI < 2 &&
+          this.ball.vel.z <= 2.0 &&
+          this.ball.pos.z <= 10.6 &&
+          this.ball.pos.z >= 5.2 &&
+          dBall <= 3.5 &&
+          p.jumpZ === 0 &&
+          this.rand() < 0.14 + Math.max(0, p.roster.attributes.rebounding - 70) * 0.003
+        ) {
+          p.jumpVel = 10.5;
+          p.moveType = 'rebound';
+          p.moveDuration = 0.56;
+          p.moveTimer = 0.56;
+          airborneAI += 1;
+        }
+      } else {
+        p.vel.x *= 0.8;
+        p.vel.y *= 0.8;
+        p.facing = Math.atan2(this.ball.pos.x - p.pos.x, this.ball.pos.y - p.pos.y);
+        p.bodyFacing = p.facing;
       }
     }
 
-    // Grab loose rebound once within vertical reach!
-    if (this.ball.pos.z < 11.2 && this.ball.vel.z < 5.0) {
+    // Grab loose rebound once within vertical reach (after post-block pickup cooldown)!
+    if (this.loosePickupCooldown <= 0 && this.ball.pos.z < 11.2 && this.ball.vel.z < 5.0) {
       let winner: CourtPlayer3D | null = null;
       let bestScore = 999;
       for (const p of all) {
@@ -1653,12 +1744,77 @@ export class Game3DEngine {
       }
       d.facing = Math.atan2(targetOff.pos.x - d.pos.x, targetOff.pos.y - d.pos.y);
       d.bodyFacing = d.facing;
+    }
+    this.stepAIShotContests(def, null);
+  }
 
-      // AI leaps to contest released shot nearby
-      if (this.ball.flightType === 'shot' && !this.ball.shotResolved && dist2D(d.pos, targetOff.pos) < 5.5 && d.jumpZ === 0 && this.ball.pos.z < 12) {
-        d.jumpVel = 9.5;
-        d.moveType = 'contest';
+  private stepAIShotContests(defenders: CourtPlayer3D[], excludeId: string | null): void {
+    let shooter: CourtPlayer3D | null = null;
+    let shotKey = 0;
+    let pendingKey = 0;
+
+    if (this.shotMeter.active && this.shotMeter.progress >= 0.30 && this.ball.holderId !== null) {
+      // Case A: Active gather contest so defenders meet the shooter in mid-air before release
+      shooter = this.findPlayer(this.ball.holderId);
+      shotKey = -(this.shotSeq + 1);
+      pendingKey = shotKey;
+    } else if (
+      this.ball.flightType === 'shot' &&
+      !this.ball.shotResolved &&
+      this.shooterAtRelease !== null
+    ) {
+      // Case B: Post-release reaction for AI / quick-release shots
+      const since = this.simTime - this.shotReleasedAt;
+      if (since < 0 || since > 0.24) return;
+      shooter = this.shooterAtRelease;
+      shotKey = this.currentShotId;
+      pendingKey = -this.currentShotId;
+    } else {
+      return;
+    }
+    if (!shooter) return;
+
+    const shooterRimDist = Math.hypot(shooter.pos.x - HOOP_X, shooter.pos.y - HOOP_Y);
+    const maxContesters = shooterRimDist <= 7.5 ? 2 : 1;
+
+    let alreadyContesting = 0;
+    for (const d of defenders) {
+      const prev = this.contestedShotMap.get(d.id);
+      if (
+        prev === shotKey ||
+        prev === pendingKey ||
+        (d.id === excludeId && (d.moveType === 'contest' || d.jumpZ > 0.1))
+      ) {
+        alreadyContesting += 1;
       }
+    }
+    if (alreadyContesting >= maxContesters) return;
+
+    const candidates = defenders
+      .filter((d) => {
+        if (d.id === excludeId || d.frozenTimer > 0 || d.jumpZ !== 0) return false;
+        const prev = this.contestedShotMap.get(d.id);
+        if (prev === shotKey || prev === pendingKey) return false;
+        const distShooter = dist2D(d.pos, shooter!.pos);
+        const onBallProx = distShooter <= 4.8;
+        const rimHelpProx =
+          shooterRimDist <= 7.5 &&
+          Math.hypot(d.pos.x - HOOP_X, d.pos.y - HOOP_Y) <= 4.5 &&
+          distShooter <= 5.5;
+        return onBallProx || rimHelpProx;
+      })
+      .sort((a, b) => dist2D(a.pos, shooter!.pos) - dist2D(b.pos, shooter!.pos));
+
+    const slotsLeft = maxContesters - alreadyContesting;
+    for (let i = 0; i < Math.min(slotsLeft, candidates.length); i++) {
+      const d = candidates[i];
+      this.contestedShotMap.set(d.id, shotKey);
+      d.jumpVel = 7.8 + (d.roster.attributes.interiorDef - 65) * 0.05;
+      d.moveType = 'contest';
+      d.moveDuration = 0.56;
+      d.moveTimer = 0.56;
+      d.facing = Math.atan2(shooter.pos.x - d.pos.x, shooter.pos.y - d.pos.y);
+      d.bodyFacing = d.facing;
     }
   }
 
@@ -1676,15 +1832,28 @@ export class Game3DEngine {
           if (this.activeShotType === 'dunk') {
             this.ball.ballMode = 'dunk_cock';
           } else if (this.activeShotType === 'layup' || this.activeShotType === 'floater') {
-            this.ball.ballMode = g < 0.35 ? 'gather_pocket' : 'layup_scoop';
+            this.ball.ballMode = g < 0.18 ? 'gather_pocket' : 'layup_scoop';
           } else {
             this.ball.ballMode = g < 0.38 ? 'gather_pocket' : 'set_point';
           }
           const pocketZ = 3.2 + h.jumpZ;
-          const topZ = (h.roster.biometrics.heightInches / 12) + 1.25 + h.jumpZ;
-          this.ball.pos.x = h.pos.x + Math.cos(h.facing) * (isLefty ? 0.35 : -0.35);
-          this.ball.pos.y = h.pos.y - Math.sin(h.facing) * (isLefty ? 0.35 : -0.35);
-          this.ball.pos.z = pocketZ + (topZ - pocketZ) * clamp(g, 0, 1);
+          const topZ =
+            this.activeShotType === 'layup'
+              ? getStandingReachFt(h.roster.biometrics.heightInches) - 0.55 + h.jumpZ
+              : (h.roster.biometrics.heightInches / 12) + 1.15 + h.jumpZ * 0.95;
+          const fwdOffset =
+            this.activeShotType === 'layup' ? 1.10 : this.activeShotType === 'floater' ? 0.90 : 0.68;
+          const handSide = isLefty ? 0.28 : -0.28;
+          const liftT =
+            this.activeShotType === 'layup'
+              ? (() => {
+                  const u = clamp(g / 0.65, 0, 1);
+                  return u * u * (3 - 2 * u);
+                })()
+              : clamp(g, 0, 1);
+          this.ball.pos.x = h.pos.x + Math.sin(h.facing) * fwdOffset + Math.cos(h.facing) * handSide;
+          this.ball.pos.y = h.pos.y + Math.cos(h.facing) * fwdOffset - Math.sin(h.facing) * handSide;
+          this.ball.pos.z = pocketZ + (topZ - pocketZ) * liftT;
         } else if (h.moveType === 'hesi' && h.moveDuration > 0.01) {
           const mt = clamp(1 - h.moveTimer / h.moveDuration, 0, 1);
           this.ball.ballMode = mt < 0.58 ? 'hesi_hang' : 'dribble';
@@ -1751,11 +1920,16 @@ export class Game3DEngine {
         this.soundQueue.push({ type: 'bounce', intensity: 0.5 });
       }
     } else if (this.ball.inFlight) {
-      // Check live 3D vertical shot block!
+      // Check live 3D vertical shot block inside real ascending release window!
       const defenders = this.getDefensiveTeam();
-      const blocker = check3DShotBlock(this.ball, defenders, this.ball.shooterId);
+      const sinceRelease = this.simTime - this.shotReleasedAt;
+      const blocker =
+        sinceRelease >= 0.05 && sinceRelease <= 0.24
+          ? check3DShotBlock(this.ball, defenders, this.ball.shooterId)
+          : null;
       if (blocker) {
         this.defensiveBlocks += 1;
+        this.loosePickupCooldown = 0.45;
         const bs = this.ensureStat(blocker);
         if (bs) bs.blk += 1;
         this.ball.vel.x = (blocker.pos.x - HOOP_X) * 0.8 + (this.rand() - 0.5) * 6;

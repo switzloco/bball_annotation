@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { CAMPBELL_UNITED_BASE_ROSTER, OPPONENT_SQUADS } from '../roster';
-import { HOOP_X, HOOP_Y, RIM_Z, VerletNet3D, stepBallPhysics3D } from '../physics3d';
+import { BACKBOARD_Y, HOOP_X, HOOP_Y, RIM_Z, VerletNet3D, check3DShotBlock, stepBallPhysics3D } from '../physics3d';
 import { EMPTY_INPUT_3D, Game3DEngine } from '../game3d';
 import { PlayerRig3D } from '../../scene3d/PlayerRig3D';
 import { evaluateBasketballPose } from '../../scene3d/MotionClips3D';
@@ -311,5 +311,179 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
     expect(donnieRig.getHandWorldPositions().dominant.x).toBeGreaterThan(0);
     joshRig.dispose();
     donnieRig.dispose();
+  });
+
+  it('triggers shot contests ONLY for proximate defenders and resets contest timer cleanly', () => {
+    const engine = new Game3DEngine({
+      lineup: CAMPBELL_UNITED_BASE_ROSTER.slice(0, 5),
+      venueTheme: 'campbell_park',
+    });
+    engine.startPossession(true);
+    const pg = engine.homeTeam[0];
+    pg.pos = { x: 25, y: 29 };
+    pg.vel = { x: 0, y: 0 };
+    // Put defender 0 close (4.2 ft toward rim); keep defenders 1..4 far away on wings/corners
+    engine.awayTeam[0].pos = { x: 25, y: 24.8 };
+    engine.awayTeam[1].pos = { x: 37, y: 20 };
+    engine.awayTeam[2].pos = { x: 13, y: 20 };
+    engine.awayTeam[3].pos = { x: 9, y: 10 };
+    engine.awayTeam[4].pos = { x: 41, y: 10 };
+
+    // Start and release a top-of-key jumper
+    engine.step(0.016, { ...EMPTY_INPUT_3D, shootHeld: true, shootJustPressed: true });
+    for (let i = 0; i < 12; i++) engine.step(0.016, { ...EMPTY_INPUT_3D, shootHeld: true });
+    engine.step(0.016, { ...EMPTY_INPUT_3D, shootJustReleased: true });
+
+    let maxContesters = 0;
+    for (let i = 0; i < 20; i++) {
+      engine.step(0.016, EMPTY_INPUT_3D);
+      const contesters = engine.awayTeam.filter((d) => d.moveType === 'contest' || d.jumpZ > 0.05);
+      maxContesters = Math.max(maxContesters, contesters.length);
+      for (const farIdx of [1, 2, 3, 4]) {
+        expect(engine.awayTeam[farIdx].jumpZ).toBe(0);
+        expect(engine.awayTeam[farIdx].moveType).not.toBe('contest');
+      }
+    }
+    expect(maxContesters).toBeLessThanOrEqual(1);
+
+    // Confirm contesting defender resets cleanly back to idle within 0.7s
+    for (let i = 0; i < 45; i++) engine.step(0.016, EMPTY_INPUT_3D);
+    expect(engine.awayTeam[0].moveType).not.toBe('contest');
+  });
+
+  it('prevents standing/midrange hook-shot spam while keeping downhill driving layups', () => {
+    const engine = new Game3DEngine({
+      lineup: CAMPBELL_UNITED_BASE_ROSTER.slice(0, 5),
+      venueTheme: 'campbell_park',
+    });
+    const pg = engine.homeTeam[0];
+    const classify = (x: number, y: number, vx: number, vy: number, sprint = false) => {
+      pg.pos = { x, y };
+      pg.vel = { x: vx, y: vy };
+      return (engine as unknown as {
+        classifyShotType: (p: typeof pg, v: { x: number; y: number }, s: boolean) => string;
+      }).classifyShotType(pg, pg.vel, sprint);
+    };
+
+    // Stationary or lateral shots at 7.5 ft, 10.0 ft, and 13.5 ft must NOT become layup/floater
+    expect(['jumpshot', 'pullup']).toContain(classify(25, HOOP_Y + 7.5, 0, 0));
+    expect(['jumpshot', 'pullup']).toContain(classify(32.5, HOOP_Y, 0, 0));
+    expect(['jumpshot', 'pullup']).toContain(classify(25, HOOP_Y + 10.0, 5.0, 0));
+    expect(['jumpshot', 'pullup']).toContain(classify(25, HOOP_Y + 13.5, 0, -8.5));
+
+    // Downhill sprint inside 9.0 ft becomes layup or dunk
+    expect(['layup', 'dunk']).toContain(classify(27.5, HOOP_Y + 8.0, -3.0, -11.0, true));
+  });
+
+  it('preserves airborne forward glide on driving layup and evaluates one-foot scissor layup + one-hand contest poses', () => {
+    const josh = CAMPBELL_UNITED_BASE_ROSTER.find((p) => p.id === 'pk_15_josh')!;
+    const engine = new Game3DEngine({
+      lineup: [josh, ...CAMPBELL_UNITED_BASE_ROSTER.slice(0, 4)],
+      venueTheme: 'campbell_park',
+    });
+    const pg = engine.homeTeam[0];
+    pg.pos = { x: 28.5, y: 12.5 };
+    pg.vel = { x: -3.5, y: -12.0 };
+    pg.facing = Math.atan2(HOOP_X - pg.pos.x, HOOP_Y - pg.pos.y);
+
+    // Initiate & release a driving layup
+    engine.step(0.016, { ...EMPTY_INPUT_3D, moveX: -0.3, moveY: -0.95, sprint: true, shootHeld: true, shootJustPressed: true });
+    expect(pg.moveType).toBe('layup');
+    for (let i = 0; i < 16; i++) engine.step(0.016, { ...EMPTY_INPUT_3D, shootHeld: true });
+    engine.step(0.016, { ...EMPTY_INPUT_3D, shootJustReleased: true });
+
+    const yAtRelease = pg.pos.y;
+    for (let i = 0; i < 6; i++) engine.step(0.016, EMPTY_INPUT_3D);
+    expect(pg.jumpZ).toBeGreaterThan(0);
+    expect(pg.pos.y).toBeLessThan(yAtRelease - 0.5);
+
+    // Pose check: one-foot scissor leg split & single-arm high extension on layup release
+    pg.moveType = 'layup';
+    pg.gatherProgress = 1.0;
+    pg.followThroughTimer = 0.4;
+    const layupPose = evaluateBasketballPose(pg, 1.0, false, false);
+    const thighSplit = Math.abs(layupPose.euler[11][0] - layupPose.euler[14][0]);
+    const armSplit = Math.abs(layupPose.euler[5][0] - layupPose.euler[8][0]);
+    expect(thighSplit).toBeGreaterThan(1.4);
+    expect(armSplit).toBeGreaterThan(1.0);
+
+    // Pose check: contest raises ONLY dominant hand, keeping off-arm low
+    pg.moveType = 'contest';
+    pg.followThroughTimer = 0;
+    const contestPose = evaluateBasketballPose(pg, 1.0, false, true);
+    expect(Math.abs(contestPose.euler[5][0] - contestPose.euler[8][0])).toBeGreaterThan(1.5);
+  });
+
+  it('keeps driving layup arc below backboard top, stays in front of glass, and triggers gather-time contest', () => {
+    const josh = CAMPBELL_UNITED_BASE_ROSTER.find((p) => p.id === 'pk_15_josh')!;
+    const engine = new Game3DEngine({
+      lineup: [josh, ...CAMPBELL_UNITED_BASE_ROSTER.slice(0, 4)],
+      venueTheme: 'campbell_park',
+    });
+    engine.setSeed(13379);
+    engine.startPossession(true);
+    const pg = engine.homeTeam[0];
+    pg.pos = { x: 28.5, y: 12.0 };
+    pg.vel = { x: -3.0, y: -12.0 };
+    pg.facing = Math.atan2(HOOP_X - pg.pos.x, HOOP_Y - pg.pos.y);
+
+    // Place primary defender directly in front of the drive within contest proximity
+    const def0 = engine.awayTeam[0];
+    def0.pos = { x: 27.6, y: 8.6 };
+    for (let i = 1; i < 5; i++) {
+      engine.awayTeam[i].pos = { x: i % 2 === 0 ? 6 : 44, y: 24 };
+    }
+
+    // Gather for 18 ticks (~0.3s) and release
+    engine.step(1 / 60, { ...EMPTY_INPUT_3D, moveX: -0.25, moveY: -0.95, sprint: true, shootHeld: true, shootJustPressed: true });
+    expect(pg.moveType).toBe('layup');
+    for (let i = 0; i < 18; i++) {
+      engine.step(1 / 60, { ...EMPTY_INPUT_3D, shootHeld: true });
+    }
+    const zBeforeRelease = engine.ball.pos.z;
+    const defContestedBeforeOrAtRelease = def0.moveType === 'contest' || def0.jumpZ > 0;
+    engine.step(1 / 60, { ...EMPTY_INPUT_3D, shootJustReleased: true });
+    expect(Math.abs(engine.ball.pos.z - zBeforeRelease)).toBeLessThan(0.8);
+
+    let maxBallZ = engine.ball.pos.z;
+    let minShooterY = pg.pos.y;
+    let defContestedPromptly = defContestedBeforeOrAtRelease;
+    for (let i = 0; i < 90; i++) {
+      engine.step(1 / 60, EMPTY_INPUT_3D);
+      if (engine.ball.pos.z > maxBallZ) maxBallZ = engine.ball.pos.z;
+      if (pg.pos.y < minShooterY) minShooterY = pg.pos.y;
+      if (i < 5 && (def0.moveType === 'contest' || def0.jumpZ > 0)) defContestedPromptly = true;
+    }
+    expect(maxBallZ).toBeLessThan(12.6);
+    expect(minShooterY).toBeGreaterThanOrEqual(BACKBOARD_Y + 0.6);
+    expect(defContestedPromptly).toBe(true);
+  });
+
+  it('requires real vertical leap, front alignment, and hand-height proximity for check3DShotBlock', () => {
+    const engine = new Game3DEngine({
+      lineup: CAMPBELL_UNITED_BASE_ROSTER.slice(0, 5),
+      venueTheme: 'campbell_park',
+    });
+    const def = engine.awayTeam[0];
+    engine.ball.blockChecked = false;
+    engine.ball.flightType = 'shot';
+    engine.ball.shooterId = engine.homeTeam[0].id;
+    engine.ball.pos = { x: HOOP_X, y: 12.0, z: 9.2 };
+    engine.ball.vel = { x: 0, y: -8, z: 6 };
+
+    // Wide defender (2.0 ft off) must NOT auto-block
+    def.pos = { x: HOOP_X + 2.0, y: 11.1 };
+    def.jumpZ = 1.6;
+    expect(check3DShotBlock(engine.ball, [def], engine.homeTeam[0].id)).toBeNull();
+
+    // Low defender (jumpZ=0.5) directly in front must NOT auto-block
+    def.pos = { x: HOOP_X, y: 11.1 };
+    def.jumpZ = 0.5;
+    expect(check3DShotBlock(engine.ball, [def], engine.homeTeam[0].id)).toBeNull();
+
+    // High-leaping front defender right at hand height MUST block
+    def.pos = { x: HOOP_X, y: 11.1 };
+    def.jumpZ = 1.6;
+    expect(check3DShotBlock(engine.ball, [def], engine.homeTeam[0].id)).toBe(def);
   });
 });
