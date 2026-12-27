@@ -41,12 +41,12 @@ describe('momentum locomotion (T-0101)', () => {
     p.vel = { x: topSpeed, y: 0 };
     const dt = 1 / 60;
     let t = 0;
-    while (t < 2.0 && p.vel.x > -topSpeed * 0.5) {
+    while (t < 2.0 && p.vel.x > -topSpeed * 0.95) {
       stepPlayerVelocity(p, -1, 0, topSpeed, dt);
       t += dt;
     }
     expect(t).toBeGreaterThanOrEqual(0.25);
-    expect(t).toBeLessThan(1.0);
+    expect(t).toBeLessThan(1.5);
   });
 
   it('smoothly decelerates to zero instead of stopping instantaneously', () => {

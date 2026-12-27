@@ -43,7 +43,7 @@ export function stepPlayerVelocity(
 ): void {
   const speedAttr = p.roster.attributes.speed;
   const baseAccel = (25 + (speedAttr - 65) * 0.42) * (opts.accelScale ?? 1.0);
-  const baseDecel = 34 * (opts.decelScale ?? 1.0);
+  const baseDecel = (30 + (speedAttr - 65) * 0.25) * (opts.decelScale ?? 1.0);
 
   if (p.plantTimer && p.plantTimer > 0) {
     p.plantTimer = Math.max(0, p.plantTimer - dt);

@@ -1270,12 +1270,19 @@ export class Game3DEngine {
         vx = active.moveBurstVel.x * hop;
         vy = active.moveBurstVel.y * hop;
       }
-      active.vel.x = vx;
-      active.vel.y = vy;
+      const vMag = Math.hypot(vx, vy);
+      stepPlayerVelocity(
+        active,
+        vMag > 0.01 ? vx / vMag : 0,
+        vMag > 0.01 ? vy / vMag : 0,
+        vMag,
+        dt,
+        { accelScale: 2.8, decelScale: 2.4, turnPenalty: false }
+      );
       const prevX = active.pos.x;
       const prevY = active.pos.y;
-      active.pos.x = clamp(active.pos.x + vx * dt, 1.5, COURT_WIDTH - 1.5);
-      active.pos.y = clamp(active.pos.y + vy * dt, 2.0, COURT_LENGTH - 1.8);
+      active.pos.x = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+      active.pos.y = clamp(active.pos.y + active.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
       advanceStrideByDistance(active, prevX, prevY);
       const moveYaw = Math.hypot(vx, vy) > 2.0 ? Math.atan2(vx, vy) : rimYaw;
       active.bodyFacing =
@@ -1489,8 +1496,11 @@ export class Game3DEngine {
         const gd = Math.hypot(gx, gy);
         if (gd > 0.35) {
           const gSpd = this.activeShotType === 'dunk' ? 14.5 : this.activeShotType === 'layup' ? 12.2 : 8.8;
-          active.vel.x = (gx / gd) * gSpd;
-          active.vel.y = (gy / gd) * gSpd;
+          stepPlayerVelocity(active, gx / gd, gy / gd, gSpd, dt, {
+            accelScale: 2.2,
+            decelScale: 2.0,
+            turnPenalty: false,
+          });
           const nextX = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
           const minFinishY = Math.abs(nextX - HOOP_X) < 4.5 ? BACKBOARD_Y + 0.65 : 2.8;
           const prevX = active.pos.x;
@@ -1512,8 +1522,12 @@ export class Game3DEngine {
             : this.activeShotType === 'dunk' ? 13.2 : this.activeShotType === 'layup' ? 11.8 : 9.4;
         }
       } else {
-        active.vel.x *= 0.78;
-        active.vel.y *= 0.78;
+        stepPlayerVelocity(active, 0, 0, 0, dt);
+        const prevX = active.pos.x;
+        const prevY = active.pos.y;
+        active.pos.x = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+        active.pos.y = clamp(active.pos.y + active.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(active, prevX, prevY);
         active.bodyFacing += wrapDiff(rimYaw, active.bodyFacing) * (1 - Math.exp(-14 * dt));
       }
 
@@ -1893,6 +1907,11 @@ export class Game3DEngine {
         advanceStrideByDistance(d, prevX, prevY);
       } else {
         stepPlayerVelocity(d, 0, 0, 0, dt);
+        const prevX = d.pos.x;
+        const prevY = d.pos.y;
+        d.pos.x = clamp(d.pos.x + d.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
+        d.pos.y = clamp(d.pos.y + d.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(d, prevX, prevY);
       }
       d.facing = Math.atan2(targetOff.pos.x - d.pos.x, targetOff.pos.y - d.pos.y);
       d.bodyFacing = d.facing;
@@ -2030,6 +2049,11 @@ export class Game3DEngine {
       advanceStrideByDistance(active, prevX, prevY);
     } else {
       stepPlayerVelocity(active, 0, 0, 0, dt);
+      const prevX = active.pos.x;
+      const prevY = active.pos.y;
+      active.pos.x = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+      active.pos.y = clamp(active.pos.y + active.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
+      advanceStrideByDistance(active, prevX, prevY);
     }
     if ((input.reboundPressed || input.blockPressed || input.shootJustPressed) && active.jumpZ === 0) {
       active.jumpVel = 12.5;
@@ -2076,6 +2100,11 @@ export class Game3DEngine {
           p.bodyFacing = Math.hypot(p.vel.x, p.vel.y) > 0.8 ? Math.atan2(p.vel.x, p.vel.y) : p.bodyFacing;
         } else {
           stepPlayerVelocity(p, 0, 0, 0, dt);
+          const prevX = p.pos.x;
+          const prevY = p.pos.y;
+          p.pos.x = clamp(p.pos.x + p.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
+          p.pos.y = clamp(p.pos.y + p.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+          advanceStrideByDistance(p, prevX, prevY);
         }
         p.facing = Math.atan2(this.ball.pos.x - p.pos.x, this.ball.pos.y - p.pos.y);
 
@@ -2095,8 +2124,12 @@ export class Game3DEngine {
           airborneAI += 1;
         }
       } else {
-        p.vel.x *= 0.8;
-        p.vel.y *= 0.8;
+        stepPlayerVelocity(p, 0, 0, 0, dt);
+        const prevX = p.pos.x;
+        const prevY = p.pos.y;
+        p.pos.x = clamp(p.pos.x + p.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
+        p.pos.y = clamp(p.pos.y + p.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(p, prevX, prevY);
         p.facing = Math.atan2(this.ball.pos.x - p.pos.x, this.ball.pos.y - p.pos.y);
         p.bodyFacing = p.facing;
       }
@@ -2169,6 +2202,11 @@ export class Game3DEngine {
         advanceStrideByDistance(d, prevX, prevY);
       } else {
         stepPlayerVelocity(d, 0, 0, 0, dt);
+        const prevX = d.pos.x;
+        const prevY = d.pos.y;
+        d.pos.x = clamp(d.pos.x + d.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
+        d.pos.y = clamp(d.pos.y + d.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(d, prevX, prevY);
       }
       d.facing = Math.atan2(targetOff.pos.x - d.pos.x, targetOff.pos.y - d.pos.y);
       d.bodyFacing = d.facing;
