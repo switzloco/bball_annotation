@@ -486,4 +486,41 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
     def.jumpZ = 1.6;
     expect(check3DShotBlock(engine.ball, [def], engine.homeTeam[0].id)).toBe(def);
   });
+
+  it('runs continuous off-ball motion on both user and CPU offense with zero 1-frame teleports on PLAY/SCREEN', () => {
+    const cuIds = ['cu_31_evan', 'cu_4_adam', 'cu_7_nick', 'cu_44_christian', 'cu_16_chris'];
+    const lineup = cuIds.map((id) => CAMPBELL_UNITED_BASE_ROSTER.find((p) => p.id === id)!);
+    const engine = new Game3DEngine({ lineup, venueTheme: 'campbell_park' });
+    engine.setSeed(13379);
+
+    // 1. User offense off-ball auto-motion (3.5s)
+    engine.startPossession(true);
+    const startUser = engine.homeTeam.map((p) => ({ x: p.pos.x, y: p.pos.y }));
+    let maxStep = 0;
+    for (let f = 0; f < 210; f++) {
+      const prev = engine.homeTeam.map((p) => ({ x: p.pos.x, y: p.pos.y }));
+      const inp =
+        f === 10
+          ? { ...EMPTY_INPUT_3D, callPlayPressed: true }
+          : f === 160
+            ? { ...EMPTY_INPUT_3D, callScreenPressed: true }
+            : EMPTY_INPUT_3D;
+      engine.step(1 / 60, inp);
+      for (let i = 0; i < 5; i++) {
+        maxStep = Math.max(maxStep, Math.hypot(engine.homeTeam[i].pos.x - prev[i].x, engine.homeTeam[i].pos.y - prev[i].y));
+      }
+    }
+    const movedUser = engine.homeTeam.slice(1).filter((p, idx) => Math.hypot(p.pos.x - startUser[idx + 1].x, p.pos.y - startUser[idx + 1].y) >= 5.5).length;
+    expect(movedUser).toBeGreaterThanOrEqual(2);
+    expect(maxStep).toBeLessThan(0.7);
+
+    // 2. CPU offense off-ball auto-motion (3.5s)
+    engine.startPossession(false);
+    const startCpu = engine.awayTeam.map((p) => ({ x: p.pos.x, y: p.pos.y }));
+    for (let f = 0; f < 210; f++) {
+      engine.step(1 / 60, EMPTY_INPUT_3D);
+    }
+    const movedCpu = engine.awayTeam.slice(1).filter((p, idx) => Math.hypot(p.pos.x - startCpu[idx + 1].x, p.pos.y - startCpu[idx + 1].y) >= 5.5).length;
+    expect(movedCpu).toBeGreaterThanOrEqual(2);
+  });
 });

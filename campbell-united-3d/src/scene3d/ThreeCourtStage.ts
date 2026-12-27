@@ -253,7 +253,8 @@ export class ThreeCourtStage {
         engine.phase === 'user_defense',
         showNameplates,
         dt,
-        engine.simTime
+        engine.simTime,
+        p.id === engine.getPlayTargetId()
       );
     }
 

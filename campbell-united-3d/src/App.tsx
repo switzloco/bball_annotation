@@ -186,6 +186,7 @@ export function App() {
     stepbackPressed: false,
     passPressed: false,
     callScreenPressed: false,
+    callPlayPressed: false,
     blockPressed: false,
     stealPressed: false,
     switchDefPressed: false,
@@ -200,6 +201,7 @@ export function App() {
     passPressed: false,
     iconPassSlot: null as number | null,
     callScreenPressed: false,
+    callPlayPressed: false,
     blockPressed: false,
     stealPressed: false,
     switchDefPressed: false,
@@ -253,6 +255,7 @@ export function App() {
         if (e.code === 'KeyE') pendingRef.current.stepbackPressed = true;
         if (e.code === 'KeyF') pendingRef.current.passPressed = true;
         if (e.code === 'KeyC') pendingRef.current.callScreenPressed = true;
+        if (e.code === 'KeyP') pendingRef.current.callPlayPressed = true;
         if (e.code === 'KeyB') pendingRef.current.blockPressed = true;
         if (e.code === 'KeyX') pendingRef.current.stealPressed = true;
         if (e.code === 'KeyV') pendingRef.current.switchDefPressed = true;
@@ -384,6 +387,7 @@ export function App() {
         passPressed: p.passPressed || t.passPressed,
         iconPassSlot: p.iconPassSlot,
         callScreenPressed: p.callScreenPressed || t.callScreenPressed,
+        callPlayPressed: p.callPlayPressed || t.callPlayPressed,
         blockPressed: p.blockPressed || t.blockPressed,
         stealPressed: p.stealPressed || t.stealPressed,
         switchDefPressed: p.switchDefPressed || t.switchDefPressed,
@@ -398,6 +402,7 @@ export function App() {
       p.passPressed = false;
       p.iconPassSlot = null;
       p.callScreenPressed = false;
+      p.callPlayPressed = false;
       p.blockPressed = false;
       p.stealPressed = false;
       p.switchDefPressed = false;
@@ -410,6 +415,7 @@ export function App() {
       t.stepbackPressed = false;
       t.passPressed = false;
       t.callScreenPressed = false;
+      t.callPlayPressed = false;
       t.blockPressed = false;
       t.stealPressed = false;
       t.switchDefPressed = false;
@@ -659,6 +665,8 @@ export function App() {
           phase={telemetry.phase}
           actionHint={telemetry.actionHint}
           crossHint={telemetry.crossHint}
+          playActive={Boolean(telemetry.activePlayLabel)}
+          hasOpenTarget={Boolean(telemetry.playTargetId)}
           onFirstInteract={() => courtAudio3D.unlock()}
         />
         )}

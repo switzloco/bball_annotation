@@ -1,4 +1,5 @@
 import type { Game3DEngine } from '../engine3d/game3d';
+import { CAMPBELL_UNITED_BASE_ROSTER } from '../engine3d/roster';
 import type { Camera3DMode, HumanInput3D, VenueTheme } from '../engine3d/types';
 
 /** Input held over a time window (seconds). moveX/moveY are COURT space: +x right sideline, -y toward the hoop. */
@@ -168,6 +169,32 @@ export const QA_SCENARIOS: QaScenario[] = [
     userOffense: false,
     holds: [],
     taps: [],
+  },
+  {
+    id: 'post_away_christian',
+    description: 'Post Away cross-screen frees #44 Christian down low for a vertical catch-and-explode dunk.',
+    expect:
+      'Off-ball big (#16 Chris) sprints across the paint to set a low-post away screen. #44 Christian flashes off ' +
+      'the screen across the lane to the ball-side block wide open, catches the entry pass from #31 Evan, ' +
+      'and explodes vertically off two feet for a rim-rattling dunk.',
+    durationSec: 5.5,
+    venue: 'campbell_park',
+    camera: 'broadcast_3d',
+    userOffense: true,
+    setup: (e) => {
+      const cuIds = ['cu_31_evan', 'cu_4_adam', 'cu_7_nick', 'cu_44_christian', 'cu_16_chris'];
+      const lineup = cuIds.map((id) => CAMPBELL_UNITED_BASE_ROSTER.find((p) => p.id === id)!);
+      e.setLineup(lineup);
+      e.startPossession(true);
+      placeHandler(e, 30, 27);
+    },
+    holds: [{ from: 2.95, to: 3.28, input: { shootHeld: true } }],
+    taps: [
+      { t: 0.2, input: { callPlayPressed: true } },
+      { t: 2.45, input: { passPressed: true } },
+      { t: 2.95, input: { shootJustPressed: true } },
+      { t: 3.28, input: { shootJustReleased: true } },
+    ],
   },
 ];
 
