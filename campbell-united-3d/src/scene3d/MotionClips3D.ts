@@ -294,20 +294,20 @@ export function evaluateBasketballPose(
     setB(pose, offTh, 0.12 + 0.56 * ext, 0, outZ(-domSign, 0.08));
     setB(pose, offKn, 0.16, 0, 0);
     setB(pose, isLefty ? BONE_IDX.footR : BONE_IDX.footL, 0.48 * ext, 0, 0);
-    // Two-hand low gather -> front-of-face underhand finger-roll; off-arm tucks down
-    if (g < 0.38) {
-      const gt = smooth(g / 0.38);
+    // Short two-hand gather -> high front-of-face one-hand finger-roll; off-arm tucks down
+    if (g < 0.18) {
+      const gt = smooth(g / 0.18);
       setB(pose, domSh, -0.86 - 0.24 * gt, 0, outZ(domSign, -0.18));
       setB(pose, domFo, -1.18, 0, 0);
       setB(pose, domHa, -0.25, 0, 0);
       setB(pose, offSh, -0.82 - 0.18 * gt, 0, outZ(-domSign, -0.22));
       setB(pose, offFo, -1.16, 0, 0);
     } else {
-      const rt = smooth((g - 0.38) / 0.62);
-      setB(pose, domSh, -1.10 - (scoop ? 0.88 : 1.02) * rt, 0, outZ(domSign, -0.14));
-      setB(pose, domFo, -1.18 + 0.86 * rt, 0, 0);
+      const rt = smooth((g - 0.18) / 0.68);
+      setB(pose, domSh, -1.10 - (scoop ? 1.05 : 1.18) * rt, 0, outZ(domSign, -0.14));
+      setB(pose, domFo, -1.18 + 0.94 * rt, 0, 0);
       setB(pose, domHa, -0.25 - 0.30 * rt, 0, 0);
-      setB(pose, offSh, -1.00 + 0.58 * rt, 0, outZ(-domSign, -0.22 + 0.36 * rt));
+      setB(pose, offSh, -1.00 + 0.62 * rt, 0, outZ(-domSign, -0.22 + 0.36 * rt));
       setB(pose, offFo, -1.16 + 0.30 * rt, 0, 0);
     }
     return pose;

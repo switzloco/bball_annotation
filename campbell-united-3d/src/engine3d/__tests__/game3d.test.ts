@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { CAMPBELL_UNITED_BASE_ROSTER, OPPONENT_SQUADS } from '../roster';
-import { HOOP_X, HOOP_Y, RIM_Z, VerletNet3D, stepBallPhysics3D } from '../physics3d';
+import { BACKBOARD_Y, HOOP_X, HOOP_Y, RIM_Z, VerletNet3D, stepBallPhysics3D } from '../physics3d';
 import { EMPTY_INPUT_3D, Game3DEngine } from '../game3d';
 import { PlayerRig3D } from '../../scene3d/PlayerRig3D';
 import { evaluateBasketballPose } from '../../scene3d/MotionClips3D';
@@ -412,5 +412,50 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
     pg.followThroughTimer = 0;
     const contestPose = evaluateBasketballPose(pg, 1.0, false, true);
     expect(Math.abs(contestPose.euler[5][0] - contestPose.euler[8][0])).toBeGreaterThan(1.5);
+  });
+
+  it('keeps driving layup arc below backboard top, stays in front of glass, and triggers gather-time contest', () => {
+    const josh = CAMPBELL_UNITED_BASE_ROSTER.find((p) => p.id === 'pk_15_josh')!;
+    const engine = new Game3DEngine({
+      lineup: [josh, ...CAMPBELL_UNITED_BASE_ROSTER.slice(0, 4)],
+      venueTheme: 'campbell_park',
+    });
+    engine.setSeed(13379);
+    engine.startPossession(true);
+    const pg = engine.homeTeam[0];
+    pg.pos = { x: 28.5, y: 12.0 };
+    pg.vel = { x: -3.0, y: -12.0 };
+    pg.facing = Math.atan2(HOOP_X - pg.pos.x, HOOP_Y - pg.pos.y);
+
+    // Place primary defender directly in front of the drive within contest proximity
+    const def0 = engine.awayTeam[0];
+    def0.pos = { x: 27.6, y: 8.6 };
+    for (let i = 1; i < 5; i++) {
+      engine.awayTeam[i].pos = { x: i % 2 === 0 ? 6 : 44, y: 24 };
+    }
+
+    // Gather for 18 ticks (~0.3s) and release
+    engine.step(1 / 60, { ...EMPTY_INPUT_3D, moveX: -0.25, moveY: -0.95, sprint: true, shootHeld: true, shootJustPressed: true });
+    expect(pg.moveType).toBe('layup');
+    for (let i = 0; i < 18; i++) {
+      engine.step(1 / 60, { ...EMPTY_INPUT_3D, shootHeld: true });
+    }
+    const zBeforeRelease = engine.ball.pos.z;
+    const defContestedBeforeOrAtRelease = def0.moveType === 'contest' || def0.jumpZ > 0;
+    engine.step(1 / 60, { ...EMPTY_INPUT_3D, shootJustReleased: true });
+    expect(Math.abs(engine.ball.pos.z - zBeforeRelease)).toBeLessThan(0.8);
+
+    let maxBallZ = engine.ball.pos.z;
+    let minShooterY = pg.pos.y;
+    let defContestedPromptly = defContestedBeforeOrAtRelease;
+    for (let i = 0; i < 90; i++) {
+      engine.step(1 / 60, EMPTY_INPUT_3D);
+      if (engine.ball.pos.z > maxBallZ) maxBallZ = engine.ball.pos.z;
+      if (pg.pos.y < minShooterY) minShooterY = pg.pos.y;
+      if (i < 5 && (def0.moveType === 'contest' || def0.jumpZ > 0)) defContestedPromptly = true;
+    }
+    expect(maxBallZ).toBeLessThan(12.6);
+    expect(minShooterY).toBeGreaterThanOrEqual(BACKBOARD_Y + 0.6);
+    expect(defContestedPromptly).toBe(true);
   });
 });
