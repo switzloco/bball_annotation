@@ -9,7 +9,8 @@ export function updateCamera3D(
   focusCourtY: number,
   aspect: number,
   dt: number,
-  snap = false
+  snap = false,
+  separationFt = 0
 ): void {
   const focusWorld = courtToWorld(focusCourtX, focusCourtY, 4.2);
   const rimWorld = courtToWorld(25, 5.25, 10.0);
@@ -19,26 +20,27 @@ export function updateCamera3D(
   const desiredLook = new THREE.Vector3();
 
   if (mode === '2k_low') {
-    // Elevated off-axis portrait 2K angle keeps handler, defender, and rim clearly separated!
-    const distBack = isPortrait ? 25.5 : 24.5;
-    const height = isPortrait ? 22.0 : 13.5;
-    const offAxisX = isPortrait ? (focusWorld.x >= 0 ? 2.4 : -2.4) : 0;
+    // Elevated off-axis portrait 2K angle keeps handler, defender, and rim in frame & separated!
+    const extraDist = isPortrait ? THREE.MathUtils.clamp((separationFt - 8) * 1.15, 0, 18) : 0;
+    const distBack = (isPortrait ? 33.0 : 24.5) + extraDist;
+    const height = (isPortrait ? 24.0 : 13.5) + extraDist * 0.45;
+    const offAxisX = isPortrait ? (focusWorld.x >= 0 ? 4.5 : -4.5) : 0;
     desiredPos.set(
-      THREE.MathUtils.clamp(focusWorld.x * 0.52 + offAxisX, -12, 12),
+      THREE.MathUtils.clamp(focusWorld.x * 0.52 + offAxisX, -13, 13),
       height,
-      Math.max(focusWorld.z + distBack, isPortrait ? 24.5 : 27.0)
+      Math.max(focusWorld.z + distBack, isPortrait ? 32.0 : 27.0)
     );
     desiredLook.set(
-      focusWorld.x * 0.30,
-      isPortrait ? 3.0 : 6.0,
-      isPortrait ? (rimWorld.z * 0.56 + focusWorld.z * 0.44) : (rimWorld.z * 0.72 + focusWorld.z * 0.28)
+      focusWorld.x * 0.35,
+      isPortrait ? 3.2 : 6.0,
+      isPortrait ? (rimWorld.z * 0.48 + focusWorld.z * 0.52) : (rimWorld.z * 0.72 + focusWorld.z * 0.28)
     );
-    cam.fov = isPortrait ? 48 : 52;
+    cam.fov = isPortrait ? 62 : 52;
   } else if (mode === 'broadcast_3d') {
-    // Sideline TV angle looking across court
-    desiredPos.set(isPortrait ? 46 : 44, isPortrait ? 25 : 20, isPortrait ? 5 : 6);
-    desiredLook.set(focusWorld.x * 0.35, isPortrait ? 4.2 : 5.0, (focusWorld.z + rimWorld.z) * 0.42);
-    cam.fov = isPortrait ? 52 : 46;
+    // Sideline TV angle pulled back enough on portrait to keep wings & baseline rim in view
+    desiredPos.set(isPortrait ? 60 : 44, isPortrait ? 28 : 20, isPortrait ? 2 : 6);
+    desiredLook.set(focusWorld.x * 0.2, isPortrait ? 3.5 : 5.0, isPortrait ? -5.5 : (focusWorld.z + rimWorld.z) * 0.42);
+    cam.fov = isPortrait ? 60 : 46;
   } else {
     // Park Courtside wing view
     desiredPos.set(-30, 12.5, 22);

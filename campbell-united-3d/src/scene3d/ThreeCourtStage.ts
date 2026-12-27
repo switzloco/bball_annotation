@@ -354,17 +354,19 @@ export class ThreeCourtStage {
     const ballHandler = engine.findPlayer(engine.ball.holderId);
     let focusX = focusP.pos.x;
     let focusY = focusP.pos.y;
+    let separationFt = 0;
     if (engine.ball.inFlight) {
       focusX = engine.ball.pos.x * 0.45 + HOOP_X * 0.55;
       focusY = Math.max(8, engine.ball.pos.y * 0.5 + 10);
     } else if (engine.phase === 'user_defense' && ballHandler) {
+      separationFt = Math.hypot(focusP.pos.x - ballHandler.pos.x, focusP.pos.y - ballHandler.pos.y);
       focusX = Math.max(4, Math.min(46, (focusP.pos.x + ballHandler.pos.x) * 0.5));
       focusY = Math.max(5, Math.min(42, (focusP.pos.y + ballHandler.pos.y) * 0.5));
     }
     const snapKey = `${cameraMode}|${engine.venueTheme}`;
     const shouldSnap = this.cameraSnappedKey !== snapKey || engine.simTime < 0.05;
     this.cameraSnappedKey = snapKey;
-    updateCamera3D(this.camera, cameraMode, focusX, focusY, this.camera.aspect, dt, shouldSnap);
+    updateCamera3D(this.camera, cameraMode, focusX, focusY, this.camera.aspect, dt, shouldSnap, separationFt);
 
     if (this.composer) {
       this.renderer.info.reset();
