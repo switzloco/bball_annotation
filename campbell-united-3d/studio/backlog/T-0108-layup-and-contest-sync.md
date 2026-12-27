@@ -33,3 +33,16 @@ preview_tag: "t-0108"
 - No scenario has more than 2 players in `contest` at the same time (telemetry check).
 - Off-ball defenders far from the shooter (`> 5.5 ft`) do not jump or enter `contest`.
 - Stationary or lateral shots at `7.5 ft`, `10.0 ft`, and `13.5 ft` classify as `jumpshot` or `pullup` (never `layup`/`floater`).
+
+## Iteration Log (3 of 3 CI Runs Used — Handoff Required)
+- **Run 1 (`b7d7abf4`, commit `2f55887`, all 7 scenarios):** `typecheck`/`vitest` 16/16/`build` pass, `0` errors. Contest-cap & proximity logic verified (`maxContest <= 1` across all 7 scenarios; `0` off-ball mass-jumping). Issue: `drive_right_layup` tapped shoot at `t=0.9s` (`11.32 ft`), entering `floater` instead of `layup`.
+- **Run 2 (`4c895ee9`, commit `60b8604`, 3 scenarios):** `drive_right_layup` entered `layup` at `f78` with airborne glide (`maxContest=1`, only `away_0_opp_og_pk_3_timor`). Critic verdict: **FAIL** — layup ballooned to `z=15.53 ft` (above 13 ft backboard) because `shotGlideTarget` pulled inside `|x-HOOP_X| < 2.5` (skipping `useBankGlass`), `startZ` floor `8.4 ft` popped ball `+3.5 ft` at release, defender contested late (`since >= 0.04s` post-release), and shooter slid to `y=3.86` behind `BACKBOARD_Y=4.0`.
+- **Run 3 (`2e01d3fa`, commit `05787e5`, all 7 scenarios):** `typecheck`/`vitest` 17/17/`build` pass, `0` errors, draw calls `drive_right_layup=1113` (`+1.0%` vs `1102`), `maxContest <= 1` across all 7 scenarios. `drive_right_layup` animation scores improved (`move_readability 3→5`, `ball_hand 2→4`, `locomotion_feet 3→4`, `posture 4`). Critic verdict: **FAIL** (3/3 CI runs used — stopped per Rule #4).
+  - **Root causes exposed in Run 3 (`drive_right_layup_telemetry.json` `f84–f144`):**
+    1. `[blocker]` Instant frame-0 block → same-tick `BOARD!` → `0.75s` reset teleport: gather-time contest put Timor airborne `0.43 ft` from ball at `f90` (`z=6.75`); lowering `startZ` spawned the layup inside `check3DShotBlock` reach (`physics3d.ts:368`); `stepLooseRebound` (`game3d.ts:1665`) had no block pickup delay, triggering `phase='resetting'` + `BOARD!` at `f96` (`ball.z=3.08`) before the ball reached the rim, then teleporting at `f144`.
+    2. `[blocker]` Double-applied `jumpVel` (`game3d.ts:768-771`): `launchShot` ran `shooter.jumpVel = Math.max(shooter.jumpVel, 11.4)` mid-air even though early gather takeoff already set `jumpVel = 11.8` at `f84`, rocketing Josh to `z=4.39 ft` (53" vertical!).
+    3. `[major]` Unit test missed both regressions (did not assert `max(jumpZ) < 3.4` or no premature `resetting` before `f120`).
+- **Required approach change before CI Run #4 (or split):**
+  1. Only apply `shooter.jumpVel` in `launchShot` when `shooter.jumpZ === 0 && shooter.jumpVel === 0`.
+  2. Guard `check3DShotBlock` against zero-flight release-frame swats (`since >= 0.06s`) and add a loose-ball pickup cooldown after a block so a swat never becomes a same-tick `BOARD!`.
+  3. Extend `qa.test.ts`/`game3d.test.ts` to run `drive_right_layup` and assert `max(jumpZ) < 3.4`, no `phase === 'resetting'` before `f120`, and `maxContest <= 2`.
