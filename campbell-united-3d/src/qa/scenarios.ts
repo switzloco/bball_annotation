@@ -177,7 +177,7 @@ export const QA_SCENARIOS: QaScenario[] = [
       'Off-ball big (#16 Chris) sprints across the paint to set a low-post away screen. #44 Christian flashes off ' +
       'the screen across the lane to the ball-side block wide open, catches the entry pass from #31 Evan, ' +
       'and explodes vertically off two feet for a rim-rattling dunk.',
-    durationSec: 5,
+    durationSec: 5.5,
     venue: 'campbell_park',
     camera: 'broadcast_3d',
     userOffense: true,
@@ -188,12 +188,12 @@ export const QA_SCENARIOS: QaScenario[] = [
       e.startPossession(true);
       placeHandler(e, 30, 27);
     },
-    holds: [{ from: 2.35, to: 2.68, input: { shootHeld: true } }],
+    holds: [{ from: 2.95, to: 3.28, input: { shootHeld: true } }],
     taps: [
       { t: 0.2, input: { callPlayPressed: true } },
-      { t: 1.85, input: { passPressed: true } },
-      { t: 2.35, input: { shootJustPressed: true } },
-      { t: 2.68, input: { shootJustReleased: true } },
+      { t: 2.45, input: { passPressed: true } },
+      { t: 2.95, input: { shootJustPressed: true } },
+      { t: 3.28, input: { shootJustReleased: true } },
     ],
   },
 ];

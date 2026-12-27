@@ -548,7 +548,7 @@ export class Game3DEngine {
       screenerId: null,
       announcedOpen: false,
     };
-    this.offBallCooldown = 0.95;
+    this.offBallCooldown = homeHasBall ? 2.8 : 0.65;
     this.playTargetId = null;
     this.postSealGraceMap.clear();
   }
@@ -604,7 +604,7 @@ export class Game3DEngine {
       const { cutter, screener } = this.pickPostAwayActors(off, holder.id);
       cutterId = cutter?.id ?? null;
       screenerId = screener?.id ?? null;
-      duration = 3.6;
+      duration = 4.2;
       if (announceCallout && cutter) {
         this.pushCallout(
           'PLAY: POST AWAY!',
@@ -1575,6 +1575,9 @@ export class Game3DEngine {
     }
 
     const act = this.offBallAction;
+    if (this.ball.flightType === 'shot') {
+      this.playTargetId = null;
+    }
     if (act.type !== 'none') {
       act.elapsed += dt;
       if (act.elapsed >= act.duration) {
@@ -1582,7 +1585,7 @@ export class Game3DEngine {
         act.cutterId = null;
         act.screenerId = null;
         this.playTargetId = null;
-        this.offBallCooldown = 1.15;
+        this.offBallCooldown = isUserOffense ? 1.8 : 1.0;
         for (const p of off) {
           p.screenActive = false;
           if (p.moveType === 'screen') p.moveType = 'idle';
@@ -1617,12 +1620,17 @@ export class Game3DEngine {
       if (act.type === 'post_away') {
         const cutter = m.id === act.cutterId;
         const screener = m.id === act.screenerId;
+        const screenerObj = off.find((p) => p.id === act.screenerId);
         const screenSpotX = clamp(HOOP_X - bSide * 3.8, 12, 38);
         const screenSpotY = 9.0;
         const postTargetX = clamp(HOOP_X + bSide * 4.2, 16, 34);
         const postTargetY = 7.2;
+        const screenerDist = screenerObj
+          ? dist2D(screenerObj.pos, { x: screenSpotX, y: screenSpotY })
+          : 0;
+        const screenerReady = screenerDist < 3.8 || act.elapsed >= 1.65;
         if (cutter) {
-          if (act.elapsed < 0.95) {
+          if (!screenerReady && act.elapsed < 2.2) {
             targetX = clamp(HOOP_X - bSide * 8.2, 8, 42);
             targetY = 8.4;
             moveSpd = 10.5;
@@ -1630,9 +1638,9 @@ export class Game3DEngine {
           } else {
             targetX = postTargetX;
             targetY = postTargetY;
-            moveSpd = act.elapsed < 2.25 ? 13.4 : 9.0;
-            wantsCut = act.elapsed < 2.25;
-            if (act.elapsed >= 1.25) {
+            moveSpd = act.elapsed < 2.85 ? 13.4 : 9.0;
+            wantsCut = act.elapsed < 2.85;
+            if (!this.ball.inFlight && act.elapsed >= 1.6) {
               this.playTargetId = m.id;
               if (!act.announcedOpen && dist2D(m.pos, { x: postTargetX, y: postTargetY }) < 5.0) {
                 act.announcedOpen = true;
@@ -1646,11 +1654,11 @@ export class Game3DEngine {
             }
           }
         } else if (screener) {
-          if (act.elapsed < 2.15) {
+          if (act.elapsed < 2.9) {
             targetX = screenSpotX;
             targetY = screenSpotY;
-            moveSpd = 11.8;
-            wantsScreen = dist2D(m.pos, { x: screenSpotX, y: screenSpotY }) < 1.6 || act.elapsed >= 0.70;
+            moveSpd = 14.5;
+            wantsScreen = dist2D(m.pos, { x: screenSpotX, y: screenSpotY }) < 1.8;
           } else {
             targetX = clamp(HOOP_X - bSide * 12.5, 6, 44);
             targetY = 15.0;
@@ -1694,11 +1702,11 @@ export class Game3DEngine {
           if (act.elapsed >= 1.2 && act.elapsed < 2.7) this.playTargetId = m.id;
         }
       } else if (act.type === 'ball_screen' && m.id === act.screenerId) {
-        if (act.elapsed < 1.85) {
+        if (act.elapsed < 1.95) {
           targetX = clamp(holder.pos.x + (holder.activeDribbleHand === 'L' ? -2.4 : 2.4), 4, 46);
           targetY = clamp(holder.pos.y - 1.8, 6, 38);
-          moveSpd = 11.8;
-          wantsScreen = act.elapsed >= 0.60 || dist2D(m.pos, { x: targetX, y: targetY }) < 1.6;
+          moveSpd = 13.0;
+          wantsScreen = dist2D(m.pos, { x: targetX, y: targetY }) < 1.8;
         } else {
           targetX = clamp(HOOP_X + bSide * 2.5, 14, 36);
           targetY = 7.8;

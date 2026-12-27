@@ -81,10 +81,12 @@ describe('QA scenarios', () => {
       }
     }
 
-    // Post Away Screen for #44 Christian -> screen set, cross-paint cut, catch & vertical dunk score!
+    // Post Away Screen for #44 Christian -> screen set IN THE PAINT, cross-paint cut, catch & vertical dunk score!
     const pa = runScenario('post_away_christian').samples;
-    const chrisScreened = pa.some((s) => s.players.some((p) => p.id.includes('cu_16_chris') && p.mv === 'screen'));
-    expect(chrisScreened).toBe(true);
+    const chrisScreenedInPaint = pa.some((s) =>
+      s.players.some((p) => p.id.includes('cu_16_chris') && p.mv === 'screen' && p.x < 26)
+    );
+    expect(chrisScreenedInPaint).toBe(true);
     const christianSamples = pa.map((s) => s.players.find((p) => p.id.includes('cu_44_christian'))!);
     const minChrX = Math.min(...christianSamples.map((p) => p.x));
     const maxChrX = Math.max(...christianSamples.map((p) => p.x));
