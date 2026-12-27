@@ -14,6 +14,20 @@ Newest first. Every iteration (scheduled or manual) appends one entry:
 
 ---
 
+## 2026-12-27 00:58 — T-0110 + Full Sprint `dev` Build — merged (PASS)
+- Branch / preview: `studio/T-0110-possession-transitions` (`48318ef`) → `game-dev` (`5b6ceba`) → https://dev---campbell-united-3d-lkvqnsmcma-uc.a.run.app/?match=park_run&to=11&venue=park (0% traffic; live stays on 00007-4f8)
+- CI builds: `0c9c7d3c` (`t-0110`, 3 scen, critic PASS), **`aef7a00a-eb54-4fcd-8709-ba328a7b8acf`** (`dev`, all 8 scen, 10m27s, `gatesOk=True`, `0` errors) | Tests: **31/31** | CI draw calls: 886–1,088
+- **Full 8-scenario comparison (`e6478e2d` pre-sprint `dev` → `aef7a00a` post-sprint `dev`):**
+  - `posture`: `3.1 → 3.6 (+0.5)` (`drive_right_layup=5`)
+  - `locomotion_feet`: `2.8 → 3.0 (+0.2)` (`drive_right_layup=4, post_away_christian=4`)
+  - `ball_hand`: `3.1 → 3.4 (+0.3)` (`post_away_christian=6, drive_right_layup=5`)
+  - `move_readability`: `2.0 → 2.6 (+0.6)` (`drive_right_layup=6`)
+  - `contact`: `1.8 → 3.2 (+1.4)` (**all 8 scen `minPlayerDist`: `1.88–2.04 ft`**, up from `0.08 ft` worst!)
+  - `camera`: `4.8 → 5.2 (+0.4)` (`cpu_possession=6, idle_sizeup=6`)
+  - Note: raw Gemini `expectation_met` was `0/8` on `aef7a00a` (vs `1/5` on `T-0109` R3 `post_away_christian`).
+- What merged in this `/goal` sprint: `T-0101` (momentum locomotion + distance-driven strides), `T-0102` (capsule collision separation + body-up + avoidance steering), `T-0109` (fixed inverted `buildSkinnedLoftTube` winding killing pitch-black silhouettes, white/teal Park home kit, lifted toon/lighting, moved trees behind `broadcast_3d`, widened continuous off-axis portrait cameras), `T-0110` (smooth clear/check jog transitions with `maxSingleFrameStepFt <= 1.0` across all 8 scenarios).
+- Open follow-ups noted honestly: `T-0103` (physics-based shooting, remove `shouldMake`), `T-0104` (hand-bone release), `T-0107` (user defense slide footwork & direction), `T-0105` (mobile draw-call budget), plus two `T-0110` polish items (hold transition horizontal jog while `p.jumpZ > 0`; walk post-make grabber within reach before pickup/outlet pass instead of `4.19 ft` snap).
+
 ## 2026-12-27 00:29 — T-0109 — merged (SCOPED PASS)
 - Branch / preview: `studio/T-0109-camera-and-readability` (`f21086b`) → `game-dev` (`8e58948`) → https://t-0109---campbell-united-3d-lkvqnsmcma-uc.a.run.app/?match=park_run&to=11&venue=park (0% traffic; live stays on 00007-4f8)
 - CI builds: `efce50ec` (r1, FAIL — found inverted winding + narrow FOV), `a917ef32` (r2, FAIL — winding/UVs fixed, `camera 4.2→6.4`), `f063537d` (r3, 5 scen, 9m23s, SCOPED PASS) | Tests: 30/30 | CI draw calls: 913–1,088 (`hesi_blowby +19.5%` vs 764 from wider FOV `60→70` & outward winding exposing back/side geometry; zero new meshes/materials)
