@@ -13,6 +13,7 @@ export interface Touch3DState {
   stepbackPressed: boolean;
   passPressed: boolean;
   callScreenPressed: boolean;
+  callPlayPressed: boolean;
   blockPressed: boolean;
   stealPressed: boolean;
   switchDefPressed: boolean;
@@ -24,6 +25,8 @@ interface MobileTouchControls3DProps {
   phase: PossessionPhase;
   actionHint?: 'SHOOT' | 'LAYUP' | 'FLOATER' | 'DUNK';
   crossHint?: 'CROSS' | 'EURO' | 'SPIN';
+  playActive?: boolean;
+  hasOpenTarget?: boolean;
   onFirstInteract?: () => void;
 }
 
@@ -32,6 +35,8 @@ export function MobileTouchControls3D({
   phase,
   actionHint = 'SHOOT',
   crossHint = 'CROSS',
+  playActive = false,
+  hasOpenTarget = false,
   onFirstInteract,
 }: MobileTouchControls3DProps) {
   const padRef = useRef<HTMLDivElement>(null);
@@ -156,11 +161,26 @@ export function MobileTouchControls3D({
               <button
                 onPointerDown={() => {
                   onFirstInteract?.();
+                  touchRef.current.callPlayPressed = true;
+                }}
+                className={`h-8 rounded-full border px-2 text-[10px] font-extrabold active:scale-95 ${
+                  hasOpenTarget
+                    ? 'border-emerald-300 bg-emerald-500/85 text-slate-950 shadow shadow-emerald-950/60'
+                    : playActive
+                      ? 'border-emerald-400/75 bg-emerald-950/80 text-emerald-200'
+                      : 'border-emerald-400/55 bg-slate-950/70 text-emerald-200'
+                }`}
+              >
+                {hasOpenTarget ? 'OPEN!' : 'PLAY'}
+              </button>
+              <button
+                onPointerDown={() => {
+                  onFirstInteract?.();
                   touchRef.current.callScreenPressed = true;
                 }}
                 className="h-8 rounded-full border border-sky-400/55 bg-slate-950/70 px-2 text-[10px] font-extrabold text-sky-200 active:scale-95"
               >
-                SCREEN
+                SCRN
               </button>
               <button
                 onPointerDown={() => {

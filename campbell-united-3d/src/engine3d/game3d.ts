@@ -49,6 +49,7 @@ export const EMPTY_INPUT_3D: HumanInput3D = {
   passPressed: false,
   iconPassSlot: null,
   callScreenPressed: false,
+  callPlayPressed: false,
   blockPressed: false,
   stealPressed: false,
   switchDefPressed: false,
@@ -143,6 +144,27 @@ export class Game3DEngine {
   private shotReleasedAt = -10;
   private loosePickupCooldown = 0;
   private contestedShotMap = new Map<string, number>();
+  private offBallAction: {
+    type: 'none' | 'post_away' | 'backdoor_45' | 'pindown_flare' | 'ball_screen';
+    elapsed: number;
+    duration: number;
+    ballSide: 1 | -1;
+    cutterId: string | null;
+    screenerId: string | null;
+    announcedOpen: boolean;
+  } = {
+    type: 'none',
+    elapsed: 0,
+    duration: 0,
+    ballSide: 1,
+    cutterId: null,
+    screenerId: null,
+    announcedOpen: false,
+  };
+  private offBallCooldown = 0.95;
+  private offBallCycleIdx = 0;
+  private playTargetId: string | null = null;
+  private postSealGraceMap = new Map<string, number>();
 
   constructor(opts: {
     lineup: RosterPlayer[];
@@ -517,6 +539,125 @@ export class Game3DEngine {
     this.euroBonusActive = false;
     this.loosePickupCooldown = 0;
     this.contestedShotMap.clear();
+    this.offBallAction = {
+      type: 'none',
+      elapsed: 0,
+      duration: 0,
+      ballSide: 1,
+      cutterId: null,
+      screenerId: null,
+      announcedOpen: false,
+    };
+    this.offBallCooldown = 0.95;
+    this.playTargetId = null;
+    this.postSealGraceMap.clear();
+  }
+
+  getPlayTargetId(): string | null {
+    return this.playTargetId;
+  }
+
+  private pickPostAwayActors(
+    off: CourtPlayer3D[],
+    holderId: string | null
+  ): { cutter: CourtPlayer3D | null; screener: CourtPlayer3D | null } {
+    const elig = off.filter((p) => p.id !== holderId);
+    if (elig.length === 0) return { cutter: null, screener: null };
+    const christian = elig.find((p) => p.roster.id.includes('cu_44_christian'));
+    const cutter =
+      christian ??
+      [...elig].sort(
+        (a, b) =>
+          b.roster.attributes.driveFinish +
+          b.roster.attributes.speed * 0.25 -
+          (a.roster.attributes.driveFinish + a.roster.attributes.speed * 0.25)
+      )[0];
+    const rest = elig.filter((p) => p.id !== cutter.id);
+    const screener =
+      rest.length > 0
+        ? [...rest].sort(
+            (a, b) =>
+              b.roster.attributes.rebounding +
+              b.roster.attributes.interiorDef -
+              (a.roster.attributes.rebounding + a.roster.attributes.interiorDef)
+          )[0]
+        : null;
+    return { cutter, screener };
+  }
+
+  private startOffBallAction(
+    type: 'post_away' | 'backdoor_45' | 'pindown_flare' | 'ball_screen',
+    off: CourtPlayer3D[],
+    holder: CourtPlayer3D,
+    announceCallout: boolean
+  ): void {
+    for (const p of off) {
+      p.screenActive = false;
+      if (p.moveType === 'screen') p.moveType = 'idle';
+    }
+    const ballSide: 1 | -1 = holder.pos.x >= HOOP_X - 1.5 ? 1 : -1;
+    let cutterId: string | null = null;
+    let screenerId: string | null = null;
+    let duration = 3.0;
+
+    if (type === 'post_away') {
+      const { cutter, screener } = this.pickPostAwayActors(off, holder.id);
+      cutterId = cutter?.id ?? null;
+      screenerId = screener?.id ?? null;
+      duration = 3.6;
+      if (announceCallout && cutter) {
+        this.pushCallout(
+          'PLAY: POST AWAY!',
+          '#34d399',
+          { x: cutter.pos.x, y: cutter.pos.y, z: 7.8 },
+          `Screen for #${cutter.roster.jersey} ${cutter.roster.shortName}`
+        );
+      }
+    } else if (type === 'backdoor_45') {
+      const weakWing = off.find((p) => p.id !== holder.id && (ballSide > 0 ? p.slotIndex === 2 : p.slotIndex === 1))
+        ?? off.find((p) => p.id !== holder.id);
+      cutterId = weakWing?.id ?? null;
+      duration = 2.7;
+    } else if (type === 'pindown_flare') {
+      const weakBig = off.find((p) => p.id !== holder.id && (ballSide > 0 ? p.slotIndex === 3 : p.slotIndex === 4))
+        ?? off.find((p) => p.id !== holder.id);
+      const weakWing = off.find((p) => p.id !== holder.id && p.id !== weakBig?.id && (ballSide > 0 ? p.slotIndex === 2 : p.slotIndex === 1))
+        ?? off.find((p) => p.id !== holder.id && p.id !== weakBig?.id);
+      screenerId = weakBig?.id ?? null;
+      cutterId = weakWing?.id ?? null;
+      duration = 2.9;
+      if (announceCallout) {
+        this.pushCallout('PLAY: PIN-DOWN!', '#38bdf8', { x: holder.pos.x, y: holder.pos.y, z: 7.6 });
+      }
+    } else if (type === 'ball_screen') {
+      const big = off[4].id !== holder.id ? off[4] : off.find((p) => p.id !== holder.id) ?? null;
+      screenerId = big?.id ?? null;
+      duration = 3.0;
+      if (announceCallout && big) {
+        this.pushCallout('SCREEN!', '#38bdf8', { x: big.pos.x, y: big.pos.y, z: 7.5 });
+      }
+    }
+
+    this.playTargetId = null;
+    this.offBallAction = {
+      type,
+      elapsed: 0,
+      duration,
+      ballSide,
+      cutterId,
+      screenerId,
+      announcedOpen: false,
+    };
+  }
+
+  private getActivePlayLabel(): string {
+    switch (this.offBallAction.type) {
+      case 'post_away': return 'POST AWAY';
+      case 'backdoor_45': return '45 CUT';
+      case 'pindown_flare': return 'PIN-DOWN';
+      case 'ball_screen': return 'SCREEN';
+      default: return '';
+    }
   }
 
   private pushCallout(text: string, color: string, pos: { x: number; y: number; z: number }, subtext?: string): void {
@@ -600,12 +741,26 @@ export class Game3DEngine {
     const dotToHoop =
       speed > 0.5 && dFt > 0.5 ? (moveVel.x * dxH + moveVel.y * dyH) / (speed * dFt) : 0;
 
+    const defenders = this.getDefensiveTeam();
+    let nearestDefDist = Infinity;
+    for (const d of defenders) {
+      if (d.frozenTimer > 0) continue;
+      const dd = dist2D(shooter.pos, d.pos);
+      if (dd < nearestDefDist) nearestDefDist = dd;
+    }
+    const verticalPostBoom =
+      shooter.roster.attributes.driveFinish >= 88 &&
+      dFt <= 6.8 &&
+      nearestDefDist >= 2.9 &&
+      (speed <= 3.0 || dotToHoop > 0.12);
+
     if (
-      dFt <= 8.8 &&
-      dotToHoop > 0.40 &&
-      speed > 7.2 &&
-      (sprinting || shooter.roster.biometrics.heightInches >= 75) &&
-      (shooter.roster.biometrics.heightInches >= 73 || shooter.roster.attributes.driveFinish >= 84)
+      verticalPostBoom ||
+      (dFt <= 8.8 &&
+        dotToHoop > 0.40 &&
+        speed > 7.2 &&
+        (sprinting || shooter.roster.biometrics.heightInches >= 75) &&
+        (shooter.roster.biometrics.heightInches >= 73 || shooter.roster.attributes.driveFinish >= 84))
     ) {
       return 'dunk';
     }
@@ -695,7 +850,10 @@ export class Game3DEngine {
       shooter.pos.y >= BACKBOARD_Y + 0.8;
 
     if (resolvedType === 'dunk' && shouldMake) {
-      // Ferocious straight-down slam through the rim cylinder!
+      // Ferocious straight-down slam cleanly through the center of the rim cylinder!
+      start.x = HOOP_X + (start.x - HOOP_X) * 0.12;
+      start.y = HOOP_Y + (start.y - HOOP_Y) * 0.12;
+      start.z = RIM_Z + 0.55;
       vel = {
         x: (HOOP_X - start.x) * 4.5,
         y: (HOOP_Y - start.y) * 4.5,
@@ -774,8 +932,13 @@ export class Game3DEngine {
     this.ball.blockChecked = false;
 
     if (shooter.jumpZ <= 0.05 && shooter.jumpVel <= 0) {
-      shooter.jumpVel =
-        resolvedType === 'dunk' ? 13.8 : resolvedType === 'layup' ? 11.4 : resolvedType === 'floater' ? 9.8 : 9.2;
+      const boomDunk =
+        resolvedType === 'dunk' &&
+        shooter.roster.biometrics.heightInches <= 75 &&
+        shooter.roster.attributes.driveFinish >= 88;
+      shooter.jumpVel = boomDunk
+        ? 13.8
+        : resolvedType === 'dunk' ? 13.2 : resolvedType === 'layup' ? 11.4 : resolvedType === 'floater' ? 9.8 : 9.2;
     }
     shooter.moveType = resolvedType;
     shooter.moveDuration = resolvedType === 'dunk' ? 0.68 : 0.72;
@@ -833,6 +996,9 @@ export class Game3DEngine {
     passer.moveTimer = 0.28;
     this.lastPasserId = passer.id;
     this.passCountThisPossession += 1;
+    if (target.id === this.playTargetId) {
+      this.postSealGraceMap.set(target.id, 1.35);
+    }
     this.soundQueue.push({ type: 'pass', intensity: 0.9 });
   }
 
@@ -844,6 +1010,11 @@ export class Game3DEngine {
     if (this.assistTimer > 0) this.assistTimer = Math.max(0, this.assistTimer - dt);
     if (this.autoMoveCooldown > 0) this.autoMoveCooldown = Math.max(0, this.autoMoveCooldown - dt);
     if (this.loosePickupCooldown > 0) this.loosePickupCooldown = Math.max(0, this.loosePickupCooldown - dt);
+    for (const [id, rem] of this.postSealGraceMap.entries()) {
+      const next = rem - dt;
+      if (next <= 0) this.postSealGraceMap.delete(id);
+      else this.postSealGraceMap.set(id, next);
+    }
     if (this.shotMeter.feedbackTimer > 0) {
       this.shotMeter.feedbackTimer = Math.max(0, this.shotMeter.feedbackTimer - dt);
     }
@@ -1202,17 +1373,16 @@ export class Game3DEngine {
         this.soundQueue.push({ type: 'squeak', intensity: 1 });
       }
 
+      if (input.callPlayPressed) {
+        if (this.offBallAction.type === 'post_away' && this.offBallAction.elapsed < 2.2) {
+          this.startOffBallAction('pindown_flare', off, active, true);
+        } else {
+          this.startOffBallAction('post_away', off, active, true);
+        }
+      }
+
       if (input.callScreenPressed) {
-        const big = off[4];
-        big.screenActive = true;
-        big.moveType = 'screen';
-        big.moveTimer = 2.6;
-        const sx = HOOP_X - active.pos.x;
-        const sy = HOOP_Y - active.pos.y;
-        const len = Math.max(1, Math.hypot(sx, sy));
-        big.pos.x = clamp(active.pos.x + (sx / len) * 2.6 + (active.activeDribbleHand === 'L' ? -2.2 : 2.2), 3, COURT_WIDTH - 3);
-        big.pos.y = clamp(active.pos.y + (sy / len) * 2.6, 3, COURT_LENGTH - 3);
-        this.pushCallout('SCREEN!', '#38bdf8', { x: big.pos.x, y: big.pos.y, z: 7.5 });
+        this.startOffBallAction('ball_screen', off, active, true);
       }
 
       // Pass (smart or icon tap)
@@ -1226,7 +1396,8 @@ export class Game3DEngine {
           const d = dist2D(active.pos, m.pos);
           const dirBonus = mag > 0.2 ? ((m.pos.x - active.pos.x) * input.moveX + (m.pos.y - active.pos.y) * input.moveY) / Math.max(1, d) * 6 : 0;
           const ev = this.evaluateShot(m, def);
-          const score = ev.makeProb * 10 + dirBonus - d * 0.08;
+          const playBonus = m.id === this.playTargetId && ev.contestPct < 45 ? 9.0 : 0;
+          const score = ev.makeProb * 10 + dirBonus + playBonus - d * 0.08;
           if (score > bestScore) {
             bestScore = score;
             best = m;
@@ -1264,9 +1435,17 @@ export class Game3DEngine {
 
         // Compute ideal moving takeoff spot toward the hoop (keep wing glass angle & in front of backboard!)
         if (shotType === 'layup' || shotType === 'dunk') {
+          const boomDunk =
+            shotType === 'dunk' &&
+            active.roster.biometrics.heightInches <= 75 &&
+            active.roster.attributes.driveFinish >= 88;
           this.shotGlideTarget = {
-            x: clamp(HOOP_X + this.activeShotMoveDir * (shotType === 'dunk' ? 0.9 : 2.5), 18, 32),
-            y: clamp(Math.min(active.pos.y, HOOP_Y + (shotType === 'dunk' ? 1.5 : 2.2)), BACKBOARD_Y + 0.85, 11.5),
+            x: clamp(HOOP_X + this.activeShotMoveDir * (boomDunk ? 0.75 : shotType === 'dunk' ? 0.9 : 2.5), 18, 32),
+            y: clamp(
+              boomDunk ? HOOP_Y + 1.2 : Math.min(active.pos.y, HOOP_Y + (shotType === 'dunk' ? 1.5 : 2.2)),
+              BACKBOARD_Y + 0.85,
+              11.5
+            ),
           };
         } else if (shotType === 'floater') {
           const dH = Math.max(1, Math.hypot(HOOP_X - active.pos.x, HOOP_Y - active.pos.y));
@@ -1307,8 +1486,13 @@ export class Game3DEngine {
         // Trigger early soaring takeoff so driver is airborne before release!
         const takeoffAt = this.activeShotType === 'layup' || this.activeShotType === 'dunk' ? 0.08 : 0.24;
         if (this.shotMeter.progress >= takeoffAt && active.jumpZ === 0 && active.jumpVel === 0) {
-          active.jumpVel =
-            this.activeShotType === 'dunk' ? 14.2 : this.activeShotType === 'layup' ? 11.8 : 9.4;
+          const boomDunk =
+            this.activeShotType === 'dunk' &&
+            active.roster.biometrics.heightInches <= 75 &&
+            active.roster.attributes.driveFinish >= 88;
+          active.jumpVel = boomDunk
+            ? 13.8
+            : this.activeShotType === 'dunk' ? 13.2 : this.activeShotType === 'layup' ? 11.8 : 9.4;
         }
       } else {
         active.vel.x *= 0.78;
@@ -1340,32 +1524,237 @@ export class Game3DEngine {
       }
     }
 
-    // 3. Off-ball offense spacing & cuts
-    for (let i = 0; i < off.length; i++) {
-      const m = off[i];
-      if (m.id === active.id || m.screenActive) continue;
-      const target = OFFENSE_SPOTS[i];
-      const dx = target.x - m.pos.x;
-      const dy = target.y - m.pos.y;
-      const d = Math.hypot(dx, dy);
-      if (d > 1.2) {
-        const sp = 7.5;
-        m.vel.x = (dx / d) * sp;
-        m.vel.y = (dy / d) * sp;
-        m.pos.x += m.vel.x * dt;
-        m.pos.y += m.vel.y * dt;
-        m.stridePhase += dt * 7.5;
-        m.bodyFacing = Math.atan2(m.vel.x, m.vel.y);
-      } else {
-        m.vel.x *= 0.72;
-        m.vel.y *= 0.72;
-        m.bodyFacing = Math.atan2(HOOP_X - m.pos.x, HOOP_Y - m.pos.y);
-      }
-      m.facing = Math.atan2(HOOP_X - m.pos.x, HOOP_Y - m.pos.y);
-    }
+    // 3. Coordinated off-ball motion offense & screens
+    this.stepOffBallOffense(off, def, active, dt, true);
 
     // 4. AI Defenders
     this.stepAIDefenders(def, off, dt);
+  }
+
+  private stepOffBallOffense(
+    off: CourtPlayer3D[],
+    _def: CourtPlayer3D[],
+    holder: CourtPlayer3D,
+    dt: number,
+    isUserOffense: boolean
+  ): void {
+    const holderSpeed = Math.hypot(holder.vel.x, holder.vel.y);
+    const holderRimDist = Math.hypot(holder.pos.x - HOOP_X, holder.pos.y - HOOP_Y);
+    const dotDrive =
+      holderSpeed > 1
+        ? (holder.vel.x * (HOOP_X - holder.pos.x) + holder.vel.y * (HOOP_Y - holder.pos.y)) /
+          (holderSpeed * Math.max(1, holderRimDist))
+        : 0;
+    const handlerDrivingPaint =
+      (holderSpeed > 6.5 && dotDrive > 0.35 && holderRimDist < 19.0) ||
+      (isUserOffense && this.shotMeter.active);
+
+    if (this.offBallAction.type === 'none' && !this.ball.inFlight) {
+      if (!handlerDrivingPaint) {
+        this.offBallCooldown -= dt;
+        if (this.offBallCooldown <= 0) {
+          const hasChristian = off.some((p) => p.roster.id.includes('cu_44_christian'));
+          const seq: ('post_away' | 'pindown_flare' | 'backdoor_45')[] = hasChristian
+            ? ['post_away', 'pindown_flare', 'post_away', 'backdoor_45']
+            : ['post_away', 'backdoor_45', 'pindown_flare'];
+          const next = seq[this.offBallCycleIdx % seq.length];
+          this.offBallCycleIdx += 1;
+          this.startOffBallAction(next, off, holder, false);
+        }
+      }
+    } else if (
+      this.offBallAction.type !== 'none' &&
+      this.offBallAction.type !== 'ball_screen' &&
+      handlerDrivingPaint &&
+      this.offBallAction.elapsed < 0.5
+    ) {
+      this.offBallAction.type = 'none';
+      this.playTargetId = null;
+      this.offBallCooldown = 0.85;
+      for (const p of off) p.screenActive = false;
+    }
+
+    const act = this.offBallAction;
+    if (act.type !== 'none') {
+      act.elapsed += dt;
+      if (act.elapsed >= act.duration) {
+        act.type = 'none';
+        act.cutterId = null;
+        act.screenerId = null;
+        this.playTargetId = null;
+        this.offBallCooldown = 1.15;
+        for (const p of off) {
+          p.screenActive = false;
+          if (p.moveType === 'screen') p.moveType = 'idle';
+        }
+      }
+    }
+
+    const bSide = act.ballSide;
+    const spacers = off.filter(
+      (p) => p.id !== holder.id && p.id !== act.cutterId && p.id !== act.screenerId
+    );
+
+    for (let i = 0; i < off.length; i++) {
+      const m = off[i];
+      if (m.id === holder.id) continue;
+
+      const base = OFFENSE_SPOTS[i];
+      let targetX = clamp(
+        base.x + (holder.pos.x - HOOP_X) * 0.14 + Math.sin(this.simTime * 1.35 + i * 1.9) * 1.4,
+        3.0,
+        COURT_WIDTH - 3.0
+      );
+      let targetY = clamp(
+        base.y + (handlerDrivingPaint ? -1.4 : 0) + Math.cos(this.simTime * 1.1 + i * 2.1) * 1.1,
+        5.0,
+        33.5
+      );
+      let moveSpd = 6.8;
+      let wantsScreen = false;
+      let wantsCut = false;
+
+      if (act.type === 'post_away') {
+        const cutter = m.id === act.cutterId;
+        const screener = m.id === act.screenerId;
+        const screenSpotX = clamp(HOOP_X - bSide * 3.8, 12, 38);
+        const screenSpotY = 9.0;
+        const postTargetX = clamp(HOOP_X + bSide * 4.2, 16, 34);
+        const postTargetY = 7.2;
+        if (cutter) {
+          if (act.elapsed < 0.95) {
+            targetX = clamp(HOOP_X - bSide * 8.2, 8, 42);
+            targetY = 8.4;
+            moveSpd = 10.5;
+            wantsCut = true;
+          } else {
+            targetX = postTargetX;
+            targetY = postTargetY;
+            moveSpd = act.elapsed < 2.25 ? 13.4 : 9.0;
+            wantsCut = act.elapsed < 2.25;
+            if (act.elapsed >= 1.25) {
+              this.playTargetId = m.id;
+              if (!act.announcedOpen && dist2D(m.pos, { x: postTargetX, y: postTargetY }) < 5.0) {
+                act.announcedOpen = true;
+                this.pushCallout(
+                  `#${m.roster.jersey} POST OPEN!`,
+                  '#34d399',
+                  { x: m.pos.x, y: m.pos.y, z: 7.8 },
+                  'Post Away Seal'
+                );
+              }
+            }
+          }
+        } else if (screener) {
+          if (act.elapsed < 2.15) {
+            targetX = screenSpotX;
+            targetY = screenSpotY;
+            moveSpd = 11.8;
+            wantsScreen = dist2D(m.pos, { x: screenSpotX, y: screenSpotY }) < 1.6 || act.elapsed >= 0.70;
+          } else {
+            targetX = clamp(HOOP_X - bSide * 12.5, 6, 44);
+            targetY = 15.0;
+            moveSpd = 9.6;
+          }
+        } else {
+          const sIdx = spacers.indexOf(m);
+          targetX = clamp(HOOP_X + (sIdx === 0 ? bSide * 18.0 : -bSide * 17.0), 4.5, 45.5);
+          targetY = sIdx === 0 ? 24.5 : 25.0;
+          moveSpd = 7.4;
+        }
+      } else if (act.type === 'backdoor_45') {
+        if (m.id === act.cutterId) {
+          if (act.elapsed < 1.35) {
+            targetX = clamp(HOOP_X - bSide * 3.0, 14, 36);
+            targetY = 7.6;
+            moveSpd = 12.6;
+            wantsCut = true;
+            this.playTargetId = m.id;
+          } else {
+            targetX = clamp(HOOP_X - bSide * 19.5, 4.0, 46.0);
+            targetY = 8.0;
+            moveSpd = 9.6;
+          }
+        } else if (i === (bSide > 0 ? 3 : 4)) {
+          targetX = clamp(HOOP_X - bSide * 16.0, 4.5, 45.5);
+          targetY = 23.5;
+          moveSpd = 7.8;
+        }
+      } else if (act.type === 'pindown_flare') {
+        if (m.id === act.screenerId) {
+          targetX = clamp(HOOP_X - bSide * 12.0, 6, 44);
+          targetY = 15.2;
+          moveSpd = 10.6;
+          wantsScreen = act.elapsed >= 0.65 && act.elapsed < 1.85;
+        } else if (m.id === act.cutterId) {
+          targetX = clamp(HOOP_X - bSide * 15.5, 5, 45);
+          targetY = 24.8;
+          moveSpd = 11.4;
+          wantsCut = act.elapsed < 2.1;
+          if (act.elapsed >= 1.2 && act.elapsed < 2.7) this.playTargetId = m.id;
+        }
+      } else if (act.type === 'ball_screen' && m.id === act.screenerId) {
+        if (act.elapsed < 1.85) {
+          targetX = clamp(holder.pos.x + (holder.activeDribbleHand === 'L' ? -2.4 : 2.4), 4, 46);
+          targetY = clamp(holder.pos.y - 1.8, 6, 38);
+          moveSpd = 11.8;
+          wantsScreen = act.elapsed >= 0.60 || dist2D(m.pos, { x: targetX, y: targetY }) < 1.6;
+        } else {
+          targetX = clamp(HOOP_X + bSide * 2.5, 14, 36);
+          targetY = 7.8;
+          moveSpd = 12.2;
+          wantsCut = true;
+          this.playTargetId = m.id;
+        }
+      }
+
+      m.screenActive = wantsScreen;
+      const dx = targetX - m.pos.x;
+      const dy = targetY - m.pos.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 0.45 && !wantsScreen) {
+        m.vel.x = (dx / d) * moveSpd;
+        m.vel.y = (dy / d) * moveSpd;
+        m.pos.x = clamp(m.pos.x + m.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
+        m.pos.y = clamp(m.pos.y + m.vel.y * dt, 4.2, COURT_LENGTH - 1.8);
+        m.stridePhase += dt * (moveSpd * 0.85);
+        m.bodyFacing = Math.atan2(m.vel.x, m.vel.y);
+        if (m.moveTimer <= 0) m.moveType = d > 2.2 && moveSpd >= 11 ? 'cut' : 'idle';
+      } else {
+        m.vel.x *= 0.72;
+        m.vel.y *= 0.72;
+        m.bodyFacing = Math.atan2(holder.pos.x - m.pos.x, holder.pos.y - m.pos.y);
+        if (wantsScreen) m.moveType = 'screen';
+        else if (wantsCut) m.moveType = 'cut';
+        else if (m.moveTimer <= 0 && m.moveType === 'screen') m.moveType = 'idle';
+      }
+      m.facing = Math.atan2(HOOP_X - m.pos.x, HOOP_Y - m.pos.y);
+    }
+  }
+
+  private applyScreenImpedance(
+    d: CourtPlayer3D,
+    targetOff: CourtPlayer3D,
+    off: CourtPlayer3D[]
+  ): number {
+    if ((this.postSealGraceMap.get(targetOff.id) ?? 0) > 0) return 0.32;
+    let slow = 1.0;
+    for (const s of off) {
+      if (!s.screenActive || s.id === targetOff.id) continue;
+      const dx = d.pos.x - s.pos.x;
+      const dy = d.pos.y - s.pos.y;
+      const distS = Math.hypot(dx, dy);
+      if (distS < 3.4) {
+        slow = Math.min(slow, 0.18);
+        if (distS < 2.05) {
+          const nx = distS > 0.01 ? dx / distS : 1;
+          const ny = distS > 0.01 ? dy / distS : 0;
+          d.pos.x = clamp(s.pos.x + nx * 2.05, 1.8, COURT_WIDTH - 1.8);
+          d.pos.y = clamp(s.pos.y + ny * 2.05, 4.2, COURT_LENGTH - 1.8);
+        }
+      }
+    }
+    return slow;
   }
 
   private stepUserDefense(dt: number, input: HumanInput3D): void {
@@ -1456,11 +1845,12 @@ export class Game3DEngine {
       const my = ty - d.pos.y;
       const md = Math.hypot(mx, my);
       if (md > 0.6) {
-        d.vel.x = (mx / md) * 8.5;
-        d.vel.y = (my / md) * 8.5;
+        const spdMult = this.applyScreenImpedance(d, targetOff, off);
+        d.vel.x = (mx / md) * 8.5 * spdMult;
+        d.vel.y = (my / md) * 8.5 * spdMult;
         d.pos.x += d.vel.x * dt;
         d.pos.y += d.vel.y * dt;
-        d.stridePhase += dt * 7;
+        d.stridePhase += dt * 7 * spdMult;
       } else {
         d.vel.x *= 0.7;
         d.vel.y *= 0.7;
@@ -1470,32 +1860,8 @@ export class Game3DEngine {
     }
     this.stepAIShotContests(def, activeDef.id);
 
-    // Off-ball CPU spacing & wing cuts so the offense feels alive!
-    for (let i = 0; i < off.length; i++) {
-      const m = off[i];
-      if (m.id === holder.id) continue;
-      const base = OFFENSE_SPOTS[i];
-      const wobbleX = Math.sin(this.simTime * 0.9 + i * 1.7) * 2.8;
-      const wobbleY = Math.cos(this.simTime * 0.75 + i * 2.1) * 2.2;
-      const tx = clamp(base.x + wobbleX, 3.0, COURT_WIDTH - 3.0);
-      const ty = clamp(base.y + wobbleY, 5.0, 33.5);
-      const ox = tx - m.pos.x;
-      const oy = ty - m.pos.y;
-      const od = Math.hypot(ox, oy);
-      if (od > 0.8) {
-        m.vel.x = (ox / od) * 6.4;
-        m.vel.y = (oy / od) * 6.4;
-        m.pos.x += m.vel.x * dt;
-        m.pos.y += m.vel.y * dt;
-        m.stridePhase += dt * 6.5;
-        m.bodyFacing = Math.atan2(m.vel.x, m.vel.y);
-      } else {
-        m.vel.x *= 0.72;
-        m.vel.y *= 0.72;
-        m.bodyFacing = Math.atan2(HOOP_X - m.pos.x, HOOP_Y - m.pos.y);
-      }
-      m.facing = Math.atan2(HOOP_X - m.pos.x, HOOP_Y - m.pos.y);
-    }
+    // Coordinated CPU off-ball motion offense & screens
+    this.stepOffBallOffense(off, def, holder, dt, false);
 
     // AI Opponent Offense attacks with live hesis, crossovers & drive-and-kick passing reads!
     if (!this.ball.inFlight) {
@@ -1563,6 +1929,13 @@ export class Game3DEngine {
       }
       holder.facing = Math.atan2(HOOP_X - holder.pos.x, HOOP_Y - holder.pos.y);
 
+      if (this.playTargetId && this.passCountThisPossession < 4) {
+        const pt = off.find((p) => p.id === this.playTargetId && p.id !== holder.id);
+        if (pt) {
+          const minD = Math.min(...def.map((dd) => dist2D(pt.pos, dd.pos)));
+          if (minD >= 3.6) this.aiDecisionTimer = Math.min(this.aiDecisionTimer, 0.25);
+        }
+      }
       if (this.aiDecisionTimer <= 0) {
         const holderEv = this.evaluateShot(holder, def);
         let bestMate: CourtPlayer3D | null = null;
@@ -1570,15 +1943,24 @@ export class Game3DEngine {
         for (const m of off) {
           if (m.id === holder.id) continue;
           const evM = this.evaluateShot(m, def);
-          if (evM.makeProb > bestMateEv.makeProb) {
+          const isPlayOpen =
+            m.id === this.playTargetId &&
+            Math.min(...def.map((dd) => dist2D(m.pos, dd.pos))) >= 3.6;
+          if (isPlayOpen || evM.makeProb > bestMateEv.makeProb) {
             bestMate = m;
             bestMateEv = evM;
+            if (isPlayOpen) break;
           }
         }
+        const hitOpenPlay =
+          bestMate !== null &&
+          bestMate.id === this.playTargetId &&
+          Math.min(...def.map((dd) => dist2D(bestMate.pos, dd.pos))) >= 3.6;
         if (
           bestMate &&
           this.passCountThisPossession < 4 &&
-          (bestMateEv.makeProb > holderEv.makeProb + 0.09 ||
+          (hitOpenPlay ||
+            bestMateEv.makeProb > holderEv.makeProb + 0.09 ||
             (holderEv.contestPct >= 48 && bestMateEv.contestPct < 28))
         ) {
           this.initiatePass(holder, bestMate);
@@ -1732,12 +2114,13 @@ export class Game3DEngine {
       const my = ty - d.pos.y;
       const md = Math.hypot(mx, my);
       if (md > 0.5) {
-        const sp = 7.4 + (d.roster.attributes.speed - 65) * 0.08;
+        const spdMult = this.applyScreenImpedance(d, targetOff, off);
+        const sp = (7.4 + (d.roster.attributes.speed - 65) * 0.08) * spdMult;
         d.vel.x = (mx / md) * sp;
         d.vel.y = (my / md) * sp;
         d.pos.x += d.vel.x * dt;
         d.pos.y += d.vel.y * dt;
-        d.stridePhase += dt * 7.5;
+        d.stridePhase += dt * 7.5 * spdMult;
       } else {
         d.vel.x *= 0.72;
         d.vel.y *= 0.72;
@@ -1913,6 +2296,11 @@ export class Game3DEngine {
         this.ball.flightType = 'none';
         targetP.catchAndShootTimer = 1.6;
         this.assistTimer = 4.5;
+        if (targetP.id === this.playTargetId) {
+          this.offBallAction.type = 'none';
+          this.playTargetId = null;
+          this.offBallCooldown = 1.4;
+        }
         // CRITICAL: Only move user control on user-team passes; never hijack control on CPU passes!
         if (targetP.id.startsWith('home_')) {
           this.controlledPlayerId = targetP.id;
@@ -2079,6 +2467,8 @@ export class Game3DEngine {
       controlledStamina: Math.round(active.stamina),
       controlledRhythm: active.rhythmCombo,
       controlledRoleText: this.userHasBallTeam ? 'OFFENSE' : 'DEFENSE',
+      activePlayLabel: this.getActivePlayLabel(),
+      playTargetId: this.playTargetId,
       actionHint:
         this.userHasBallTeam
           ? this.classifyShotType(active, active.vel, Math.hypot(active.vel.x, active.vel.y) > 12.2) === 'jumpshot' ||

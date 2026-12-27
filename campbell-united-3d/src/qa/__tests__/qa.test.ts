@@ -80,5 +80,22 @@ describe('QA scenarios', () => {
         expect(contesters).toBeLessThanOrEqual(2);
       }
     }
+
+    // Post Away Screen for #44 Christian -> screen set, cross-paint cut, catch & vertical dunk score!
+    const pa = runScenario('post_away_christian').samples;
+    const chrisScreened = pa.some((s) => s.players.some((p) => p.id.includes('cu_16_chris') && p.mv === 'screen'));
+    expect(chrisScreened).toBe(true);
+    const christianSamples = pa.map((s) => s.players.find((p) => p.id.includes('cu_44_christian'))!);
+    const minChrX = Math.min(...christianSamples.map((p) => p.x));
+    const maxChrX = Math.max(...christianSamples.map((p) => p.x));
+    const minChrY = Math.min(...christianSamples.map((p) => p.y));
+    expect(minChrX).toBeLessThan(20);
+    expect(maxChrX).toBeGreaterThan(27);
+    expect(minChrY).toBeLessThan(10);
+    const christianDunked = christianSamples.some((p) => p.mv === 'dunk');
+    const maxChrZ = Math.max(...christianSamples.map((p) => p.z));
+    expect(christianDunked).toBe(true);
+    expect(maxChrZ).toBeGreaterThanOrEqual(2.7);
+    expect(Math.max(...pa.map((s) => s.score[0]))).toBeGreaterThan(0);
   });
 });

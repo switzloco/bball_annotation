@@ -630,7 +630,8 @@ export class PlayerRig3D {
     isUserDefense: boolean,
     showNameplates = true,
     dt = 0.016,
-    simTime = 0
+    simTime = 0,
+    isPlayTarget = false
   ): void {
     const wp = courtToWorld(state.pos.x, state.pos.y, state.jumpZ);
     this.root.position.copy(wp);
@@ -642,10 +643,16 @@ export class PlayerRig3D {
     (this.contactShadowMesh.material as THREE.MeshBasicMaterial).opacity = jumpFactor * 0.9;
 
     this.ringMesh.position.y = -state.jumpZ + 0.055;
-    this.ringMesh.visible = isControlled || hasBall;
+    this.ringMesh.visible = isControlled || hasBall || isPlayTarget;
     if (this.ringMesh.visible) {
       const mat = this.ringMesh.material as THREE.MeshBasicMaterial;
-      mat.color.set(isControlled ? (isUserDefense ? '#22d3ee' : '#facc15') : '#ffffff');
+      mat.color.set(
+        isControlled
+          ? isUserDefense ? '#22d3ee' : '#facc15'
+          : isPlayTarget && !hasBall
+            ? '#34d399'
+            : '#ffffff'
+      );
     }
 
     if (this.nameSprite) {

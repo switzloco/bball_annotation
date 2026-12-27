@@ -278,6 +278,7 @@ export interface HumanInput3D {
   passPressed: boolean;
   iconPassSlot: number | null;
   callScreenPressed: boolean;
+  callPlayPressed?: boolean;
   blockPressed: boolean;
   stealPressed: boolean;
   switchDefPressed: boolean;
@@ -300,6 +301,8 @@ export interface GameTelemetry3D {
   controlledStamina: number;
   controlledRhythm: number;
   controlledRoleText: string;
+  activePlayLabel?: string;
+  playTargetId?: string | null;
   actionHint: 'SHOOT' | 'LAYUP' | 'FLOATER' | 'DUNK';
   crossHint: 'CROSS' | 'EURO' | 'SPIN';
   distanceFt: number;
