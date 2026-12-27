@@ -14,6 +14,19 @@ Newest first. Every iteration (scheduled or manual) appends one entry:
 
 ---
 
+## 2026-12-26 19:50 — T-0202 — merged (conditional PASS; dev preview updating)
+- Branch / preview: `studio/T-0202-post-away-and-offball-ai` (`bfac5e7`) → `game-dev` (`768e22d`) → https://dev---campbell-united-3d-lkvqnsmcma-uc.a.run.app/?match=park_run&to=11&venue=park (0% traffic; live stays on 00007-4f8)
+- CI builds: `d72abb18-6ed4-4477-b35a-f873c25d5c19` (r1, all 8), `2a565b4c-4cab-49a2-b580-47e96076a475` (r2, 3 scenarios: `post_away_christian,cpu_possession,idle_sizeup`, 5m29s) | Tests: 19/19 | CI draw calls: 1,006–1,027 (scene max 1,081 vs 1,102 baseline; `idle_sizeup` 824→1,006 solely from cutters entering the `2k_low` frustum at `f240`, zero new meshes/materials)
+- Critique (`gemini-4-hydrogen`, r2 3-scenario avg vs baseline `7bafdb4f`): posture 3.3→3.3, locomotion_feet 2.6→2.7, ball_hand 3.4→4.0, move_readability 2.4→2.0, contact 3.0→2.0 (-1.0 overlap regression), camera 5.0→5.0. Raw `expectation_met = False` on all 3 scenarios (overlap, stride glide, `T-0109` dark silhouettes, `T-0110` post-basket reset freeze). Note: Gemini prose falsely claimed reset wiped score to `0-0`; telemetry confirms `score: [1, 0]` at `f=330`.
+- What changed:
+  - Shared `stepOffBallOffense` on both user and CPU offense: continuous perimeter drift + auto-cycling `post_away`, `pindown_flare`, `backdoor_45` (cancels lane cuts when handler drives downhill).
+  - Signature `post_away` play: screener (`#16 Chris`) sprints into paint (`21.2..22.9, 9.0`) and plants physical cross-screen (`applyScreenImpedance` + `1.35s` post-seal recovery grace) only when within `1.8 ft`; `#44 Christian` waits then flashes to ball-side block (`28.94, 7.22`) with emerald `#34d399` ring, `#44 POST OPEN!` callout (guarded by `!ball.inFlight`), and `+9.0` smart-pass priority.
+  - Replaced 1-frame `callScreenPressed` teleport with real sprinting `ball_screen` + roll.
+  - Added 1-tap `PLAY` (`KeyP`) button and `verticalPostBoom` dunk rule (`driveFinish >= 88 && dFt <= 6.8 && nearestDefDist >= 2.9 && (speed <= 3.0 || dotToHoop > 0.12)`, `jumpVel = 13.8`, centered `slamStart`).
+  - Added `post_away_christian` QA scenario and off-ball motion unit tests.
+- What the QA video actually showed (Run 2, `post_away_christian_strip.jpg` & telemetry): `#16 Chris` sprinted `(44.34, 7.18)` → `(22.9, 8.87)` setting `screen` (`f=156–168`); `#44 Christian` cut `(4.53, 8.18)` → `(17.16, 8.33)` → `(28.94, 7.22)` with `3.95 ft` space (`away_4` at `(25.63, 5.07)`, `away_3` pinned at `(22.44, 6.0)`), `#44 POST OPEN! Post Away Seal` + emerald ring visible, catch (`f=174`), `dunk` (`f=180`), vertical explosion `z = 2.84 → 3.24 → 3.37 ft`, `CHAIN 1PT! 1.5 ft • DIME Evan` (`f=204`), `score: [1, 0]` at `f=330`. Overlap regression newly exposed (`idle_sizeup` `minPlayerDist` `4.2→1.08 ft`, `cpu_possession` `3.72→0.15 ft`).
+- Next: **`T-0102` (player-to-player collision separation capsules + soft steering around screens/cutters)** is immediate next P0, followed by `T-0109` (brighter kits + portrait camera) and `T-0110` (post-basket reset).
+
 ## 2026-12-26 19:03 — T-0108 — merged (scoped PASS; dev preview updated)
 - Branch / preview: `studio/T-0108-layup-contest-and-hooks` (`0429eed`) → `game-dev` → https://dev---campbell-united-3d-lkvqnsmcma-uc.a.run.app/?match=park_run&to=11&venue=park (0% traffic; live stays on 00007-4f8)
 - CI builds: `b7d7abf4` (r1, all 7), `4c895ee9` (r2, 3), `2e01d3fa` (r3, all 7), `7b069655` (r4, all 7, 8m58s) | Tests: 18/18 | CI draw calls: 760–1,040 (`drive_right_layup`: 1,027 vs 1,102 baseline)
