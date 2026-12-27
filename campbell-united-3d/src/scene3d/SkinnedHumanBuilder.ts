@@ -172,9 +172,9 @@ export function buildSkinnedLoftTube(
       const b = a + 1;
       const c = (r + 1) * cols + s;
       const d = c + 1;
-      // CCW winding viewed from outside
-      indices.push(a, d, b);
-      indices.push(a, c, d);
+      // Outward CCW winding: (b-a) x (d-a) points radially outward along normal!
+      indices.push(a, b, d);
+      indices.push(a, d, c);
     }
   }
 
@@ -186,7 +186,7 @@ export function buildSkinnedLoftTube(
     skinIndices.push(r0.b0, r0.b1, 0, 0);
     skinWeights.push(1 - r0.w1, r0.w1, 0, 0);
     for (let s = 0; s < radialSegs; s++) {
-      indices.push(centerIdx, s, s + 1);
+      indices.push(centerIdx, s + 1, s);
     }
   }
 
@@ -199,7 +199,7 @@ export function buildSkinnedLoftTube(
     skinIndices.push(rt.b0, rt.b1, 0, 0);
     skinWeights.push(1 - rt.w1, rt.w1, 0, 0);
     for (let s = 0; s < radialSegs; s++) {
-      indices.push(centerIdx, start + s + 1, start + s);
+      indices.push(centerIdx, start + s, start + s + 1);
     }
   }
 

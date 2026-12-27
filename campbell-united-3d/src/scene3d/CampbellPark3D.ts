@@ -629,9 +629,9 @@ export function buildCampbellPark3D(): VenueBuildResult {
     [-44, -18, 1.08, 'oak'],
     [-46, 4, 1.18, 'autumn'],
     [-44, 24, 1.15, 'redwood'],
-    [44, -16, 1.12, 'oak'],
-    [46, 6, 1.24, 'oak'],
-    [43, 25, 1.16, 'autumn'],
+    [64, -18, 1.12, 'oak'],
+    [68, 6, 1.24, 'oak'],
+    [64, 25, 1.16, 'autumn'],
     [-58, -48, 1.45, 'oak'],
     [56, -50, 1.5, 'redwood'],
     [-22, -62, 1.4, 'oak'],
@@ -743,8 +743,8 @@ export function buildCampbellPark3D(): VenueBuildResult {
   rimGroup.add(bracket);
   group.add(rimGroup);
 
-  // Golden-hour California lighting: crisp sun key + sky/turf fill + back rim highlight!
-  const hemi = new THREE.HemisphereLight('#bae6fd', '#3f6212', 0.96);
+  // Golden-hour California lighting: bright fill + crisp sun key + strong front/back readability!
+  const hemi = new THREE.HemisphereLight('#bae6fd', '#64748b', 1.24);
   group.add(hemi);
 
   const sunLight = new THREE.DirectionalLight('#fffbeb', 1.92);
@@ -760,9 +760,9 @@ export function buildCampbellPark3D(): VenueBuildResult {
   sunLight.shadow.bias = -0.0005;
   group.add(sunLight);
 
-  // Subtle rim light to carve out Archer cel silhouettes from behind the players
-  const rimLight = new THREE.DirectionalLight('#fef08a', 0.52);
-  rimLight.position.set(22, 18, 36);
+  // Camera-side fill/rim light so both front- and back-facing players read sharply on phone screens
+  const rimLight = new THREE.DirectionalLight('#fef9c3', 1.18);
+  rimLight.position.set(18, 28, 38);
   group.add(rimLight);
 
   return {

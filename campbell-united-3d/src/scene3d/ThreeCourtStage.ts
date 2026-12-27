@@ -99,6 +99,7 @@ export class ThreeCourtStage {
   private netLines: THREE.LineSegments;
   private netPositions: Float32Array;
   private raycaster = new THREE.Raycaster();
+  private cameraSnappedKey = '';
 
   constructor(private container: HTMLElement, opts: { preserveDrawingBuffer?: boolean } = {}) {
     this.renderer = new THREE.WebGLRenderer({
@@ -231,8 +232,8 @@ export class ThreeCourtStage {
     for (const p of engine.getAllPlayers()) {
       activeIds.add(p.id);
       const isHome = p.id.startsWith('home_');
-      const primary = isHome ? (isPark ? '#0f766e' : '#b91c1c') : opp.primaryColor;
-      const trim = isHome ? (isPark ? '#fdba74' : '#fef3c7') : opp.accentColor;
+      const primary = isHome ? (isPark ? '#f8fafc' : '#b91c1c') : opp.primaryColor;
+      const trim = isHome ? (isPark ? '#0d9488' : '#fef3c7') : opp.accentColor;
 
       let rig = this.playerRigs.get(p.id);
       const expectedBio = `${p.roster.jersey}|${primary}|${p.roster.biometrics.skinTone}|${p.roster.biometrics.hairColor}|${p.roster.biometrics.hairStyle}|${p.roster.biometrics.beardStyle ?? ''}|${p.roster.biometrics.glasses ? 1 : 0}|${p.roster.biometrics.heightInches}|${p.roster.biometrics.buildType}|${p.roster.biometrics.dominantHand}|${p.roster.biometrics.shoeColor}`;
@@ -348,11 +349,24 @@ export class ThreeCourtStage {
     this.netLines.geometry.setDrawRange(0, write / 3);
     (this.netLines.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
 
-    // Camera focuses smoothly between active player & rim
+    // Camera focuses smoothly between active player, ball handler (on defense), and rim
     const focusP = engine.findPlayer(engine.controlledPlayerId) ?? engine.homeTeam[0];
-    const focusX = engine.ball.inFlight ? (engine.ball.pos.x * 0.45 + HOOP_X * 0.55) : focusP.pos.x;
-    const focusY = engine.ball.inFlight ? Math.max(8, engine.ball.pos.y * 0.5 + 10) : focusP.pos.y;
-    updateCamera3D(this.camera, cameraMode, focusX, focusY, this.camera.aspect, dt);
+    const ballHandler = engine.findPlayer(engine.ball.holderId);
+    let focusX = focusP.pos.x;
+    let focusY = focusP.pos.y;
+    let separationFt = 0;
+    if (engine.ball.inFlight) {
+      focusX = engine.ball.pos.x * 0.45 + HOOP_X * 0.55;
+      focusY = Math.max(8, engine.ball.pos.y * 0.5 + 10);
+    } else if (engine.phase === 'user_defense' && ballHandler) {
+      separationFt = Math.hypot(focusP.pos.x - ballHandler.pos.x, focusP.pos.y - ballHandler.pos.y);
+      focusX = Math.max(4, Math.min(46, (focusP.pos.x + ballHandler.pos.x) * 0.5));
+      focusY = Math.max(5, Math.min(42, (focusP.pos.y + ballHandler.pos.y) * 0.5));
+    }
+    const snapKey = `${cameraMode}|${engine.venueTheme}`;
+    const shouldSnap = this.cameraSnappedKey !== snapKey || engine.simTime < 0.05;
+    this.cameraSnappedKey = snapKey;
+    updateCamera3D(this.camera, cameraMode, focusX, focusY, this.camera.aspect, dt, shouldSnap, separationFt);
 
     if (this.composer) {
       this.renderer.info.reset();
