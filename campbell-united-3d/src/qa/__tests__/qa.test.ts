@@ -15,12 +15,19 @@ function runScenario(id: string, seed = 13379) {
   sc.setup?.(engine);
   const frames = Math.round(sc.durationSec / QA_FIXED_DT);
   const samples = [];
+  let maxSingleFrameStepFt = 0;
   for (let f = 0; f < frames; f++) {
+    const prev = engine.getAllPlayers().map((p) => ({ x: p.pos.x, y: p.pos.y }));
     engine.step(QA_FIXED_DT, scenarioInputAt(sc, f));
     engine.drainSounds();
+    const after = engine.getAllPlayers();
+    for (let i = 0; i < after.length; i++) {
+      const stepDist = Math.hypot(after[i].pos.x - prev[i].x, after[i].pos.y - prev[i].y);
+      if (stepDist > maxSingleFrameStepFt) maxSingleFrameStepFt = stepDist;
+    }
     if ((f + 1) % QA_SAMPLE_EVERY === 0) samples.push(sampleEngine(engine, f + 1));
   }
-  return { engine, samples };
+  return { engine, samples, maxSingleFrameStepFt };
 }
 
 describe('QA scenarios', () => {
@@ -74,7 +81,8 @@ describe('QA scenarios', () => {
     expect(maxLayupContesters).toBeGreaterThanOrEqual(1);
     expect(maxLayupContesters).toBeLessThanOrEqual(2);
     for (const sc of QA_SCENARIOS) {
-      const { samples } = runScenario(sc.id);
+      const { samples, maxSingleFrameStepFt } = runScenario(sc.id);
+      expect(maxSingleFrameStepFt).toBeLessThanOrEqual(1.0);
       for (const s of samples) {
         const contesters = s.players.filter((p) => p.mv === 'contest').length;
         expect(contesters).toBeLessThanOrEqual(2);

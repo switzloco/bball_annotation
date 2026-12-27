@@ -167,6 +167,8 @@ export class Game3DEngine {
   private offBallCycleIdx = 0;
   private playTargetId: string | null = null;
   private postSealGraceMap = new Map<string, number>();
+  private pendingHomeHasBall = true;
+  private transitionElapsed = 0;
 
   constructor(opts: {
     lineup: RosterPlayer[];
@@ -556,7 +558,212 @@ export class Game3DEngine {
     this.offBallCooldown = homeHasBall ? 2.8 : 0.65;
     this.playTargetId = null;
     this.postSealGraceMap.clear();
+    this.pendingHomeHasBall = this.userHasBallTeam;
+    this.transitionElapsed = 0;
     resolvePlayerCollisions(this.getAllPlayers(), this.ball.holderId, COURT_WIDTH, COURT_LENGTH);
+  }
+
+  /**
+   * Transitions smoothly into a live possession WITHOUT teleporting any player position.
+   * Used when the park clear/check jog completes after a make, rebound, steal, or violation.
+   */
+  private beginLivePossessionFromCurrentPositions(homeHasBall: boolean): void {
+    this.possession += 1;
+    this.userHasBallTeam = this.twoWayMode ? homeHasBall : true;
+    this.phase = this.userHasBallTeam ? 'user_offense' : 'user_defense';
+    this.shotClock = 24;
+    this.resetTimer = 0;
+    this.transitionElapsed = 0;
+    this.aiShotDelay = 3.2 + this.rand() * 2.2;
+    this.aiDecisionTimer = 1.0 + this.rand() * 0.7;
+    this.passCountThisPossession = 0;
+    this.lastPasserId = null;
+    this.assistTimer = 0;
+    this.crossComboCount = 0;
+    this.autoMoveCooldown = 0;
+    this.aiMoveTimer = 1.2 + this.rand() * 0.9;
+    this.shotMeter.active = false;
+
+    if (this.computeIsGamePoint() && !this.announcedGamePoint) {
+      this.announcedGamePoint = true;
+      this.pushCallout('GAME POINT!', '#fbbf24', { x: HOOP_X, y: 18, z: 9.5 }, `To ${this.targetScore} (Win by 2)`);
+    }
+
+    const off = this.getOffensiveTeam();
+    const def = this.getDefensiveTeam();
+    for (let i = 0; i < 5; i++) {
+      off[i].team = 'offense';
+      off[i].moveType = 'idle';
+      off[i].moveTimer = 0;
+      off[i].moveDuration = 0;
+      off[i].moveBurstVel = { x: 0, y: 0 };
+      off[i].gatherProgress = 0;
+      off[i].followThroughTimer = 0;
+      off[i].leanAngle = 0;
+      off[i].frozenTimer = 0;
+      off[i].screenActive = false;
+      off[i].plantTimer = 0;
+      off[i].rhythmCombo = 0;
+      off[i].catchAndShootTimer = 0;
+
+      def[i].team = 'defense';
+      def[i].assignmentIdx = i;
+      def[i].moveType = 'idle';
+      def[i].moveTimer = 0;
+      def[i].moveDuration = 0;
+      def[i].moveBurstVel = { x: 0, y: 0 };
+      def[i].gatherProgress = 0;
+      def[i].followThroughTimer = 0;
+      def[i].leanAngle = 0;
+      def[i].frozenTimer = 0;
+      def[i].screenActive = false;
+      def[i].plantTimer = 0;
+    }
+
+    const pg = off[0];
+    this.ball.holderId = pg.id;
+    this.ball.inFlight = false;
+    this.ball.flightType = 'none';
+    this.ball.ballMode = 'dribble';
+    this.controlledPlayerId = this.homeTeam[0].id;
+    this.shooterAtRelease = null;
+    this.shotGlideTarget = null;
+    this.euroBonusActive = false;
+    this.loosePickupCooldown = 0;
+    this.contestedShotMap.clear();
+    this.offBallAction = {
+      type: 'none',
+      elapsed: 0,
+      duration: 0,
+      ballSide: 1,
+      cutterId: null,
+      screenerId: null,
+      announcedOpen: false,
+    };
+    this.offBallCooldown = homeHasBall ? 2.8 : 0.65;
+    this.playTargetId = null;
+    this.postSealGraceMap.clear();
+  }
+
+  private enterResetTransition(nextHomeHasBall: boolean, maxDurationSec: number): void {
+    this.phase = 'resetting';
+    this.pendingHomeHasBall = this.twoWayMode ? nextHomeHasBall : true;
+    this.resetTimer = maxDurationSec;
+    this.transitionElapsed = 0;
+    this.shotMeter.active = false;
+    this.shotGlideTarget = null;
+    this.playTargetId = null;
+    this.offBallAction.type = 'none';
+    for (const p of this.getAllPlayers()) {
+      p.screenActive = false;
+    }
+  }
+
+  private stepResetTransition(dt: number): void {
+    this.resetTimer -= dt;
+    this.transitionElapsed += dt;
+
+    const newOff = this.pendingHomeHasBall ? this.homeTeam : this.awayTeam;
+    const newDef = this.pendingHomeHasBall ? this.awayTeam : this.homeTeam;
+    const pg = newOff[0];
+
+    // Smoothly jog all 10 players toward their upcoming clear/check positions (zero freeze/teleport!)
+    for (let i = 0; i < 5; i++) {
+      const o = newOff[i];
+      const oTarget = OFFENSE_SPOTS[i];
+      const odx = oTarget.x - o.pos.x;
+      const ody = oTarget.y - o.pos.y;
+      const od = Math.hypot(odx, ody);
+      if (od > 0.75) {
+        const spd = od < 2.5 ? Math.max(2.6, 10.5 * (od / 2.5)) : 10.5;
+        stepPlayerVelocity(o, odx / od, ody / od, spd, dt, { accelScale: 1.25, turnPenalty: false });
+        const px = o.pos.x;
+        const py = o.pos.y;
+        o.pos.x = clamp(o.pos.x + o.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+        o.pos.y = clamp(o.pos.y + o.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(o, px, py);
+        o.bodyFacing = Math.hypot(o.vel.x, o.vel.y) > 0.8 ? Math.atan2(o.vel.x, o.vel.y) : o.bodyFacing;
+      } else {
+        stepPlayerVelocity(o, 0, 0, 0, dt);
+        const px = o.pos.x;
+        const py = o.pos.y;
+        o.pos.x = clamp(o.pos.x + o.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+        o.pos.y = clamp(o.pos.y + o.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(o, px, py);
+        o.bodyFacing = Math.atan2(HOOP_X - o.pos.x, HOOP_Y - o.pos.y);
+      }
+      o.facing = Math.atan2(HOOP_X - o.pos.x, HOOP_Y - o.pos.y);
+
+      const d = newDef[i];
+      const dTarget = DEFENSE_HOME_SPOTS[i];
+      const ddx = dTarget.x - d.pos.x;
+      const ddy = dTarget.y - d.pos.y;
+      const dd = Math.hypot(ddx, ddy);
+      if (dd > 0.75) {
+        const spd = dd < 2.5 ? Math.max(2.6, 10.2 * (dd / 2.5)) : 10.2;
+        stepPlayerVelocity(d, ddx / dd, ddy / dd, spd, dt, { accelScale: 1.25, turnPenalty: false });
+        const px = d.pos.x;
+        const py = d.pos.y;
+        d.pos.x = clamp(d.pos.x + d.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+        d.pos.y = clamp(d.pos.y + d.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(d, px, py);
+        d.bodyFacing = Math.hypot(d.vel.x, d.vel.y) > 0.8 ? Math.atan2(d.vel.x, d.vel.y) : d.bodyFacing;
+      } else {
+        stepPlayerVelocity(d, 0, 0, 0, dt);
+        const px = d.pos.x;
+        const py = d.pos.y;
+        d.pos.x = clamp(d.pos.x + d.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+        d.pos.y = clamp(d.pos.y + d.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(d, px, py);
+        d.bodyFacing = Math.atan2(o.pos.x - d.pos.x, o.pos.y - d.pos.y);
+      }
+      d.facing = Math.atan2(o.pos.x - d.pos.x, o.pos.y - d.pos.y);
+    }
+
+    // Smoothly secure & outlet the ball to the new PG instead of snapping across the court!
+    const ballFreeAfterMake =
+      this.ball.holderId === null &&
+      this.transitionElapsed >= 0.35 &&
+      (this.ball.flightType !== 'pass');
+    if (ballFreeAfterMake) {
+      const ball2D = { x: this.ball.pos.x, y: this.ball.pos.y };
+      const grabber = [...newOff].sort((a, b) => dist2D(a.pos, ball2D) - dist2D(b.pos, ball2D))[0];
+      this.ball.holderId = grabber.id;
+      this.ball.inFlight = false;
+      this.ball.flightType = 'none';
+      if (grabber.id !== pg.id) {
+        this.initiatePass(grabber, pg);
+      }
+    } else if (
+      !this.ball.inFlight &&
+      this.ball.holderId !== null &&
+      this.ball.holderId !== pg.id &&
+      this.transitionElapsed >= 0.25
+    ) {
+      const holder = this.findPlayer(this.ball.holderId);
+      if (holder && newOff.some((p) => p.id === holder.id)) {
+        this.initiatePass(holder, pg);
+      } else {
+        const ball2D = { x: this.ball.pos.x, y: this.ball.pos.y };
+        const grabber = [...newOff].sort((a, b) => dist2D(a.pos, ball2D) - dist2D(b.pos, ball2D))[0];
+        this.ball.holderId = grabber.id;
+        if (grabber.id !== pg.id) {
+          this.initiatePass(grabber, pg);
+        }
+      }
+    }
+
+    resolvePlayerCollisions(this.getAllPlayers(), this.ball.holderId, COURT_WIDTH, COURT_LENGTH);
+    this.stepPhysicsAndNet(dt);
+
+    // If a pass happens to land during this transition tick, let normal handler logic run next tick.
+    const pgReady =
+      this.ball.holderId === pg.id &&
+      !this.ball.inFlight &&
+      dist2D(pg.pos, OFFENSE_SPOTS[0]) < 3.5;
+    if (pgReady || (this.resetTimer <= 0 && !this.ball.inFlight) || this.resetTimer <= -0.35) {
+      this.beginLivePossessionFromCurrentPositions(this.pendingHomeHasBall);
+    }
   }
 
   getPlayTargetId(): string | null {
@@ -1065,14 +1272,9 @@ export class Game3DEngine {
       if (p.stealCooldown > 0) p.stealCooldown = Math.max(0, p.stealCooldown - dt);
     }
 
-    // Resetting between baskets / stops
+    // Smooth clear/check jog transition between baskets / stops (zero freeze/teleport!)
     if (this.phase === 'resetting') {
-      this.resetTimer -= dt;
-      this.stepPhysicsAndNet(dt);
-      if (this.resetTimer <= 0) {
-        this.possession += 1;
-        this.startPossession(!this.userHasBallTeam || !this.twoWayMode);
-      }
+      this.stepResetTransition(dt);
       return;
     }
 
@@ -1083,8 +1285,7 @@ export class Game3DEngine {
         this.soundQueue.push({ type: 'buzzer', intensity: 1 });
         this.lastOutcome = 'Shot Clock Violation!';
         this.pushCallout('VIOLATION', '#fb923c', { x: HOOP_X, y: HOOP_Y + 4, z: 9 });
-        this.phase = 'resetting';
-        this.resetTimer = 1.4;
+        this.enterResetTransition(!this.userHasBallTeam || !this.twoWayMode, 1.65);
         return;
       }
     }
@@ -1898,8 +2099,10 @@ export class Game3DEngine {
           this.soundQueue.push({ type: 'steal', intensity: 1 });
           this.lastOutcome = `${activeDef.roster.shortName} RIPPED THE BALL!`;
           this.pushCallout('STEAL!', '#22d3ee', { x: activeDef.pos.x, y: activeDef.pos.y, z: 8 });
-          this.phase = 'resetting';
-          this.resetTimer = 1.25;
+          this.ball.holderId = activeDef.id;
+          this.ball.inFlight = false;
+          this.ball.flightType = 'none';
+          this.enterResetTransition(activeDef.id.startsWith('home_') || !this.twoWayMode, 1.65);
           return;
         }
       }
@@ -2185,12 +2388,10 @@ export class Game3DEngine {
         const homeWon = winner.id.startsWith('home_');
         this.lastOutcome = `${winner.roster.shortName} Board!`;
         this.pushCallout('BOARD!', homeWon ? '#38bdf8' : '#fbbf24', { x: winner.pos.x, y: winner.pos.y, z: 8 });
-        this.phase = 'resetting';
-        this.resetTimer = 0.75;
-        this.userHasBallTeam = !homeWon; // Flip cleanly in startPossession(!userHasBallTeam)
         this.ball.holderId = winner.id;
         this.ball.inFlight = false;
         this.ball.flightType = 'none';
+        this.enterResetTransition(homeWon || !this.twoWayMode, 1.65);
       }
     }
   }
@@ -2521,8 +2722,8 @@ export class Game3DEngine {
             { x: HOOP_X, y: HOOP_Y + 0.5, z: RIM_Z + 1.8 },
             `${this.ball.shotDistanceFt} ft${assistTag}`
           );
-          this.phase = 'resetting';
-          this.resetTimer = 1.45;
+          this.ball.holderId = null;
+          this.enterResetTransition(!this.userHasBallTeam || !this.twoWayMode, 1.65);
         }
       } else if (
         this.ball.flightType === 'shot' &&
