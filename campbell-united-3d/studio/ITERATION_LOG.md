@@ -14,6 +14,13 @@ Newest first. Every iteration (scheduled or manual) appends one entry:
 
 ---
 
+## 2026-12-27 00:29 — T-0109 — merged (SCOPED PASS)
+- Branch / preview: `studio/T-0109-camera-and-readability` (`f21086b`) → `game-dev` (`8e58948`) → https://t-0109---campbell-united-3d-lkvqnsmcma-uc.a.run.app/?match=park_run&to=11&venue=park (0% traffic; live stays on 00007-4f8)
+- CI builds: `efce50ec` (r1, FAIL — found inverted winding + narrow FOV), `a917ef32` (r2, FAIL — winding/UVs fixed, `camera 4.2→6.4`), `f063537d` (r3, 5 scen, 9m23s, SCOPED PASS) | Tests: 30/30 | CI draw calls: 913–1,088 (`hesi_blowby +19.5%` vs 764 from wider FOV `60→70` & outward winding exposing back/side geometry; zero new meshes/materials)
+- Critique (`gemini-4-hydrogen`, r3 5-scen avg vs `T-0102`): posture **3.2→4.2 (+1.0)** (`idle_sizeup=5`), locomotion_feet **2.4→3.0 (+0.6)**, ball_hand **3.0→3.8 (+0.8)**, move_readability **2.6→3.2 (+0.6)**, contact **2.8→3.2 (+0.4)**, camera **4.2→6.0 (+1.8)** (`idle_sizeup=7, cpu_possession=7, defense_slide=6, hesi_blowby=5, post_away_christian=5`). **Zero regressions.** First **`Expectation met: True`** on `post_away_christian` (`move_readability=6`).
+- What changed: Fixed inverted triangle winding in `SkinnedHumanBuilder.ts` (`buildSkinnedLoftTube`, root cause of solid `#0b1120` black silhouettes), lifted `getToonGradient()` (`82→144`), white/teal Park home kit (`#f8fafc` / `#0d9488` / `#0f766e` bold numbers & shorts), boosted hemi/rim lighting, moved right-sideline trees behind `broadcast_3d`, added frame-0 snap, dual defense focus + `separationFt` pullback, continuous off-axis `2k_low` (`fov 60→70`), and elevated `broadcast_3d` (`fov 56→62`).
+- Next: `T-0110` (smooth possession transitions — eliminate post-basket/rebound freeze & full-court teleport).
+
 ## 2026-12-26 23:44 — T-0102 — merged (PASS)
 - Branch / preview: `studio/T-0102-player-collision` (`3364b64`) → `game-dev` (`d0d4eef`) → https://t-0102---campbell-united-3d-lkvqnsmcma-uc.a.run.app/?match=park_run&to=11&venue=park (0% traffic; live stays on 00007-4f8)
 - CI build: `6778ecd9-c304-4761-acce-802fc1821872` (5 scen: `drive_right_layup,defense_slide,cpu_possession,post_away_christian,hesi_blowby`, 7m23s) | Tests: 25/25 (incl. `minPlayerDistanceFt >= 1.6` on all 8 scenarios) | CI draw calls: 764–1,062
