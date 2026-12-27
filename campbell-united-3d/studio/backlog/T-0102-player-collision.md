@@ -1,7 +1,7 @@
 ---
 id: T-0102
 title: Player body collision and contact
-status: todo
+status: in_progress
 milestone: M1
 area: gameplay
 priority: P0
@@ -9,8 +9,8 @@ owner: hoops_gameplay_engineer
 depends_on: [T-0101]
 quality_bar: [Q5]
 qa_scenarios: [drive_right_layup, defense_slide]
-branch: ""
-preview_tag: ""
+branch: "studio/T-0102-player-collision"
+preview_tag: "t-0102"
 ---
 
 ## Problem

@@ -20,6 +20,7 @@ import {
 } from './physics3d';
 import { OPPONENT_SQUADS, computePlayerOvr } from './roster';
 import { advanceStrideByDistance, stepPlayerVelocity } from './locomotion';
+import { computeAvoidanceSteer, resolvePlayerCollisions } from './collision';
 import type {
   Ball3DState,
   Callout3D,
@@ -555,6 +556,7 @@ export class Game3DEngine {
     this.offBallCooldown = homeHasBall ? 2.8 : 0.65;
     this.playTargetId = null;
     this.postSealGraceMap.clear();
+    resolvePlayerCollisions(this.getAllPlayers(), this.ball.holderId, COURT_WIDTH, COURT_LENGTH);
   }
 
   getPlayTargetId(): string | null {
@@ -1093,6 +1095,22 @@ export class Game3DEngine {
       this.stepUserDefense(dt, input);
     } else if (this.phase === 'loose_rebound') {
       this.stepLooseRebound(dt, input);
+    }
+
+    if (
+      this.phase === 'user_offense' ||
+      this.phase === 'user_defense' ||
+      this.phase === 'loose_rebound'
+    ) {
+      resolvePlayerCollisions(
+        this.getAllPlayers(),
+        this.ball.holderId,
+        COURT_WIDTH,
+        COURT_LENGTH,
+        () => {
+          this.soundQueue.push({ type: 'squeak', intensity: 0.6 });
+        }
+      );
     }
 
     this.stepPhysicsAndNet(dt);
@@ -1653,9 +1671,9 @@ export class Game3DEngine {
         const screener = m.id === act.screenerId;
         const screenerObj = off.find((p) => p.id === act.screenerId);
         const screenSpotX = clamp(HOOP_X - bSide * 3.8, 12, 38);
-        const screenSpotY = 9.0;
-        const postTargetX = clamp(HOOP_X + bSide * 4.2, 16, 34);
-        const postTargetY = 7.2;
+        const screenSpotY = 10.4;
+        const postTargetX = clamp(HOOP_X + bSide * 4.4, 16, 34);
+        const postTargetY = 7.0;
         const screenerDist = screenerObj
           ? dist2D(screenerObj.pos, { x: screenSpotX, y: screenSpotY })
           : 0;
@@ -1748,8 +1766,11 @@ export class Game3DEngine {
       }
 
       m.screenActive = wantsScreen;
-      const dx = targetX - m.pos.x;
-      const dy = targetY - m.pos.y;
+      const steer = wantsScreen
+        ? { tx: targetX, ty: targetY }
+        : computeAvoidanceSteer(m, targetX, targetY, this.getAllPlayers());
+      const dx = steer.tx - m.pos.x;
+      const dy = steer.ty - m.pos.y;
       const d = Math.hypot(dx, dy);
       if (d > 0.45 && !wantsScreen) {
         const arriveSpd = d < 2.4 ? Math.max(2.2, moveSpd * (d / 2.4)) : moveSpd;
@@ -1894,8 +1915,15 @@ export class Game3DEngine {
       const len = Math.max(1, Math.hypot(dx, dy));
       const tx = targetOff.pos.x + (dx / len) * 4.4;
       const ty = targetOff.pos.y + (dy / len) * 4.4;
-      const mx = tx - d.pos.x;
-      const my = ty - d.pos.y;
+      const steer = computeAvoidanceSteer(
+        d,
+        tx,
+        ty,
+        [...off, ...def],
+        new Set([targetOff.id])
+      );
+      const mx = steer.tx - d.pos.x;
+      const my = steer.ty - d.pos.y;
       const md = Math.hypot(mx, my);
       if (md > 0.6) {
         const spdMult = this.applyScreenImpedance(d, targetOff, off);
@@ -2188,8 +2216,15 @@ export class Game3DEngine {
         ty = home.y * 0.6 + ty * 0.4;
       }
 
-      const mx = tx - d.pos.x;
-      const my = ty - d.pos.y;
+      const steer = computeAvoidanceSteer(
+        d,
+        tx,
+        ty,
+        [...off, ...def],
+        new Set([targetOff.id])
+      );
+      const mx = steer.tx - d.pos.x;
+      const my = steer.ty - d.pos.y;
       const md = Math.hypot(mx, my);
       if (md > 0.5) {
         const spdMult = this.applyScreenImpedance(d, targetOff, off);

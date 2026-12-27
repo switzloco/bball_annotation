@@ -78,6 +78,7 @@ describe('QA scenarios', () => {
       for (const s of samples) {
         const contesters = s.players.filter((p) => p.mv === 'contest').length;
         expect(contesters).toBeLessThanOrEqual(2);
+        expect(s.minPlayerDistanceFt).toBeGreaterThanOrEqual(1.6);
       }
     }
 
