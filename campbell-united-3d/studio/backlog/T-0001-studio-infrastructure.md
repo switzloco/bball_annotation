@@ -1,7 +1,7 @@
 ---
 id: T-0001
 title: Studio infrastructure (QA harness, CI, preview, critique, agents)
-status: in_progress
+status: done
 milestone: M0
 area: infra
 priority: P0
@@ -26,3 +26,5 @@ No version control (fixed in `ab1ec43`), no way to see the game run while remote
 
 ## Notes / log
 - 2026-12-26: Code committed to git and pushed (`ab1ec43`). Infra in progress.
+- 2026-12-26: Infra committed on `game-dev` (`fc617ca`). First CI attempt (e0034c06) failed: `python3` missing in cloud-sdk:slim (preview deploy itself worked with 0% traffic). Fixed.
+- 2026-12-26: CI build `7bafdb4f-fa4c-4cb9-be67-59507229b7ff` SUCCESS in 9m08s. 7/7 scenarios captured, 0 runtime errors, critique by `gemini-4-hydrogen`. Baseline scores recorded in `QUALITY_BAR.md`. Preview: https://dev---campbell-united-3d-lkvqnsmcma-uc.a.run.app. Live traffic stayed 100% on revision 00007-4f8.

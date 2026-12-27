@@ -94,8 +94,8 @@ flowchart LR
 | Task branch | `studio/T-xxxx-short-slug` | Agents |
 | Integration branch | `game-dev` | Agents, after CI + QA critic pass |
 | Production branch | `main` | Merged from `game-dev` only on promote |
-| Preview URL (per task) | Cloud Run tag `t-xxxx` → `https://t-xxxx---campbell-united-3d-…run.app` | Agents (CI) |
-| Preview URL (integration) | Cloud Run tag `dev` | Agents (CI) |
+| Preview URL (per task) | Cloud Run tag `t-xxxx` → `https://t-xxxx---campbell-united-3d-lkvqnsmcma-uc.a.run.app` | Agents (CI) |
+| Preview URL (integration) | Cloud Run tag `dev` → `https://dev---campbell-united-3d-lkvqnsmcma-uc.a.run.app` | Agents (CI) |
 | Live URL | `https://campbell-united-3d-615717094211.us-central1.run.app` | **Only on Nick's explicit request** (`scripts/promote.ps1`) |
 
 ### Pipeline pieces

@@ -21,7 +21,7 @@ $gameDir = Split-Path -Parent $PSScriptRoot
 $commit = (git -C $gameDir rev-parse --short HEAD 2>$null)
 Write-Host "Submitting CI for tag '$Tag' (commit $commit, scenarios: $Scenarios) from $gameDir"
 
-$subs = "^;^_TAG=$Tag;_QA_SCENARIOS=$Scenarios"
+$subs = "^;^_TAG=$Tag;_QA_SCENARIOS=$Scenarios;_COMMIT=$commit"
 $argsList = @('builds', 'submit', $gameDir,
   '--config', (Join-Path $gameDir 'cloudbuild.ci.yaml'),
   '--project', 'basketball-annotater',

@@ -1,0 +1,28 @@
+---
+id: T-0109
+title: Portrait camera framing and character readability
+status: todo
+milestone: M1
+area: render
+priority: P0
+owner: hoops_render_perf_engineer
+depends_on: [T-0001]
+quality_bar: [Q1, Q9, Q11]
+qa_scenarios: [idle_sizeup, hesi_blowby, defense_slide, cpu_possession]
+branch: ""
+preview_tag: ""
+---
+
+## Problem (seen directly in QA frame strips, build 7bafdb4f)
+- Players render as near-black silhouettes: dark teal jerseys, black shorts, dark toon shadow band (`getToonGradient` first stop 82) and limited fill light. Posture and moves are hard to read at phone size.
+- `2k_low` portrait camera sits right behind the handler: his body hides the defender, and ~40% of the screen is empty foreground court with a huge "CP" logo.
+- Critique: camera clips the ball handler off-screen in `defense_slide` and `cpu_possession`.
+
+## Change
+- Lift character shading: brighter toon gradient floor for characters, a rim/back light, and lighter Park home jersey (or a white/teal home kit) for contrast against the green court.
+- Re-frame portrait `2k_low`: higher and further back with a lower look target so handler, defender and rim are all visible; keep the foreground under ~20% of the screen.
+- Camera keeps the ball handler and the user's player in frame on defense.
+
+## Acceptance
+- Critique camera score ≥ 7 on all scenarios; no "clipped off screen" defects.
+- Critique posture score up ≥ 1 point on `idle_sizeup` with no animation change (readability alone).

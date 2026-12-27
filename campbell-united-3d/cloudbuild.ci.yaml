@@ -9,6 +9,7 @@ substitutions:
   _QA_BUCKET: basketball-highlights-store
   _GEMINI_MODEL: gemini-4-hydrogen
   _GEMINI_LOCATION: global
+  _COMMIT: local
 
 options:
   machineType: E2_HIGHCPU_8
@@ -55,8 +56,8 @@ steps:
           --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/${_SERVICE}:${_TAG}-$BUILD_ID \
           --region=${_REGION} --project=$PROJECT_ID \
           --no-traffic --tag=${_TAG} --quiet
-        gcloud run services describe ${_SERVICE} --region=${_REGION} --project=$PROJECT_ID --format=json > /workspace/service.json
-        python3 -c "import json; d=json.load(open('/workspace/service.json')); print(next(t['url'] for t in d['status']['traffic'] if t.get('tag')=='${_TAG}'), end='')" > /workspace/preview_url.txt
+        SVC_URL=$$(gcloud run services describe ${_SERVICE} --region=${_REGION} --project=$PROJECT_ID --format='value(status.url)')
+        echo -n "$$SVC_URL" | sed "s#https://#https://${_TAG}---#" > /workspace/preview_url.txt
         echo "Preview URL: $$(cat /workspace/preview_url.txt)"
 
   - id: capture
@@ -118,17 +119,9 @@ steps:
         for f in critique.json critique.md; do
           [ -f /workspace/qa-artifacts/$$f ] && gcloud storage cp /workspace/qa-artifacts/$$f $$PREFIX/$$f
         done
-        python3 - <<'PY'
-        import json, datetime
-        url = open('/workspace/preview_url.txt').read().strip()
-        json.dump({
-          "tag": "${_TAG}",
-          "build_id": "$BUILD_ID",
-          "preview_url": url,
-          "gcs_prefix": "gs://${_QA_BUCKET}/hoops-qa/${_TAG}/$BUILD_ID",
-          "commit": "$SHORT_SHA",
-          "created_utc": datetime.datetime.utcnow().isoformat() + "Z",
-        }, open('/workspace/latest.json', 'w'), indent=2)
-        PY
+        URL=$$(cat /workspace/preview_url.txt)
+        NOW=$$(date -u +%Y-%m-%dT%H:%M:%SZ)
+        printf '{\n  "tag": "%s",\n  "build_id": "%s",\n  "preview_url": "%s",\n  "gcs_prefix": "%s",\n  "commit": "%s",\n  "created_utc": "%s"\n}\n' \
+          "${_TAG}" "$BUILD_ID" "$$URL" "$$PREFIX" "${_COMMIT}" "$$NOW" > /workspace/latest.json
         gcloud storage cp /workspace/latest.json gs://${_QA_BUCKET}/hoops-qa/${_TAG}/latest.json
         cat /workspace/latest.json
