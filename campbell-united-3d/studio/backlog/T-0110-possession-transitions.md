@@ -1,7 +1,7 @@
 ---
 id: T-0110
 title: Smooth possession transitions (no teleport after rebounds and makes)
-status: todo
+status: in_progress
 milestone: M2
 area: gameplay
 priority: P1
@@ -9,8 +9,8 @@ owner: hoops_gameplay_engineer
 depends_on: [T-0102]
 quality_bar: [Q5, Q8]
 qa_scenarios: [cpu_possession]
-branch: ""
-preview_tag: ""
+branch: "studio/T-0110-possession-transitions"
+preview_tag: "t-0110"
 ---
 
 ## Problem (from QA build 7bafdb4f, `cpu_possession`)

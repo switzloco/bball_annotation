@@ -523,4 +523,68 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
     const movedCpu = engine.awayTeam.slice(1).filter((p, idx) => Math.hypot(p.pos.x - startCpu[idx + 1].x, p.pos.y - startCpu[idx + 1].y) >= 5.5).length;
     expect(movedCpu).toBeGreaterThanOrEqual(2);
   });
+
+  it('transitions smoothly with zero teleport (<= 1.0 ft/frame) after both makes and rebounds (T-0110)', () => {
+    const engine = new Game3DEngine({
+      lineup: CAMPBELL_UNITED_BASE_ROSTER.slice(0, 5),
+      venueTheme: 'campbell_park',
+      twoWayMode: true,
+    });
+    engine.setSeed(13379);
+
+    // 1. Made basket transition (simulate clean downward drop through hoop plane)
+    engine.startPossession(true);
+    engine.homeTeam[3].pos = { x: HOOP_X + 3, y: 7.5 };
+    engine.ball.holderId = null;
+    engine.ball.inFlight = true;
+    engine.ball.flightType = 'shot';
+    engine.ball.shotPoints = 1;
+    engine.ball.shotResolved = false;
+    engine.ball.hasPassedRimPlane = false;
+    engine.ball.pos = { x: HOOP_X, y: HOOP_Y, z: 10.6 };
+    engine.ball.prevZ = 10.6;
+    engine.ball.vel = { x: 0, y: 0, z: -12 };
+
+    let sawReset = false;
+    let maxStepMake = 0;
+    for (let f = 0; f < 180; f++) {
+      const prev = engine.getAllPlayers().map((p) => ({ x: p.pos.x, y: p.pos.y }));
+      engine.step(1 / 60, EMPTY_INPUT_3D);
+      const after = engine.getAllPlayers();
+      for (let i = 0; i < after.length; i++) {
+        maxStepMake = Math.max(maxStepMake, Math.hypot(after[i].pos.x - prev[i].x, after[i].pos.y - prev[i].y));
+      }
+      if (engine.phase === 'resetting') sawReset = true;
+      if (sawReset && engine.phase === 'user_defense') break;
+    }
+    expect(sawReset).toBe(true);
+    expect(engine.phase).toBe('user_defense');
+    expect(engine.offenseScore).toBe(1);
+    expect(maxStepMake).toBeLessThanOrEqual(1.0);
+
+    // 2. Defensive rebound transition
+    engine.startPossession(false);
+    engine.phase = 'loose_rebound';
+    engine.ball.holderId = null;
+    engine.ball.inFlight = true;
+    engine.ball.flightType = 'rebound';
+    engine.ball.pos = { x: engine.homeTeam[4].pos.x, y: engine.homeTeam[4].pos.y, z: 6.0 };
+    engine.ball.vel = { x: 0, y: 0, z: -2.0 };
+    let sawRebReset = false;
+    let maxStepReb = 0;
+    for (let f = 0; f < 180; f++) {
+      const prev = engine.getAllPlayers().map((p) => ({ x: p.pos.x, y: p.pos.y }));
+      engine.step(1 / 60, EMPTY_INPUT_3D);
+      const after = engine.getAllPlayers();
+      for (let i = 0; i < after.length; i++) {
+        maxStepReb = Math.max(maxStepReb, Math.hypot(after[i].pos.x - prev[i].x, after[i].pos.y - prev[i].y));
+      }
+      const curPhase = engine.phase as string;
+      if (curPhase === 'resetting') sawRebReset = true;
+      if (sawRebReset && curPhase === 'user_offense') break;
+    }
+    expect(sawRebReset).toBe(true);
+    expect(engine.phase).toBe('user_offense');
+    expect(maxStepReb).toBeLessThanOrEqual(1.0);
+  });
 });
