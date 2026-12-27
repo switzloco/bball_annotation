@@ -14,6 +14,14 @@ Newest first. Every iteration (scheduled or manual) appends one entry:
 
 ---
 
+## 2026-12-26 23:28 — T-0101 — merged (PASS)
+- Branch / preview: `studio/T-0101-momentum-locomotion` (`6ba775f`) → `game-dev` (`b4c2b17`) → https://t-0101---campbell-united-3d-lkvqnsmcma-uc.a.run.app/?match=park_run&to=11&venue=park (0% traffic; live stays on 00007-4f8)
+- CI builds: `963ffba7` (r1, 3 scen, critic FAIL), `9af46dcf` (r2, 4 scen: `drive_right_layup,cross_combo,idle_sizeup,post_away_christian`, 6m33s, critic PASS) | Tests: 23/23 | CI draw calls: 761–1,027 (flat vs dev)
+- Critique (`gemini-4-hydrogen`, r2 4-scen subset vs `T-0202` 3-scen subset): posture 3.3→3.5, locomotion_feet 2.7→3.0, ball_hand 4.0→3.8, move_readability 2.0→3.2, contact 2.0→2.5, camera 5.0→5.5. `drive_right_layup`: `locomotion_feet 3→4`, `contact 2→3`, `camera 4→5`, `ball_hand 5→4` (pre-existing `T-0104` release pop). Foot sliding improved (defender backward-skating defect dropped out), **not eliminated** (Josh `00:00.7–00:01.3` remark remains).
+- What changed: Added `src/engine3d/locomotion.ts` (`getStrideLengthFt`, `advanceStrideByDistance`, `stepPlayerVelocity` with speed-scaled accel/decel, `>100°` cut `plantTimer`, sprint stamina drain/fatigue). Wired all movement, decel branches, 8 root-motion moves, and finishing glide through `stepPlayerVelocity` + `advanceStrideByDistance`; added arrival braking in `stepOffBallOffense`; retimed `drive_right_layup` (`1.48–1.78`) and `post_away_christian` (`pass 2.95, shoot 3.40–3.72`).
+- What the QA video actually showed (Run 2): `post_away_christian` ran `PLAY: POST AWAY!` → `#44 POST OPEN! Post Away Seal` → dunk (`z=1.73→3.34`) → `CHAIN 1PT! 1.6 ft • DIME Evan` (`score: [1, 0]` held at `f=330`, `minPlayerDist=0.90 ft`). `cross_combo` jumped across every metric (`minPlayerDist 0.35→1.57 ft`).
+- Next: `T-0102` (player body collision capsules + soft steering).
+
 ## 2026-12-26 19:50 — T-0202 — merged (conditional PASS; dev preview updating)
 - Branch / preview: `studio/T-0202-post-away-and-offball-ai` (`bfac5e7`) → `game-dev` (`768e22d`) → https://dev---campbell-united-3d-lkvqnsmcma-uc.a.run.app/?match=park_run&to=11&venue=park (0% traffic; live stays on 00007-4f8)
 - CI builds: `d72abb18-6ed4-4477-b35a-f873c25d5c19` (r1, all 8), `2a565b4c-4cab-49a2-b580-47e96076a475` (r2, 3 scenarios: `post_away_christian,cpu_possession,idle_sizeup`, 5m29s) | Tests: 19/19 | CI draw calls: 1,006–1,027 (scene max 1,081 vs 1,102 baseline; `idle_sizeup` 824→1,006 solely from cutters entering the `2k_low` frustum at `f240`, zero new meshes/materials)
