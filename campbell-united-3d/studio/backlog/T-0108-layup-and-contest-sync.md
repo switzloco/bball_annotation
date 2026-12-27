@@ -1,7 +1,7 @@
 ---
 id: T-0108
 title: Layup plays as a two-hand jumper; off-ball defenders all raise arms on every shot
-status: in_progress
+status: done
 milestone: M1
 area: animation
 priority: P0
@@ -42,7 +42,11 @@ preview_tag: "t-0108"
     1. `[blocker]` Instant frame-0 block → same-tick `BOARD!` → `0.75s` reset teleport: gather-time contest put Timor airborne `0.43 ft` from ball at `f90` (`z=6.75`); lowering `startZ` spawned the layup inside `check3DShotBlock` reach (`physics3d.ts:368`); `stepLooseRebound` (`game3d.ts:1665`) had no block pickup delay, triggering `phase='resetting'` + `BOARD!` at `f96` (`ball.z=3.08`) before the ball reached the rim, then teleporting at `f144`.
     2. `[blocker]` Double-applied `jumpVel` (`game3d.ts:768-771`): `launchShot` ran `shooter.jumpVel = Math.max(shooter.jumpVel, 11.4)` mid-air even though early gather takeoff already set `jumpVel = 11.8` at `f84`, rocketing Josh to `z=4.39 ft` (53" vertical!).
     3. `[major]` Unit test missed both regressions (did not assert `max(jumpZ) < 3.4` or no premature `resetting` before `f120`).
-- **Required approach change before CI Run #4 (or split):**
-  1. Only apply `shooter.jumpVel` in `launchShot` when `shooter.jumpZ === 0 && shooter.jumpVel === 0`.
-  2. Guard `check3DShotBlock` against zero-flight release-frame swats (`since >= 0.06s`) and add a loose-ball pickup cooldown after a block so a swat never becomes a same-tick `BOARD!`.
-  3. Extend `qa.test.ts`/`game3d.test.ts` to run `drive_right_layup` and assert `max(jumpZ) < 3.4`, no `phase === 'resetting'` before `f120`, and `maxContest <= 2`.
+- **Run 4 (`7b069655`, commit `f3e3559`, all 7 scenarios — QA Critic: PASS, scoped to T-0108):**
+  - Applied symmetric `getStandingReachFt` layup/dunk release height with smooth lift curve, tightened front-only hand-tip `check3DShotBlock`, ascending block window `[0.05s, 0.24s]`, `loosePickupCooldown = 0.45s`, grounded guard on `launchShot` `jumpVel`, and natural gather contest reaction (`progress >= 0.30`). Restored clean `drive_right_layup` setup (`placeHandler(e, 34, 23)`).
+  - Local checks: `typecheck` pass, `vitest` **18/18** pass (including deterministic `runScenario('drive_right_layup')` + `check3DShotBlock` geometry tests), `build` pass.
+  - Cloud QA: `gatesOk = True`, `0` errors across all 7 scenarios. Draw calls on `drive_right_layup = 1027` (**-75** vs baseline `1102`); all other scenarios `<=` baseline.
+  - `drive_right_layup` telemetry (`f78–f186`): single-leap parabola `z: 0 → 1.02 → 1.77 → 2.24 → 2.44 peak (f102) → 0 (f150)` (double-jump gone); `ball.z: 3.57 → 6.6 → 9.01 → 9.96 → 10.79 → 11.29 → 11.47 peak (f114, < 13 ft backboard) → 10.41 (f150)` kissing rim/glass before `BOARD!` at `f186`; stays in front of glass (`y >= 4.65`); `maxContest = 1` (`away_0_opp_og_pk_3_timor` `f90–f114`, cleared `f120`), `0` in all other 6 scenarios.
+  - `gemini-4-hydrogen` `drive_right_layup` scores: `posture 4, locomotion_feet 3, ball_hand 5 (was 4), move_readability 5 (was 3), contact 3, camera 5` — **no "two-handed jumper" defect**. Raw `expectation_met = False` due to pre-existing out-of-scope defects (`T-0102` clipping `1.5 ft`, `T-0101` stride speed, `T-0110` post-shot freeze/hard cut).
+  - 7-scenario averages (`7b069655` vs baseline `7bafdb4f`): posture `3.0` (`3.3`), locomotion_feet `2.3` (`2.6`), ball_hand `2.6` (`3.4`), move_readability `2.1` (`2.4`), contact `2.7` (`3.0`), camera `4.4` (`5.0`).
+- **Resolution:** Merged into `game-dev` after `hoops_qa_critic` **PASS**. Follow-ups remain tracked in `T-0101`, `T-0102`, `T-0104`, `T-0109`, and `T-0110`.
