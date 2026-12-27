@@ -19,6 +19,7 @@ import {
   stepBallPhysics3D,
 } from './physics3d';
 import { OPPONENT_SQUADS, computePlayerOvr } from './roster';
+import { advanceStrideByDistance, stepPlayerVelocity } from './locomotion';
 import type {
   Ball3DState,
   Callout3D,
@@ -355,6 +356,7 @@ export class Game3DEngine {
       assignmentIdx: i,
       hotStreak: 0,
       stealCooldown: 0,
+      plantTimer: 0,
     }));
   }
 
@@ -494,6 +496,7 @@ export class Game3DEngine {
       off[i].leanAngle = 0;
       off[i].frozenTimer = 0;
       off[i].screenActive = false;
+      off[i].plantTimer = 0;
       off[i].rhythmCombo = 0;
       off[i].catchAndShootTimer = 0;
       off[i].facing = Math.atan2(HOOP_X - off[i].pos.x, HOOP_Y - off[i].pos.y);
@@ -524,6 +527,7 @@ export class Game3DEngine {
       def[i].leanAngle = 0;
       def[i].frozenTimer = 0;
       def[i].screenActive = false;
+      def[i].plantTimer = 0;
       def[i].facing = Math.atan2(ox - def[i].pos.x, oy - def[i].pos.y);
       def[i].bodyFacing = def[i].facing;
     }
@@ -1257,7 +1261,6 @@ export class Game3DEngine {
         const ry = fx;
         vx = fx * 11.5 + rx * lat;
         vy = fy * 11.5 + ry * lat;
-        active.stridePhase += dt * 12;
       } else if (active.moveType === 'spin_move') {
         const bell = Math.sin(t * Math.PI) * 1.15;
         vx = active.moveBurstVel.x * bell;
@@ -1267,11 +1270,20 @@ export class Game3DEngine {
         vx = active.moveBurstVel.x * hop;
         vy = active.moveBurstVel.y * hop;
       }
-      active.vel.x = vx;
-      active.vel.y = vy;
-      active.pos.x = clamp(active.pos.x + vx * dt, 1.5, COURT_WIDTH - 1.5);
-      active.pos.y = clamp(active.pos.y + vy * dt, 2.0, COURT_LENGTH - 1.8);
-      active.stridePhase += dt * 10;
+      const vMag = Math.hypot(vx, vy);
+      stepPlayerVelocity(
+        active,
+        vMag > 0.01 ? vx / vMag : 0,
+        vMag > 0.01 ? vy / vMag : 0,
+        vMag,
+        dt,
+        { accelScale: 2.8, decelScale: 2.4, turnPenalty: false }
+      );
+      const prevX = active.pos.x;
+      const prevY = active.pos.y;
+      active.pos.x = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+      active.pos.y = clamp(active.pos.y + active.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
+      advanceStrideByDistance(active, prevX, prevY);
       const moveYaw = Math.hypot(vx, vy) > 2.0 ? Math.atan2(vx, vy) : rimYaw;
       active.bodyFacing =
         active.moveType === 'stepback' || active.moveType === 'hesi'
@@ -1312,12 +1324,16 @@ export class Game3DEngine {
           );
           if (blocker) resist = 0.56;
         }
-        active.vel.x = nx * speedFt * sprintMult * resist;
-        active.vel.y = ny * speedFt * sprintMult * resist;
+        stepPlayerVelocity(active, nx, ny, speedFt * sprintMult * resist, dt, {
+          sprinting: input.sprint,
+          turnPenalty: true,
+        });
+        const prevX = active.pos.x;
+        const prevY = active.pos.y;
         active.pos.x = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
         active.pos.y = clamp(active.pos.y + active.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
-        active.stridePhase += dt * (input.sprint ? 14 : 10.5);
-        active.stamina = Math.max(15, active.stamina - dt * (input.sprint ? 9 : 1.5));
+        advanceStrideByDistance(active, prevX, prevY);
+        if (!input.sprint) active.stamina = Math.max(15, active.stamina - dt * 1.5);
         if (input.sprint && active.moveType === 'idle') active.moveType = 'drive';
         const moveYaw = Math.atan2(active.vel.x, active.vel.y);
         const targetBodyYaw = input.sprint ? moveYaw : rimYaw + wrapDiff(moveYaw, rimYaw) * 0.52;
@@ -1340,8 +1356,14 @@ export class Game3DEngine {
         active.pos.x = nextX;
         active.pos.y = clamp(active.pos.y + active.vel.y * dt, minFinishY, COURT_LENGTH - 1.8);
       } else {
-        active.vel.x *= 0.72;
-        active.vel.y *= 0.72;
+        stepPlayerVelocity(active, 0, 0, 0, dt);
+        const prevX = active.pos.x;
+        const prevY = active.pos.y;
+        const nextX = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+        const minFinishY = Math.abs(nextX - HOOP_X) < 4.5 ? BACKBOARD_Y + 0.65 : 2.0;
+        active.pos.x = nextX;
+        active.pos.y = clamp(active.pos.y + active.vel.y * dt, minFinishY, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(active, prevX, prevY);
       }
       active.stamina = Math.min(100, active.stamina + dt * 6);
       active.sizeupPhase += dt * 3.1;
@@ -1474,13 +1496,18 @@ export class Game3DEngine {
         const gd = Math.hypot(gx, gy);
         if (gd > 0.35) {
           const gSpd = this.activeShotType === 'dunk' ? 14.5 : this.activeShotType === 'layup' ? 12.2 : 8.8;
-          active.vel.x = (gx / gd) * gSpd;
-          active.vel.y = (gy / gd) * gSpd;
+          stepPlayerVelocity(active, gx / gd, gy / gd, gSpd, dt, {
+            accelScale: 2.2,
+            decelScale: 2.0,
+            turnPenalty: false,
+          });
           const nextX = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
           const minFinishY = Math.abs(nextX - HOOP_X) < 4.5 ? BACKBOARD_Y + 0.65 : 2.8;
+          const prevX = active.pos.x;
+          const prevY = active.pos.y;
           active.pos.x = nextX;
           active.pos.y = clamp(active.pos.y + active.vel.y * dt, minFinishY, COURT_LENGTH - 1.8);
-          active.stridePhase += dt * 11;
+          advanceStrideByDistance(active, prevX, prevY);
           active.bodyFacing = rimYaw;
         }
         // Trigger early soaring takeoff so driver is airborne before release!
@@ -1495,8 +1522,12 @@ export class Game3DEngine {
             : this.activeShotType === 'dunk' ? 13.2 : this.activeShotType === 'layup' ? 11.8 : 9.4;
         }
       } else {
-        active.vel.x *= 0.78;
-        active.vel.y *= 0.78;
+        stepPlayerVelocity(active, 0, 0, 0, dt);
+        const prevX = active.pos.x;
+        const prevY = active.pos.y;
+        active.pos.x = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+        active.pos.y = clamp(active.pos.y + active.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(active, prevX, prevY);
         active.bodyFacing += wrapDiff(rimYaw, active.bodyFacing) * (1 - Math.exp(-14 * dt));
       }
 
@@ -1721,16 +1752,22 @@ export class Game3DEngine {
       const dy = targetY - m.pos.y;
       const d = Math.hypot(dx, dy);
       if (d > 0.45 && !wantsScreen) {
-        m.vel.x = (dx / d) * moveSpd;
-        m.vel.y = (dy / d) * moveSpd;
+        const arriveSpd = d < 2.4 ? Math.max(2.2, moveSpd * (d / 2.4)) : moveSpd;
+        stepPlayerVelocity(m, dx / d, dy / d, arriveSpd, dt, { accelScale: 1.2 });
+        const prevX = m.pos.x;
+        const prevY = m.pos.y;
         m.pos.x = clamp(m.pos.x + m.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
         m.pos.y = clamp(m.pos.y + m.vel.y * dt, 4.2, COURT_LENGTH - 1.8);
-        m.stridePhase += dt * (moveSpd * 0.85);
-        m.bodyFacing = Math.atan2(m.vel.x, m.vel.y);
+        advanceStrideByDistance(m, prevX, prevY);
+        m.bodyFacing = Math.hypot(m.vel.x, m.vel.y) > 0.8 ? Math.atan2(m.vel.x, m.vel.y) : m.bodyFacing;
         if (m.moveTimer <= 0) m.moveType = d > 2.2 && moveSpd >= 11 ? 'cut' : 'idle';
       } else {
-        m.vel.x *= 0.72;
-        m.vel.y *= 0.72;
+        stepPlayerVelocity(m, 0, 0, 0, dt);
+        const prevX = m.pos.x;
+        const prevY = m.pos.y;
+        m.pos.x = clamp(m.pos.x + m.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
+        m.pos.y = clamp(m.pos.y + m.vel.y * dt, 4.2, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(m, prevX, prevY);
         m.bodyFacing = Math.atan2(holder.pos.x - m.pos.x, holder.pos.y - m.pos.y);
         if (wantsScreen) m.moveType = 'screen';
         else if (wantsCut) m.moveType = 'cut';
@@ -1797,14 +1834,22 @@ export class Game3DEngine {
     if (mag > 0.06) {
       const nx = input.moveX / Math.max(1, mag);
       const ny = input.moveY / Math.max(1, mag);
-      activeDef.vel.x = nx * speedFt * sprintMult;
-      activeDef.vel.y = ny * speedFt * sprintMult;
+      stepPlayerVelocity(activeDef, nx, ny, speedFt * sprintMult, dt, {
+        sprinting: input.sprint,
+        turnPenalty: true,
+      });
+      const prevX = activeDef.pos.x;
+      const prevY = activeDef.pos.y;
       activeDef.pos.x = clamp(activeDef.pos.x + activeDef.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
       activeDef.pos.y = clamp(activeDef.pos.y + activeDef.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
-      activeDef.stridePhase += dt * 11;
+      advanceStrideByDistance(activeDef, prevX, prevY);
     } else {
-      activeDef.vel.x *= 0.72;
-      activeDef.vel.y *= 0.72;
+      stepPlayerVelocity(activeDef, 0, 0, 0, dt);
+      const prevX = activeDef.pos.x;
+      const prevY = activeDef.pos.y;
+      activeDef.pos.x = clamp(activeDef.pos.x + activeDef.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+      activeDef.pos.y = clamp(activeDef.pos.y + activeDef.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
+      advanceStrideByDistance(activeDef, prevX, prevY);
     }
     activeDef.facing = Math.atan2(holder.pos.x - activeDef.pos.x, holder.pos.y - activeDef.pos.y);
     activeDef.bodyFacing = activeDef.facing;
@@ -1854,14 +1899,19 @@ export class Game3DEngine {
       const md = Math.hypot(mx, my);
       if (md > 0.6) {
         const spdMult = this.applyScreenImpedance(d, targetOff, off);
-        d.vel.x = (mx / md) * 8.5 * spdMult;
-        d.vel.y = (my / md) * 8.5 * spdMult;
-        d.pos.x += d.vel.x * dt;
-        d.pos.y += d.vel.y * dt;
-        d.stridePhase += dt * 7 * spdMult;
+        stepPlayerVelocity(d, mx / md, my / md, 8.5 * spdMult, dt, { accelScale: 1.15 });
+        const prevX = d.pos.x;
+        const prevY = d.pos.y;
+        d.pos.x = clamp(d.pos.x + d.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
+        d.pos.y = clamp(d.pos.y + d.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(d, prevX, prevY);
       } else {
-        d.vel.x *= 0.7;
-        d.vel.y *= 0.7;
+        stepPlayerVelocity(d, 0, 0, 0, dt);
+        const prevX = d.pos.x;
+        const prevY = d.pos.y;
+        d.pos.x = clamp(d.pos.x + d.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
+        d.pos.y = clamp(d.pos.y + d.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(d, prevX, prevY);
       }
       d.facing = Math.atan2(targetOff.pos.x - d.pos.x, targetOff.pos.y - d.pos.y);
       d.bodyFacing = d.facing;
@@ -1928,12 +1978,13 @@ export class Game3DEngine {
       const dl = Math.hypot(dmx, dmy);
       const aiSpd = holder.moveType === 'hesi' ? 2.6 : wantsDrive ? 9.6 : 6.2;
       if (dl > 1.2) {
-        holder.vel.x = (dmx / dl) * aiSpd;
-        holder.vel.y = (dmy / dl) * aiSpd;
+        stepPlayerVelocity(holder, dmx / dl, dmy / dl, aiSpd, dt, { turnPenalty: true });
+        const prevX = holder.pos.x;
+        const prevY = holder.pos.y;
         holder.pos.x = clamp(holder.pos.x + holder.vel.x * dt, 2.5, COURT_WIDTH - 2.5);
         holder.pos.y = clamp(holder.pos.y + holder.vel.y * dt, 4.0, COURT_LENGTH - 3.0);
-        holder.stridePhase += dt * 8.5;
-        holder.bodyFacing = Math.atan2(holder.vel.x, holder.vel.y);
+        advanceStrideByDistance(holder, prevX, prevY);
+        holder.bodyFacing = Math.hypot(holder.vel.x, holder.vel.y) > 0.8 ? Math.atan2(holder.vel.x, holder.vel.y) : holder.bodyFacing;
       }
       holder.facing = Math.atan2(HOOP_X - holder.pos.x, HOOP_Y - holder.pos.y);
 
@@ -1990,9 +2041,19 @@ export class Game3DEngine {
     const mag = Math.hypot(input.moveX, input.moveY);
     if (mag > 0.06) {
       const sp = 12.2;
-      active.pos.x = clamp(active.pos.x + (input.moveX / Math.max(1, mag)) * sp * dt, 1.5, COURT_WIDTH - 1.5);
-      active.pos.y = clamp(active.pos.y + (input.moveY / Math.max(1, mag)) * sp * dt, 2.0, COURT_LENGTH - 1.8);
-      active.stridePhase += dt * 11;
+      stepPlayerVelocity(active, input.moveX / Math.max(1, mag), input.moveY / Math.max(1, mag), sp, dt);
+      const prevX = active.pos.x;
+      const prevY = active.pos.y;
+      active.pos.x = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+      active.pos.y = clamp(active.pos.y + active.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
+      advanceStrideByDistance(active, prevX, prevY);
+    } else {
+      stepPlayerVelocity(active, 0, 0, 0, dt);
+      const prevX = active.pos.x;
+      const prevY = active.pos.y;
+      active.pos.x = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+      active.pos.y = clamp(active.pos.y + active.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
+      advanceStrideByDistance(active, prevX, prevY);
     }
     if ((input.reboundPressed || input.blockPressed || input.shootJustPressed) && active.jumpZ === 0) {
       active.jumpVel = 12.5;
@@ -2030,15 +2091,20 @@ export class Game3DEngine {
         const d = Math.hypot(dx, dy);
         if (d > 0.6) {
           const sp = 8.4 + (p.roster.attributes.rebounding - 60) * 0.08;
-          p.vel.x = (dx / d) * sp;
-          p.vel.y = (dy / d) * sp;
+          stepPlayerVelocity(p, dx / d, dy / d, sp, dt);
+          const prevX = p.pos.x;
+          const prevY = p.pos.y;
           p.pos.x = clamp(p.pos.x + p.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
           p.pos.y = clamp(p.pos.y + p.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
-          p.stridePhase += dt * 8.5;
-          p.bodyFacing = Math.atan2(p.vel.x, p.vel.y);
+          advanceStrideByDistance(p, prevX, prevY);
+          p.bodyFacing = Math.hypot(p.vel.x, p.vel.y) > 0.8 ? Math.atan2(p.vel.x, p.vel.y) : p.bodyFacing;
         } else {
-          p.vel.x *= 0.72;
-          p.vel.y *= 0.72;
+          stepPlayerVelocity(p, 0, 0, 0, dt);
+          const prevX = p.pos.x;
+          const prevY = p.pos.y;
+          p.pos.x = clamp(p.pos.x + p.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
+          p.pos.y = clamp(p.pos.y + p.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+          advanceStrideByDistance(p, prevX, prevY);
         }
         p.facing = Math.atan2(this.ball.pos.x - p.pos.x, this.ball.pos.y - p.pos.y);
 
@@ -2058,8 +2124,12 @@ export class Game3DEngine {
           airborneAI += 1;
         }
       } else {
-        p.vel.x *= 0.8;
-        p.vel.y *= 0.8;
+        stepPlayerVelocity(p, 0, 0, 0, dt);
+        const prevX = p.pos.x;
+        const prevY = p.pos.y;
+        p.pos.x = clamp(p.pos.x + p.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
+        p.pos.y = clamp(p.pos.y + p.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(p, prevX, prevY);
         p.facing = Math.atan2(this.ball.pos.x - p.pos.x, this.ball.pos.y - p.pos.y);
         p.bodyFacing = p.facing;
       }
@@ -2124,14 +2194,19 @@ export class Game3DEngine {
       if (md > 0.5) {
         const spdMult = this.applyScreenImpedance(d, targetOff, off);
         const sp = (7.4 + (d.roster.attributes.speed - 65) * 0.08) * spdMult;
-        d.vel.x = (mx / md) * sp;
-        d.vel.y = (my / md) * sp;
-        d.pos.x += d.vel.x * dt;
-        d.pos.y += d.vel.y * dt;
-        d.stridePhase += dt * 7.5 * spdMult;
+        stepPlayerVelocity(d, mx / md, my / md, sp, dt, { accelScale: 1.15 });
+        const prevX = d.pos.x;
+        const prevY = d.pos.y;
+        d.pos.x = clamp(d.pos.x + d.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
+        d.pos.y = clamp(d.pos.y + d.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(d, prevX, prevY);
       } else {
-        d.vel.x *= 0.72;
-        d.vel.y *= 0.72;
+        stepPlayerVelocity(d, 0, 0, 0, dt);
+        const prevX = d.pos.x;
+        const prevY = d.pos.y;
+        d.pos.x = clamp(d.pos.x + d.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
+        d.pos.y = clamp(d.pos.y + d.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(d, prevX, prevY);
       }
       d.facing = Math.atan2(targetOff.pos.x - d.pos.x, targetOff.pos.y - d.pos.y);
       d.bodyFacing = d.facing;
