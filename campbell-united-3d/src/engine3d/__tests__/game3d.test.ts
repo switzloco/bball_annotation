@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { CAMPBELL_UNITED_BASE_ROSTER, OPPONENT_SQUADS } from '../roster';
-import { BACKBOARD_Y, HOOP_X, HOOP_Y, RIM_Z, VerletNet3D, stepBallPhysics3D } from '../physics3d';
+import { BACKBOARD_Y, HOOP_X, HOOP_Y, RIM_Z, VerletNet3D, check3DShotBlock, stepBallPhysics3D } from '../physics3d';
 import { EMPTY_INPUT_3D, Game3DEngine } from '../game3d';
 import { PlayerRig3D } from '../../scene3d/PlayerRig3D';
 import { evaluateBasketballPose } from '../../scene3d/MotionClips3D';
@@ -457,5 +457,33 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
     expect(maxBallZ).toBeLessThan(12.6);
     expect(minShooterY).toBeGreaterThanOrEqual(BACKBOARD_Y + 0.6);
     expect(defContestedPromptly).toBe(true);
+  });
+
+  it('requires real vertical leap, front alignment, and hand-height proximity for check3DShotBlock', () => {
+    const engine = new Game3DEngine({
+      lineup: CAMPBELL_UNITED_BASE_ROSTER.slice(0, 5),
+      venueTheme: 'campbell_park',
+    });
+    const def = engine.awayTeam[0];
+    engine.ball.blockChecked = false;
+    engine.ball.flightType = 'shot';
+    engine.ball.shooterId = engine.homeTeam[0].id;
+    engine.ball.pos = { x: HOOP_X, y: 12.0, z: 9.2 };
+    engine.ball.vel = { x: 0, y: -8, z: 6 };
+
+    // Wide defender (2.0 ft off) must NOT auto-block
+    def.pos = { x: HOOP_X + 2.0, y: 11.1 };
+    def.jumpZ = 1.6;
+    expect(check3DShotBlock(engine.ball, [def], engine.homeTeam[0].id)).toBeNull();
+
+    // Low defender (jumpZ=0.5) directly in front must NOT auto-block
+    def.pos = { x: HOOP_X, y: 11.1 };
+    def.jumpZ = 0.5;
+    expect(check3DShotBlock(engine.ball, [def], engine.homeTeam[0].id)).toBeNull();
+
+    // High-leaping front defender right at hand height MUST block
+    def.pos = { x: HOOP_X, y: 11.1 };
+    def.jumpZ = 1.6;
+    expect(check3DShotBlock(engine.ball, [def], engine.homeTeam[0].id)).toBe(def);
   });
 });

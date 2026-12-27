@@ -141,6 +141,7 @@ export class Game3DEngine {
   private shotSeq = 0;
   private currentShotId = 0;
   private shotReleasedAt = -10;
+  private loosePickupCooldown = 0;
   private contestedShotMap = new Map<string, number>();
 
   constructor(opts: {
@@ -514,6 +515,7 @@ export class Game3DEngine {
     this.shooterAtRelease = null;
     this.shotGlideTarget = null;
     this.euroBonusActive = false;
+    this.loosePickupCooldown = 0;
     this.contestedShotMap.clear();
   }
 
@@ -654,13 +656,15 @@ export class Game3DEngine {
   ): void {
     const resolvedType = shotType ?? this.classifyShotType(shooter, shooter.vel, false);
 
-    const topLayupZ = (shooter.roster.biometrics.heightInches / 12) + 0.35 + shooter.jumpZ * 0.95;
+    const topLayupZ = getStandingReachFt(shooter.roster.biometrics.heightInches) - 0.55 + shooter.jumpZ;
     const pocketRefZ = 3.2 + shooter.jumpZ;
+    const gLift = clamp((shooter.gatherProgress || 1) / 0.65, 0.35, 1.0);
+    const layupLiftSmooth = gLift * gLift * (3 - 2 * gLift);
     const startZ =
       resolvedType === 'dunk'
-        ? Math.max(RIM_Z + 0.35, (shooter.roster.biometrics.heightInches / 12) + 0.65 + shooter.jumpZ)
+        ? Math.max(RIM_Z + 0.35, getStandingReachFt(shooter.roster.biometrics.heightInches) - 0.25 + shooter.jumpZ)
         : resolvedType === 'layup'
-          ? pocketRefZ + (topLayupZ - pocketRefZ) * clamp(shooter.gatherProgress || 1, 0.25, 1.0)
+          ? pocketRefZ + (topLayupZ - pocketRefZ) * layupLiftSmooth
           : (shooter.roster.biometrics.heightInches / 12) + 1.15 + shooter.jumpZ * 0.85;
     const isLefty = shooter.roster.biometrics.dominantHand === 'L';
     // For facing f = atan2(vx, vy): forward is (+sin(f), +cos(f)), anatomical LEFT is (+cos(f), -sin(f))
@@ -769,10 +773,10 @@ export class Game3DEngine {
     this.ball.hasPassedRimPlane = false;
     this.ball.blockChecked = false;
 
-    shooter.jumpVel = Math.max(
-      shooter.jumpVel,
-      resolvedType === 'dunk' ? 13.8 : resolvedType === 'layup' ? 11.4 : resolvedType === 'floater' ? 9.8 : 9.2
-    );
+    if (shooter.jumpZ <= 0.05 && shooter.jumpVel <= 0) {
+      shooter.jumpVel =
+        resolvedType === 'dunk' ? 13.8 : resolvedType === 'layup' ? 11.4 : resolvedType === 'floater' ? 9.8 : 9.2;
+    }
     shooter.moveType = resolvedType;
     shooter.moveDuration = resolvedType === 'dunk' ? 0.68 : 0.72;
     shooter.moveTimer = shooter.moveDuration;
@@ -839,6 +843,7 @@ export class Game3DEngine {
     if (this.rimShakeTimer > 0) this.rimShakeTimer = Math.max(0, this.rimShakeTimer - dt);
     if (this.assistTimer > 0) this.assistTimer = Math.max(0, this.assistTimer - dt);
     if (this.autoMoveCooldown > 0) this.autoMoveCooldown = Math.max(0, this.autoMoveCooldown - dt);
+    if (this.loosePickupCooldown > 0) this.loosePickupCooldown = Math.max(0, this.loosePickupCooldown - dt);
     if (this.shotMeter.feedbackTimer > 0) {
       this.shotMeter.feedbackTimer = Math.max(0, this.shotMeter.feedbackTimer - dt);
     }
@@ -1670,8 +1675,8 @@ export class Game3DEngine {
       }
     }
 
-    // Grab loose rebound once within vertical reach!
-    if (this.ball.pos.z < 11.2 && this.ball.vel.z < 5.0) {
+    // Grab loose rebound once within vertical reach (after post-block pickup cooldown)!
+    if (this.loosePickupCooldown <= 0 && this.ball.pos.z < 11.2 && this.ball.vel.z < 5.0) {
       let winner: CourtPlayer3D | null = null;
       let bestScore = 999;
       for (const p of all) {
@@ -1748,7 +1753,7 @@ export class Game3DEngine {
     let shotKey = 0;
     let pendingKey = 0;
 
-    if (this.shotMeter.active && this.shotMeter.progress >= 0.18 && this.ball.holderId !== null) {
+    if (this.shotMeter.active && this.shotMeter.progress >= 0.30 && this.ball.holderId !== null) {
       // Case A: Active gather contest so defenders meet the shooter in mid-air before release
       shooter = this.findPlayer(this.ball.holderId);
       shotKey = -(this.shotSeq + 1);
@@ -1804,7 +1809,7 @@ export class Game3DEngine {
     for (let i = 0; i < Math.min(slotsLeft, candidates.length); i++) {
       const d = candidates[i];
       this.contestedShotMap.set(d.id, shotKey);
-      d.jumpVel = 8.6 + (d.roster.attributes.interiorDef - 65) * 0.06;
+      d.jumpVel = 7.8 + (d.roster.attributes.interiorDef - 65) * 0.05;
       d.moveType = 'contest';
       d.moveDuration = 0.56;
       d.moveTimer = 0.56;
@@ -1833,15 +1838,22 @@ export class Game3DEngine {
           }
           const pocketZ = 3.2 + h.jumpZ;
           const topZ =
-            (h.roster.biometrics.heightInches / 12) +
-            (this.activeShotType === 'layup' ? 0.35 : 1.15) +
-            h.jumpZ * 0.95;
+            this.activeShotType === 'layup'
+              ? getStandingReachFt(h.roster.biometrics.heightInches) - 0.55 + h.jumpZ
+              : (h.roster.biometrics.heightInches / 12) + 1.15 + h.jumpZ * 0.95;
           const fwdOffset =
             this.activeShotType === 'layup' ? 1.10 : this.activeShotType === 'floater' ? 0.90 : 0.68;
           const handSide = isLefty ? 0.28 : -0.28;
+          const liftT =
+            this.activeShotType === 'layup'
+              ? (() => {
+                  const u = clamp(g / 0.65, 0, 1);
+                  return u * u * (3 - 2 * u);
+                })()
+              : clamp(g, 0, 1);
           this.ball.pos.x = h.pos.x + Math.sin(h.facing) * fwdOffset + Math.cos(h.facing) * handSide;
           this.ball.pos.y = h.pos.y + Math.cos(h.facing) * fwdOffset - Math.sin(h.facing) * handSide;
-          this.ball.pos.z = pocketZ + (topZ - pocketZ) * clamp(g, 0, 1);
+          this.ball.pos.z = pocketZ + (topZ - pocketZ) * liftT;
         } else if (h.moveType === 'hesi' && h.moveDuration > 0.01) {
           const mt = clamp(1 - h.moveTimer / h.moveDuration, 0, 1);
           this.ball.ballMode = mt < 0.58 ? 'hesi_hang' : 'dribble';
@@ -1908,11 +1920,16 @@ export class Game3DEngine {
         this.soundQueue.push({ type: 'bounce', intensity: 0.5 });
       }
     } else if (this.ball.inFlight) {
-      // Check live 3D vertical shot block!
+      // Check live 3D vertical shot block inside real ascending release window!
       const defenders = this.getDefensiveTeam();
-      const blocker = check3DShotBlock(this.ball, defenders, this.ball.shooterId);
+      const sinceRelease = this.simTime - this.shotReleasedAt;
+      const blocker =
+        sinceRelease >= 0.05 && sinceRelease <= 0.24
+          ? check3DShotBlock(this.ball, defenders, this.ball.shooterId)
+          : null;
       if (blocker) {
         this.defensiveBlocks += 1;
+        this.loosePickupCooldown = 0.45;
         const bs = this.ensureStat(blocker);
         if (bs) bs.blk += 1;
         this.ball.vel.x = (blocker.pos.x - HOOP_X) * 0.8 + (this.rand() - 0.5) * 6;

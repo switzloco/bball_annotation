@@ -360,12 +360,22 @@ export function check3DShotBlock(
   shooterId: string | null
 ): CourtPlayer3D | null {
   if (ball.blockChecked || ball.flightType !== 'shot' || ball.vel.z < -2.0) return null;
+  const toHoopX = HOOP_X - ball.pos.x;
+  const toHoopY = HOOP_Y - ball.pos.y;
+  const toHoopLen = Math.hypot(toHoopX, toHoopY);
   for (const d of defenders) {
     if (d.id === shooterId) continue;
-    if (d.jumpZ < 0.45) continue;
+    if (d.jumpZ < 0.95) continue;
+    const toDefX = d.pos.x - ball.pos.x;
+    const toDefY = d.pos.y - ball.pos.y;
+    const horizDist = Math.hypot(toDefX, toDefY);
+    if (horizDist > 0.98) continue;
+    if (toHoopLen > 0.5 && horizDist > 0.05) {
+      const align = (toHoopX * toDefX + toHoopY * toDefY) / (toHoopLen * horizDist);
+      if (align < 0.35) continue;
+    }
     const reachZ = getStandingReachFt(d.roster.biometrics.heightInches) + d.jumpZ;
-    const horizDist = dist2D(d.pos, { x: ball.pos.x, y: ball.pos.y });
-    if (horizDist <= 2.35 && ball.pos.z <= reachZ + 0.55 && ball.pos.z >= reachZ - 2.6) {
+    if (ball.pos.z <= reachZ + 0.15 && ball.pos.z >= reachZ - 0.68) {
       ball.blockChecked = true;
       return d;
     }
