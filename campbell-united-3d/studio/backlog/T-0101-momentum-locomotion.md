@@ -1,7 +1,7 @@
 ---
 id: T-0101
 title: Momentum locomotion and distance-driven strides
-status: todo
+status: in_progress
 milestone: M1
 area: gameplay
 priority: P0
@@ -9,8 +9,8 @@ owner: hoops_gameplay_engineer
 depends_on: [T-0001]
 quality_bar: [Q2]
 qa_scenarios: [drive_right_layup, cross_combo, idle_sizeup]
-branch: ""
-preview_tag: ""
+branch: "studio/T-0101-momentum-locomotion"
+preview_tag: "t-0101"
 ---
 
 ## Problem

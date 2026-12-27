@@ -182,6 +182,7 @@ export interface CourtPlayer3D {
   assignmentIdx: number;
   hotStreak: number;
   stealCooldown: number;
+  plantTimer?: number;
 }
 
 export interface Ball3DState {

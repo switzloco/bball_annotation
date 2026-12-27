@@ -72,12 +72,12 @@ export const QA_SCENARIOS: QaScenario[] = [
     userOffense: true,
     setup: (e) => placeHandler(e, 34, 23),
     holds: [
-      { from: 0.2, to: 1.32, input: { moveX: -0.45, moveY: -0.9, sprint: true } },
-      { from: 1.25, to: 1.55, input: { shootHeld: true } },
+      { from: 0.2, to: 1.55, input: { moveX: -0.45, moveY: -0.9, sprint: true } },
+      { from: 1.48, to: 1.78, input: { shootHeld: true } },
     ],
     taps: [
-      { t: 1.25, input: { shootJustPressed: true } },
-      { t: 1.55, input: { shootJustReleased: true } },
+      { t: 1.48, input: { shootJustPressed: true } },
+      { t: 1.78, input: { shootJustReleased: true } },
     ],
   },
   {
@@ -188,12 +188,12 @@ export const QA_SCENARIOS: QaScenario[] = [
       e.startPossession(true);
       placeHandler(e, 30, 27);
     },
-    holds: [{ from: 2.95, to: 3.28, input: { shootHeld: true } }],
+    holds: [{ from: 3.4, to: 3.72, input: { shootHeld: true } }],
     taps: [
       { t: 0.2, input: { callPlayPressed: true } },
-      { t: 2.45, input: { passPressed: true } },
-      { t: 2.95, input: { shootJustPressed: true } },
-      { t: 3.28, input: { shootJustReleased: true } },
+      { t: 2.95, input: { passPressed: true } },
+      { t: 3.4, input: { shootJustPressed: true } },
+      { t: 3.72, input: { shootJustReleased: true } },
     ],
   },
 ];
