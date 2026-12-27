@@ -58,5 +58,15 @@ describe('QA scenarios', () => {
     const combo = runScenario('cross_combo').samples;
     const seen = new Set(combo.flatMap((s) => s.players.filter((p) => p.id.startsWith('home_0')).map((p) => p.mv)));
     expect(seen.has('crossover')).toBe(true);
+    const layup = runScenario('drive_right_layup').samples;
+    const layupMoves = new Set(layup.flatMap((s) => s.players.filter((p) => p.id.startsWith('home_0')).map((p) => p.mv)));
+    expect(layupMoves.has('layup')).toBe(true);
+    for (const sc of QA_SCENARIOS) {
+      const { samples } = runScenario(sc.id);
+      for (const s of samples) {
+        const contesters = s.players.filter((p) => p.mv === 'contest').length;
+        expect(contesters).toBeLessThanOrEqual(2);
+      }
+    }
   });
 });
