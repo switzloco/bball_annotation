@@ -1,7 +1,7 @@
 ---
 id: T-0203
 title: Check-up & pass-in, fouls, Kevin & Omar knockdowns, vocal oof/ah SFX, ball-handler nameplate pop, and player quirks
-status: in_progress
+status: done
 milestone: M2
 area: gameplay
 priority: P1
@@ -39,3 +39,19 @@ preview_tag: "t-0203"
 - Ball-handler `nameSprite.scale.x > 3.9` while off-ball remains `3.25`.
 - All unit tests & all 9 QA scenarios pass `minPlayerDistanceFt >= 1.6` and `maxSingleFrameStepFt <= 1.0`.
 - Cloud Build CI (`t-0203`) passes gates with zero console errors; `hoops_qa_critic` returns PASS.
+
+## Verification (2026-12-28)
+- **Local checks (`1a15b9f`):** `npm run typecheck` (exit 0), `npx vitest run` (**34/34 passed**, 5/5 files, incl. check-up pass-in block/unlock, Kevin & Omar knockdown pose & sounds, non-enforcer stumble + oof/ah sounds, nameplate scale test, and all 9 QA scenarios passing `minPlayerDistanceFt >= 1.6` & `maxSingleFrameStepFt <= 1.0`), `npm run build` (exit 0, `1,075.56 kB`).
+- **Cloud Build Run 1 (`d03b1bfb`, `27a12f3`, `t-0203`):** `STATUS: SUCCESS`, `gatesOk=True`, `0` errors; caught 4 polish defects (stale `'CHECK BALL!'` on `skipCheckBall()`, static `'screen'` on fouler, premature `1.10s < 1.35s` knockdown end, premature `0.78s` reset grab snap + missing 2nd pass-in in `check_up_and_fouls`), all fixed in `1a15b9f`.
+- **Cloud Build Run 2 (`e115d9d4-cc60-4bad-8bed-1f929888ac72`, `1a15b9f`, `t-0203`, 4 scen):** `STATUS: SUCCESS` (`7m11s`), `gatesOk=True`, `0` errors, `minPlayerDist 1.80–2.04 ft`, CI draw calls `1035–1084`.
+  - **4-scen avg (`t-0203` vs `d03b1bfb`):** `posture 4.0→4.5`, `locomotion_feet 3.0→3.8`, `ball_hand 3.8→4.2`, `move_readability 3.8→4.5`, `contact 4.0→3.5`, `camera 5.8→6.2`.
+- **Independent `hoops_qa_critic` verdict:** **`SCOPED PASS`** (merged to `game-dev` @ `ebdfdc7`).
+  - Refuted Gemini Run 2's claim that the 2nd check-up skipped the toss (`check_up_and_fouls_telemetry.json` confirms `f=318..330` Omar holds -> `f=336..342` toss -> `f=348..360` Josh `await_pass_in` -> `f=366..378` pass to Mo S).
+  - Refuted Gemini's top-of-key clipping (`3.00 ft` apart) & exaggerated basket clipping (`2.43–3.67 ft` apart).
+- **Merged `dev` Preview Build (`3443e95b-d1f7-4ff7-b9a0-2b4beb02576c`, `ebdfdc7`, 4 scen):** `STATUS: SUCCESS` (`7m09s`), `gatesOk=True`, `0` errors, `minPlayerDist 1.80–1.96 ft`, CI draw calls `1035–1084`.
+  - **4-scen avg:** `posture 4.5 | locomotion_feet 4.0 | ball_hand 4.0 | move_readability 3.8 | contact 4.0 | camera 6.2` (0% live traffic touched; live stays on `00007-4f8`).
+- **Queued Follow-Ups (not blocking `T-0203`, do NOT promote to live yet):**
+  1. **Pre-existing dunk rim-clank bug** (`game3d.ts:1192-1198`): dunk ball spawn (`* 0.12` from shooter XY) lands at `0.323 ft` > `0.27 ft` rim-hole inner clearance, causing `SLAM!` dunks from `> 2.25 ft` to clank out at `0–0` (`cpu_possession` `f=180..186`).
+  2. Reset `offBallCooldown` inside `skipCheckBall()` (fixes `idle_sizeup` early `post_away` cut crowding `1.96→1.80 ft`).
+  3. Clear `CHECK BALL!` / `CHECK BALL — PASS IN!` callout immediately on pass-in.
+  4. Amplify `foul_shove` root lunge (`0.26 ft` is too subtle at `broadcast_3d` zoom), smooth loose-ball scoop-to-pass snap in `stepResetTransition`, align non-enforcer `foulReactionTimer >= moveDuration`, add `preset_park_bruisers` to `handleLoadPreset` park venue switch, show `controlledQuirkBadge` on mobile (`hidden md:inline` hides it on Pixel 10 Pro), hook remaining roster quirk callouts, and verify vocal `'oof'`/`'ah'` audio + touch `PASS IN!` + `PF` column on Nick's phone.
