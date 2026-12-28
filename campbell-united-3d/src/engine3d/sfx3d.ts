@@ -161,7 +161,127 @@ class CourtAudio3D {
         o.stop(now + 0.55);
         break;
       }
+      case 'whistle': {
+        // Pea-whistle trill (dual tone + 36 Hz FM pea warble)
+        const lfo = this.ctx.createOscillator();
+        const lfoGain = this.ctx.createGain();
+        lfo.frequency.setValueAtTime(36, now);
+        lfoGain.gain.setValueAtTime(65, now);
+        lfo.connect(lfoGain);
+
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.11 * vol, now + 0.015);
+        g.gain.setValueAtTime(0.095 * vol, now + 0.19);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+        g.connect(this.ctx.destination);
+
+        [2780, 2930].forEach((freq, idx) => {
+          if (!this.ctx) return;
+          const o = this.ctx.createOscillator();
+          o.type = idx === 0 ? 'sine' : 'triangle';
+          o.frequency.setValueAtTime(freq, now);
+          lfoGain.connect(o.frequency);
+          o.connect(g);
+          o.start(now);
+          o.stop(now + 0.28);
+        });
+        lfo.start(now);
+        lfo.stop(now + 0.28);
+        break;
+      }
+      case 'vocal_oof': {
+        // Soft chest thump + synthesized "OOF!" dual-formant vowel + subtle breath "f" tail
+        const thump = this.ctx.createOscillator();
+        const tg = this.ctx.createGain();
+        thump.type = 'sine';
+        thump.frequency.setValueAtTime(95, now);
+        thump.frequency.exponentialRampToValueAtTime(42, now + 0.10);
+        tg.gain.setValueAtTime(0.15 * vol, now);
+        tg.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        thump.connect(tg);
+        tg.connect(this.ctx.destination);
+        thump.start(now);
+        thump.stop(now + 0.12);
+
+        this.playFormantVoice(now + 0.01, 0.24, 155, 90, 360, 820, 6.5, 0.22 * vol);
+        this.noiseBurst(now + 0.18, 0.065, 3800, 0.055 * vol);
+        break;
+      }
+      case 'vocal_ah': {
+        // Synthesized "AH!" open-vowel dual-formant exclamation
+        this.playFormantVoice(now, 0.26, 235, 160, 760, 1220, 5.5, 0.20 * vol, 270);
+        break;
+      }
+      case 'foul_knockdown': {
+        // Heavy Kevin / Omar truck-stick body slam + asphalt impact + deep groan!
+        const sub = this.ctx.createOscillator();
+        const sg = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(130, now);
+        sub.frequency.exponentialRampToValueAtTime(32, now + 0.34);
+        sg.gain.setValueAtTime(0.30 * vol, now);
+        sg.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        sub.connect(sg);
+        sg.connect(this.ctx.destination);
+        sub.start(now);
+        sub.stop(now + 0.38);
+
+        this.noiseBurst(now, 0.16, 480, 0.24 * vol);
+        this.playFormantVoice(now + 0.05, 0.40, 125, 66, 340, 760, 6.0, 0.24 * vol);
+        break;
+      }
     }
+  }
+
+  private playFormantVoice(
+    start: number,
+    duration: number,
+    pitchStart: number,
+    pitchEnd: number,
+    f1Freq: number,
+    f2Freq: number,
+    q: number,
+    gainPeak: number,
+    pitchMid?: number
+  ): void {
+    if (!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(pitchStart, start);
+    if (pitchMid !== undefined) {
+      osc.frequency.linearRampToValueAtTime(pitchMid, start + duration * 0.28);
+    }
+    osc.frequency.exponentialRampToValueAtTime(Math.max(40, pitchEnd), start + duration);
+
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.001, start);
+    env.gain.linearRampToValueAtTime(gainPeak, start + 0.025);
+    env.gain.exponentialRampToValueAtTime(0.001, start + duration);
+
+    const mix = this.ctx.createGain();
+    mix.gain.setValueAtTime(1.0, start);
+    mix.connect(env);
+    env.connect(this.ctx.destination);
+
+    [
+      { f: f1Freq, g: 1.0, q },
+      { f: f2Freq, g: 0.55, q: q + 0.5 },
+    ].forEach(({ f, g, q: fq }) => {
+      if (!this.ctx) return;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(f, start);
+      bp.Q.setValueAtTime(fq, start);
+      const fg = this.ctx.createGain();
+      fg.gain.setValueAtTime(g, start);
+      osc.connect(bp);
+      bp.connect(fg);
+      fg.connect(mix);
+    });
+
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
   }
 
   private noiseBurst(now: number, duration: number, freq: number, vol: number): void {

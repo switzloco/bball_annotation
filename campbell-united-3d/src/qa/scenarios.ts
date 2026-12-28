@@ -31,6 +31,8 @@ export interface QaScenario {
 }
 
 function placeHandler(engine: Game3DEngine, x: number, y: number): void {
+  engine.skipCheckBall();
+  engine.suppressAutoFoulsForDrill();
   const pg = engine.homeTeam[0];
   pg.pos = { x, y };
   pg.vel = { x: 0, y: 0 };
@@ -149,6 +151,10 @@ export const QA_SCENARIOS: QaScenario[] = [
     venue: 'campbell_park',
     camera: '2k_low',
     userOffense: false,
+    setup: (e) => {
+      e.skipCheckBall();
+      e.suppressAutoFoulsForDrill();
+    },
     holds: [
       { from: 0.2, to: 1.3, input: { moveX: 0.8 } },
       { from: 1.3, to: 2.5, input: { moveX: -0.8 } },
@@ -194,6 +200,38 @@ export const QA_SCENARIOS: QaScenario[] = [
       { t: 2.95, input: { passPressed: true } },
       { t: 3.4, input: { shootJustPressed: true } },
       { t: 3.72, input: { shootJustReleased: true } },
+    ],
+  },
+  {
+    id: 'check_up_and_fouls',
+    description: 'Full pickup check-up toss, blocked dribble/shot until pass-in, drive into Omar/Kevin knockdown foul with full get-up, reset jog, and second check pass-in.',
+    expect:
+      'Possession begins with a stationary check-up toss at the top of the key (no dribble-in) followed by a pass-in ' +
+      'to make play live. When the ball-handler drives into super-strong defender Omar or Kevin, the defender shoves him, ' +
+      'a foul is called, the fouled player falls backward onto the court and pushes back up cleanly, players jog back to ' +
+      'check up again, and play resumes cleanly after a second pass-in.',
+    durationSec: 7.0,
+    venue: 'campbell_park',
+    camera: 'broadcast_3d',
+    userOffense: true,
+    setup: (e) => {
+      // Put #28 Omar at top check defender (awayTeam[0]) and #18 Kevin on right wing (awayTeam[1])
+      const omar = CAMPBELL_UNITED_BASE_ROSTER.find((p) => p.id === 'pk_28_omar')!;
+      const kevin = CAMPBELL_UNITED_BASE_ROSTER.find((p) => p.id === 'pk_18_kevin')!;
+      e.awayTeam[0].roster = { ...omar, id: `opp_chk_${omar.id}` };
+      e.awayTeam[1].roster = { ...kevin, id: `opp_chk_${kevin.id}` };
+      // Tighten Omar/Kevin guard gap cleanly for a lively drive-into-contact foul read
+      e.awayTeam[1].pos = { x: 37.5, y: 20.5 };
+    },
+    holds: [
+      { from: 1.25, to: 3.4, input: { moveX: -0.78, moveY: -0.62, sprint: true } },
+      { from: 6.25, to: 6.95, input: { moveY: -0.85, sprint: true } },
+    ],
+    taps: [
+      { t: 0.70, input: { shootJustPressed: true } },
+      { t: 0.95, input: { iconPassSlot: 1 } },
+      { t: 1.95, input: { crossoverPressed: true } },
+      { t: 6.0, input: { passPressed: true } },
     ],
   },
 ];

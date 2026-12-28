@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { PossessionPhase } from '../engine3d/types';
+import type { CheckBallState, PossessionPhase } from '../engine3d/types';
 
 export interface Touch3DState {
   moveX: number;
@@ -27,6 +27,7 @@ interface MobileTouchControls3DProps {
   crossHint?: 'CROSS' | 'EURO' | 'SPIN';
   playActive?: boolean;
   hasOpenTarget?: boolean;
+  checkState?: CheckBallState;
   onFirstInteract?: () => void;
 }
 
@@ -37,6 +38,7 @@ export function MobileTouchControls3D({
   crossHint = 'CROSS',
   playActive = false,
   hasOpenTarget = false,
+  checkState = 'none',
   onFirstInteract,
 }: MobileTouchControls3DProps) {
   const padRef = useRef<HTMLDivElement>(null);
@@ -44,6 +46,7 @@ export function MobileTouchControls3D({
   const [knob, setKnob] = useState({ x: 0, y: 0, sprinting: false });
   const isDefense = phase === 'user_defense';
   const isRebound = phase === 'loose_rebound';
+  const awaitPassIn = !isDefense && !isRebound && checkState === 'await_pass_in';
 
   const maxR = 40;
 
@@ -187,7 +190,9 @@ export function MobileTouchControls3D({
                   onFirstInteract?.();
                   touchRef.current.hesiPressed = true;
                 }}
-                className="h-8 rounded-full border border-emerald-400/60 bg-emerald-950/75 px-2 text-[10px] font-extrabold text-emerald-200 active:scale-95"
+                className={`h-8 rounded-full border border-emerald-400/60 bg-emerald-950/75 px-2 text-[10px] font-extrabold text-emerald-200 active:scale-95 ${
+                  awaitPassIn ? 'opacity-40' : ''
+                }`}
               >
                 HESI
               </button>
@@ -196,7 +201,9 @@ export function MobileTouchControls3D({
                   onFirstInteract?.();
                   touchRef.current.crossoverPressed = true;
                 }}
-                className="h-8 rounded-full border border-white/30 bg-slate-900/80 px-2 text-[10px] font-extrabold text-white active:scale-95"
+                className={`h-8 rounded-full border border-white/30 bg-slate-900/80 px-2 text-[10px] font-extrabold text-white active:scale-95 ${
+                  awaitPassIn ? 'opacity-40' : ''
+                }`}
               >
                 {crossHint}
               </button>
@@ -205,7 +212,9 @@ export function MobileTouchControls3D({
                   onFirstInteract?.();
                   touchRef.current.stepbackPressed = true;
                 }}
-                className="h-8 rounded-full border border-amber-400/55 bg-amber-950/75 px-2 text-[10px] font-extrabold text-amber-200 active:scale-95"
+                className={`h-8 rounded-full border border-amber-400/55 bg-amber-950/75 px-2 text-[10px] font-extrabold text-amber-200 active:scale-95 ${
+                  awaitPassIn ? 'opacity-40' : ''
+                }`}
               >
                 STEP
               </button>
@@ -216,9 +225,13 @@ export function MobileTouchControls3D({
                   onFirstInteract?.();
                   touchRef.current.passPressed = true;
                 }}
-                className="h-11 rounded-full border border-white/40 bg-slate-900/85 px-4 text-xs font-extrabold text-white shadow active:scale-95"
+                className={
+                  awaitPassIn
+                    ? 'h-12 animate-pulse rounded-full border-2 border-emerald-300 bg-emerald-500 px-5 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-950/70 active:scale-95'
+                    : 'h-11 rounded-full border border-white/40 bg-slate-900/85 px-4 text-xs font-extrabold text-white shadow active:scale-95'
+                }
               >
-                PASS
+                {awaitPassIn ? 'PASS IN!' : 'PASS'}
               </button>
               <button
                 onPointerDown={(e) => {
@@ -235,7 +248,9 @@ export function MobileTouchControls3D({
                   touchRef.current.shootHeld = false;
                   touchRef.current.shootJustReleased = true;
                 }}
-                className="flex h-[68px] w-[68px] touch-none flex-col items-center justify-center rounded-full border-2 border-amber-200 bg-gradient-to-br from-orange-500 to-red-600 text-xs font-extrabold leading-tight text-white shadow-lg shadow-orange-950/60 active:scale-95"
+                className={`flex h-[68px] w-[68px] touch-none flex-col items-center justify-center rounded-full border-2 border-amber-200 bg-gradient-to-br from-orange-500 to-red-600 text-xs font-extrabold leading-tight text-white shadow-lg shadow-orange-950/60 active:scale-95 ${
+                  awaitPassIn ? 'opacity-40' : ''
+                }`}
               >
                 <span>{actionHint === 'FLOATER' ? 'FLOAT' : actionHint}</span>
                 <span className="text-[8px] font-semibold text-amber-100">

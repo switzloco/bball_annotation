@@ -82,11 +82,11 @@ describe('QA scenarios', () => {
     expect(maxLayupContesters).toBeLessThanOrEqual(2);
     for (const sc of QA_SCENARIOS) {
       const { samples, maxSingleFrameStepFt } = runScenario(sc.id);
-      expect(maxSingleFrameStepFt).toBeLessThanOrEqual(1.0);
+      expect(maxSingleFrameStepFt, `${sc.id} maxSingleFrameStepFt`).toBeLessThanOrEqual(1.0);
       for (const s of samples) {
         const contesters = s.players.filter((p) => p.mv === 'contest').length;
-        expect(contesters).toBeLessThanOrEqual(2);
-        expect(s.minPlayerDistanceFt).toBeGreaterThanOrEqual(1.6);
+        expect(contesters, `${sc.id} f=${s.f} contesters`).toBeLessThanOrEqual(2);
+        expect(s.minPlayerDistanceFt, `${sc.id} f=${s.f} minDist`).toBeGreaterThanOrEqual(1.6);
       }
     }
 
@@ -108,5 +108,11 @@ describe('QA scenarios', () => {
     expect(christianDunked).toBe(true);
     expect(maxChrZ).toBeGreaterThanOrEqual(2.7);
     expect(Math.max(...pa.map((s) => s.score[0]))).toBeGreaterThan(0);
+
+    // T-0203: Check-up hold -> pass-in -> Kevin/Omar enforcer knockdown foul!
+    const chk = runScenario('check_up_and_fouls').samples;
+    expect(chk.some((s) => s.players.some((p) => p.mv === 'check_hold'))).toBe(true);
+    expect(chk.some((s) => s.ball.holder === 'home_1_pk_5_donnie')).toBe(true);
+    expect(chk.some((s) => s.players.some((p) => p.mv === 'knockdown'))).toBe(true);
   });
 });

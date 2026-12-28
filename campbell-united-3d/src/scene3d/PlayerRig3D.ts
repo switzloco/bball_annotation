@@ -588,38 +588,73 @@ export class PlayerRig3D {
     }
   }
 
-  private redrawNameplate(isControlled: boolean, isHot: boolean, isUserDefense: boolean): void {
+  private redrawNameplate(
+    isControlled: boolean,
+    hasBall: boolean,
+    isHot: boolean,
+    isUserDefense: boolean
+  ): void {
     if (!this.nameCanvas || !this.nameTex) return;
     const ctx = this.nameCanvas.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, 256, 56);
 
-    const accent = isControlled
-      ? isUserDefense ? '#22d3ee' : '#facc15'
-      : this.isHomeTeam ? '#34d399' : '#f87171';
+    const accent = hasBall
+      ? isControlled || this.isHomeTeam ? '#facc15' : '#fb923c'
+      : isControlled
+        ? isUserDefense ? '#22d3ee' : '#facc15'
+        : this.isHomeTeam ? '#34d399' : '#f87171';
     const label = `#${this.displayJersey} ${this.displayName}${isHot ? ' 🔥' : ''}`;
 
-    ctx.font = '800 24px "Barlow Condensed", Impact, system-ui, sans-serif';
-    const tw = Math.min(238, Math.max(96, ctx.measureText(label).width + 42));
+    ctx.font = hasBall
+      ? '800 26px "Barlow Condensed", Impact, system-ui, sans-serif'
+      : '800 24px "Barlow Condensed", Impact, system-ui, sans-serif';
+    const pad = hasBall ? 48 : 42;
+    const tw = Math.min(244, Math.max(100, ctx.measureText(label).width + pad));
     const x = (256 - tw) * 0.5;
+    const pillTop = hasBall ? 7 : 10;
+    const pillH = hasBall ? 42 : 36;
 
-    ctx.fillStyle = isControlled ? 'rgba(11, 17, 32, 0.94)' : 'rgba(11, 17, 32, 0.78)';
+    ctx.fillStyle = hasBall
+      ? 'rgba(11, 17, 32, 0.96)'
+      : isControlled
+        ? 'rgba(11, 17, 32, 0.94)'
+        : 'rgba(11, 17, 32, 0.78)';
     ctx.beginPath();
-    ctx.roundRect(x, 10, tw, 36, 18);
+    ctx.roundRect(x, pillTop, tw, pillH, pillH * 0.5);
     ctx.fill();
     ctx.strokeStyle = accent;
-    ctx.lineWidth = isControlled ? 3.5 : 2;
+    ctx.lineWidth = hasBall ? 4 : isControlled ? 3.5 : 2;
     ctx.stroke();
 
-    ctx.fillStyle = accent;
-    ctx.beginPath();
-    ctx.arc(x + 16, 28, 5, 0, Math.PI * 2);
-    ctx.fill();
+    if (hasBall) {
+      // Mini orange basketball indicator on the ball-handler's nameplate!
+      const bx = x + 19;
+      const by = 28;
+      ctx.fillStyle = '#ea580c';
+      ctx.beginPath();
+      ctx.arc(bx, by, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(bx - 7.2, by);
+      ctx.lineTo(bx + 7.2, by);
+      ctx.moveTo(bx, by - 7.2);
+      ctx.lineTo(bx, by + 7.2);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(x + 16, 28, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
-    ctx.fillStyle = isControlled ? '#fef08a' : '#f8fafc';
+    ctx.fillStyle = hasBall ? '#fef08a' : isControlled ? '#fef08a' : '#f8fafc';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, 128 + 6, 29);
+    ctx.fillText(label, 128 + (hasBall ? 9 : 6), 29);
     this.nameTex.needsUpdate = true;
   }
 
@@ -676,11 +711,18 @@ export class PlayerRig3D {
     if (this.nameSprite) {
       this.nameSprite.visible = showNameplates;
       if (showNameplates) {
+        if (hasBall) {
+          this.nameSprite.scale.set(4.05, 0.90, 1.0);
+          this.nameSprite.position.set(0, 7.24 * this.baseHeightScale, 0);
+        } else {
+          this.nameSprite.scale.set(3.25, 0.72, 1.0);
+          this.nameSprite.position.set(0, 7.12 * this.baseHeightScale, 0);
+        }
         const isHot = state.hotStreak >= 2;
-        const bKey = `${isControlled}|${isHot}|${isUserDefense}`;
+        const bKey = `${isControlled}|${hasBall}|${isHot}|${isUserDefense}`;
         if (bKey !== this.lastBadgeKey) {
           this.lastBadgeKey = bKey;
-          this.redrawNameplate(isControlled, isHot, isUserDefense);
+          this.redrawNameplate(isControlled, hasBall, isHot, isUserDefense);
         }
       }
     }
