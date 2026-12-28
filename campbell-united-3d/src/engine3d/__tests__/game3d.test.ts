@@ -747,4 +747,239 @@ describe('T-0203: Check-up & pass-in, Kevin & Omar knockdowns, vocal oof/ah foul
       (globalThis as { document?: unknown }).document = origDoc;
     }
   });
+
+  it('keeps user shooter facing the hoop through release and follow-through even with stick held away (miss & make)', () => {
+    const wrapAngle = (a: number) => {
+      let d = a;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      return d;
+    };
+
+    // Case 1: Green make transitioning into 'resetting' while followThroughTimer > 0
+    const engineMake = new Game3DEngine({
+      lineup: CAMPBELL_UNITED_BASE_ROSTER.slice(0, 5),
+      venueTheme: 'campbell_park',
+    });
+    engineMake.setSeed(42);
+    engineMake.startPossession(true);
+    engineMake.skipCheckBall();
+    engineMake.suppressAutoFoulsForDrill();
+    const pgMake = engineMake.homeTeam[0];
+    pgMake.pos = { x: 14, y: 19 }; // left wing inside DEFENSE_HOME_SPOTS depth
+    pgMake.vel = { x: 0, y: 0 };
+    engineMake.awayTeam[0].pos = { x: 40, y: 10 }; // open look
+
+    // Sprint laterally right along the wing, then pull up
+    for (let i = 0; i < 12; i++) {
+      engineMake.step(0.016, { ...EMPTY_INPUT_3D, moveX: 1, moveY: 0, sprint: true });
+    }
+    engineMake.step(0.016, { ...EMPTY_INPUT_3D, shootHeld: true, shootJustPressed: true });
+    for (let i = 0; i < 60 && engineMake.shotMeter.progress < engineMake.shotMeter.greenCenter; i++) {
+      engineMake.step(0.016, { ...EMPTY_INPUT_3D, shootHeld: true });
+    }
+    engineMake.step(0.016, { ...EMPTY_INPUT_3D, shootJustReleased: true });
+    expect(engineMake.shotMeter.releaseQuality).toBe('green');
+
+    let maxBodyErrMake = 0;
+    let maxFaceErrMake = 0;
+    for (let i = 0; i < 150; i++) {
+      engineMake.step(0.016, { ...EMPTY_INPUT_3D, moveX: 1, moveY: 1, sprint: true });
+      if (pgMake.followThroughTimer > 0) {
+        const rimYaw = Math.atan2(HOOP_X - pgMake.pos.x, HOOP_Y - pgMake.pos.y);
+        maxBodyErrMake = Math.max(maxBodyErrMake, Math.abs(wrapAngle(pgMake.bodyFacing - rimYaw)));
+        maxFaceErrMake = Math.max(maxFaceErrMake, Math.abs(wrapAngle(pgMake.facing - rimYaw)));
+      }
+    }
+    expect(maxBodyErrMake).toBeLessThan(0.2);
+    expect(maxFaceErrMake).toBeLessThan(0.1);
+    expect(engineMake.offenseScore).toBeGreaterThan(0);
+
+    // Case 1b: Reset transition overlaps followThroughTimer > 0 (e.g. dunk/layup inside DEFENSE_HOME_SPOTS depth)
+    const engineReset = new Game3DEngine({
+      lineup: CAMPBELL_UNITED_BASE_ROSTER.slice(0, 5),
+      venueTheme: 'campbell_park',
+      rulesMode: 'majestic_2_3',
+    });
+    engineReset.setSeed(13);
+    engineReset.startPossession(true);
+    engineReset.skipCheckBall();
+    engineReset.suppressAutoFoulsForDrill();
+    const pgReset = engineReset.homeTeam[0];
+    pgReset.pos = { x: 25, y: 10.5 };
+    pgReset.vel = { x: 0, y: -6.0 };
+    const evReset = engineReset.evaluateShot(pgReset, engineReset.awayTeam);
+    (
+      engineReset as unknown as {
+        launchShot: (
+          s: typeof pgReset,
+          q: 'green' | 'good' | 'early' | 'late' | 'ai',
+          e: typeof evReset,
+          t?: 'jumpshot' | 'pullup' | 'layup' | 'floater' | 'dunk'
+        ) => void;
+      }
+    ).launchShot(pgReset, 'ai', evReset, 'dunk');
+    let sawFollowThroughInReset = false;
+    let maxBodyErrReset = 0;
+    let maxFaceErrReset = 0;
+    for (let i = 0; i < 60; i++) {
+      engineReset.step(0.016, { ...EMPTY_INPUT_3D, moveX: 1, moveY: 1, sprint: true });
+      if (pgReset.followThroughTimer > 0 && engineReset.phase === 'resetting') {
+        sawFollowThroughInReset = true;
+        const rimYaw = Math.atan2(HOOP_X - pgReset.pos.x, HOOP_Y - pgReset.pos.y);
+        maxBodyErrReset = Math.max(maxBodyErrReset, Math.abs(wrapAngle(pgReset.bodyFacing - rimYaw)));
+        maxFaceErrReset = Math.max(maxFaceErrReset, Math.abs(wrapAngle(pgReset.facing - rimYaw)));
+      }
+    }
+    expect(sawFollowThroughInReset).toBe(true);
+    expect(maxBodyErrReset).toBeLessThan(0.2);
+    expect(maxFaceErrReset).toBeLessThan(0.1);
+
+    // Case 2: Miss entering 'loose_rebound' while stick is held laterally/backward
+    const engineMiss = new Game3DEngine({
+      lineup: CAMPBELL_UNITED_BASE_ROSTER.slice(0, 5),
+      venueTheme: 'campbell_park',
+    });
+    engineMiss.setSeed(7);
+    engineMiss.startPossession(true);
+    engineMiss.skipCheckBall();
+    engineMiss.suppressAutoFoulsForDrill();
+    const pgMiss = engineMiss.homeTeam[0];
+    pgMiss.pos = { x: 35, y: 20 };
+    pgMiss.vel = { x: 9.0, y: 0 };
+    pgMiss.bodyFacing = Math.PI / 2;
+    const evMiss = { ...engineMiss.evaluateShot(pgMiss, engineMiss.awayTeam), makeProb: 0.0 };
+    (
+      engineMiss as unknown as {
+        launchShot: (
+          s: typeof pgMiss,
+          q: 'green' | 'good' | 'early' | 'late' | 'ai',
+          e: typeof evMiss,
+          t?: 'jumpshot' | 'pullup' | 'layup' | 'floater' | 'dunk'
+        ) => void;
+      }
+    ).launchShot(pgMiss, 'early', evMiss, 'pullup');
+    const rimMissAtRelease = Math.atan2(HOOP_X - pgMiss.pos.x, HOOP_Y - pgMiss.pos.y);
+    expect(Math.abs(wrapAngle(pgMiss.bodyFacing - rimMissAtRelease))).toBeLessThan(0.05);
+
+    let maxBodyErrMiss = 0;
+    let maxFaceErrMiss = 0;
+    for (let i = 0; i < 60; i++) {
+      engineMiss.step(0.016, { ...EMPTY_INPUT_3D, moveX: 1, moveY: 1, sprint: true });
+      if (pgMiss.followThroughTimer > 0) {
+        const rimYaw = Math.atan2(HOOP_X - pgMiss.pos.x, HOOP_Y - pgMiss.pos.y);
+        maxBodyErrMiss = Math.max(maxBodyErrMiss, Math.abs(wrapAngle(pgMiss.bodyFacing - rimYaw)));
+        maxFaceErrMiss = Math.max(maxFaceErrMiss, Math.abs(wrapAngle(pgMiss.facing - rimYaw)));
+      }
+    }
+    expect(maxBodyErrMiss).toBeLessThan(0.2);
+    expect(maxFaceErrMiss).toBeLessThan(0.1);
+
+    // Also verify stepLooseRebound specifically locks facing while followThroughTimer > 0
+    for (let i = 0; i < 90 && engineMiss.phase !== 'loose_rebound'; i++) {
+      engineMiss.step(0.016, EMPTY_INPUT_3D);
+    }
+    expect(engineMiss.phase).toBe('loose_rebound');
+    pgMiss.followThroughTimer = 0.4;
+    let maxBodyErrLoose = 0;
+    let maxFaceErrLoose = 0;
+    for (let i = 0; i < 15 && engineMiss.phase === 'loose_rebound'; i++) {
+      engineMiss.step(0.016, { ...EMPTY_INPUT_3D, moveX: 1, moveY: 1, sprint: true });
+      if (pgMiss.followThroughTimer > 0) {
+        const rimYaw = Math.atan2(HOOP_X - pgMiss.pos.x, HOOP_Y - pgMiss.pos.y);
+        maxBodyErrLoose = Math.max(maxBodyErrLoose, Math.abs(wrapAngle(pgMiss.bodyFacing - rimYaw)));
+        maxFaceErrLoose = Math.max(maxFaceErrLoose, Math.abs(wrapAngle(pgMiss.facing - rimYaw)));
+      }
+    }
+    expect(maxBodyErrLoose).toBeLessThan(0.2);
+    expect(maxFaceErrLoose).toBeLessThan(0.1);
+  });
+
+  it('squares CPU shooter immediately on lateral pull-up and keeps hoop facing during flight', () => {
+    const wrapAngle = (a: number) => {
+      let d = a;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      return d;
+    };
+
+    const engine = new Game3DEngine({
+      lineup: CAMPBELL_UNITED_BASE_ROSTER.slice(0, 5),
+      venueTheme: 'campbell_park',
+      twoWayMode: true,
+    });
+    engine.setSeed(19);
+    engine.startPossession(false);
+    engine.skipCheckBall();
+    engine.suppressAutoFoulsForDrill();
+
+    const cpuShooter = engine.awayTeam[0];
+    cpuShooter.pos = { x: 18, y: 20 };
+    cpuShooter.vel = { x: 8.5, y: 0 };
+    cpuShooter.bodyFacing = Math.PI / 2;
+    const ev = engine.evaluateShot(cpuShooter, engine.homeTeam);
+    (
+      engine as unknown as {
+        launchShot: (
+          s: typeof cpuShooter,
+          q: 'green' | 'good' | 'early' | 'late' | 'ai',
+          e: typeof ev,
+          t?: 'jumpshot' | 'pullup' | 'layup' | 'floater' | 'dunk'
+        ) => void;
+      }
+    ).launchShot(cpuShooter, 'ai', ev, 'pullup');
+
+    const rimAtRelease = Math.atan2(HOOP_X - cpuShooter.pos.x, HOOP_Y - cpuShooter.pos.y);
+    expect(Math.abs(wrapAngle(cpuShooter.bodyFacing - rimAtRelease))).toBeLessThan(0.1);
+    expect(Math.abs(wrapAngle(cpuShooter.facing - rimAtRelease))).toBeLessThan(0.1);
+
+    let maxErr = 0;
+    for (let i = 0; i < 45; i++) {
+      engine.step(0.016, EMPTY_INPUT_3D);
+      if (engine.ball.flightType === 'shot' || cpuShooter.followThroughTimer > 0) {
+        const rimYaw = Math.atan2(HOOP_X - cpuShooter.pos.x, HOOP_Y - cpuShooter.pos.y);
+        maxErr = Math.max(
+          maxErr,
+          Math.abs(wrapAngle(cpuShooter.bodyFacing - rimYaw)),
+          Math.abs(wrapAngle(cpuShooter.facing - rimYaw))
+        );
+      }
+    }
+    expect(maxErr).toBeLessThan(0.1);
+  });
+
+  it('scores dunks from 6.8 ft cleanly through the rim without clanking', () => {
+    const engine = new Game3DEngine({
+      lineup: CAMPBELL_UNITED_BASE_ROSTER.slice(0, 5),
+      venueTheme: 'campbell_park',
+      rulesMode: 'majestic_2_3',
+    });
+    engine.setSeed(11);
+    engine.startPossession(true);
+    engine.skipCheckBall();
+    engine.suppressAutoFoulsForDrill();
+
+    const dunker = engine.homeTeam[0];
+    dunker.pos = { x: 29.0, y: 10.6 }; // ~6.7 ft from rim (25, 5.25)
+    dunker.vel = { x: -4.0, y: -9.5 };
+    const ev = engine.evaluateShot(dunker, engine.awayTeam);
+    (
+      engine as unknown as {
+        launchShot: (
+          s: typeof dunker,
+          q: 'green' | 'good' | 'early' | 'late' | 'ai',
+          e: typeof ev,
+          t?: 'jumpshot' | 'pullup' | 'layup' | 'floater' | 'dunk'
+        ) => void;
+      }
+    ).launchShot(dunker, 'ai', ev, 'dunk');
+
+    let everHitRim = false;
+    for (let i = 0; i < 35; i++) {
+      engine.step(0.016, EMPTY_INPUT_3D);
+      if (engine.ball.hasHitRim) everHitRim = true;
+    }
+    expect(everHitRim).toBe(false);
+    expect(engine.offenseScore).toBeGreaterThan(0);
+  });
 });

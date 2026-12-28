@@ -492,6 +492,7 @@ export class Game3DEngine {
     this.checkState = 'none';
     this.isCheckTossInFlight = false;
     this.checkTimer = 0;
+    this.offBallCooldown = this.userHasBallTeam ? 2.8 : 0.65;
     this.ball.holderId = off[0].id;
     this.ball.inFlight = false;
     this.ball.flightType = 'none';
@@ -499,7 +500,13 @@ export class Game3DEngine {
     this.ball.pos = { x: off[0].pos.x, y: off[0].pos.y, z: 3.4 };
     if (off[0].moveType === 'check_hold') off[0].moveType = 'idle';
     if (def[0].moveType === 'check_hold') def[0].moveType = 'idle';
-    if (this.activeCallout?.text === 'CHECK BALL!') this.activeCallout = null;
+    if (this.activeCallout?.text.startsWith('CHECK BALL')) this.activeCallout = null;
+  }
+
+  private getRimYaw(p: CourtPlayer3D): number {
+    const dx = HOOP_X - p.pos.x;
+    const dy = HOOP_Y - p.pos.y;
+    return Math.hypot(dx, dy) > 0.65 ? Math.atan2(dx, dy) : p.bodyFacing;
   }
 
   /** Suppresses random AI body-up fouls for scripted clean animation drills. */
@@ -761,20 +768,39 @@ export class Game3DEngine {
     const newDef = this.pendingHomeHasBall ? this.awayTeam : this.homeTeam;
     const checkCarrier = this.requireCheckUp ? newDef[0] : newOff[0];
     const ball2D = { x: this.ball.pos.x, y: this.ball.pos.y };
+    const allResetPlayers = [...newDef, ...newOff];
+    const settledPlayers = allResetPlayers.filter((p) => p.jumpZ <= 0.05 && p.followThroughTimer <= 0.05);
+    const grabCandidates = settledPlayers.length > 0 ? settledPlayers : allResetPlayers;
     const freeBallGrabber =
       this.ball.holderId === null && this.ball.flightType !== 'pass'
-        ? [...newDef, ...newOff].sort((a, b) => dist2D(a.pos, ball2D) - dist2D(b.pos, ball2D))[0]
+        ? grabCandidates.sort((a, b) => dist2D(a.pos, ball2D) - dist2D(b.pos, ball2D))[0]
         : null;
 
-    // Smoothly jog all 10 players toward their upcoming clear/check positions (zero freeze/teleport, no mid-air pull!)
+    // Smoothly jog all 10 players toward their upcoming clear/check positions (zero freeze/teleport, no mid-air pull or follow-through whip!)
     for (let i = 0; i < 5; i++) {
       const o = newOff[i];
-      if (o.jumpZ > 0.05) {
-        const drag = Math.exp(-2.0 * dt);
-        o.vel.x *= drag;
-        o.vel.y *= drag;
-        o.pos.x = clamp(o.pos.x + o.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
-        o.pos.y = clamp(o.pos.y + o.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+      if (o.jumpZ > 0.05 || o.followThroughTimer > 0) {
+        if (o.jumpZ > 0.05) {
+          const drag = Math.exp(-2.0 * dt);
+          o.vel.x *= drag;
+          o.vel.y *= drag;
+          const nextX = clamp(o.pos.x + o.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+          const minY = Math.abs(nextX - HOOP_X) < 4.5 ? BACKBOARD_Y + 0.65 : 2.2;
+          o.pos.x = nextX;
+          o.pos.y = clamp(o.pos.y + o.vel.y * dt, minY, COURT_LENGTH - 1.8);
+        } else {
+          stepPlayerVelocity(o, 0, 0, 0, dt);
+          const px = o.pos.x;
+          const py = o.pos.y;
+          const nextX = clamp(o.pos.x + o.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+          const minY = Math.abs(nextX - HOOP_X) < 4.5 ? BACKBOARD_Y + 0.65 : 2.2;
+          o.pos.x = nextX;
+          o.pos.y = clamp(o.pos.y + o.vel.y * dt, minY, COURT_LENGTH - 1.8);
+          advanceStrideByDistance(o, px, py);
+        }
+        const rYaw = this.getRimYaw(o);
+        o.facing = rYaw;
+        o.bodyFacing = rYaw;
       } else {
         const oTarget = freeBallGrabber?.id === o.id ? ball2D : OFFENSE_SPOTS[i];
         const odx = oTarget.x - o.pos.x;
@@ -801,16 +827,32 @@ export class Game3DEngine {
           advanceStrideByDistance(o, px, py);
           o.bodyFacing = Math.atan2(HOOP_X - o.pos.x, HOOP_Y - o.pos.y);
         }
+        o.facing = Math.atan2(HOOP_X - o.pos.x, HOOP_Y - o.pos.y);
       }
-      o.facing = Math.atan2(HOOP_X - o.pos.x, HOOP_Y - o.pos.y);
 
       const d = newDef[i];
-      if (d.jumpZ > 0.05) {
-        const drag = Math.exp(-2.0 * dt);
-        d.vel.x *= drag;
-        d.vel.y *= drag;
-        d.pos.x = clamp(d.pos.x + d.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
-        d.pos.y = clamp(d.pos.y + d.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+      if (d.jumpZ > 0.05 || d.followThroughTimer > 0) {
+        if (d.jumpZ > 0.05) {
+          const drag = Math.exp(-2.0 * dt);
+          d.vel.x *= drag;
+          d.vel.y *= drag;
+          const nextX = clamp(d.pos.x + d.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+          const minY = Math.abs(nextX - HOOP_X) < 4.5 ? BACKBOARD_Y + 0.65 : 2.2;
+          d.pos.x = nextX;
+          d.pos.y = clamp(d.pos.y + d.vel.y * dt, minY, COURT_LENGTH - 1.8);
+        } else {
+          stepPlayerVelocity(d, 0, 0, 0, dt);
+          const px = d.pos.x;
+          const py = d.pos.y;
+          const nextX = clamp(d.pos.x + d.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+          const minY = Math.abs(nextX - HOOP_X) < 4.5 ? BACKBOARD_Y + 0.65 : 2.2;
+          d.pos.x = nextX;
+          d.pos.y = clamp(d.pos.y + d.vel.y * dt, minY, COURT_LENGTH - 1.8);
+          advanceStrideByDistance(d, px, py);
+        }
+        const rYaw = this.getRimYaw(d);
+        d.facing = rYaw;
+        d.bodyFacing = rYaw;
       } else {
         const dBaseTarget =
           i === 0 && this.requireCheckUp
@@ -841,8 +883,8 @@ export class Game3DEngine {
           advanceStrideByDistance(d, px, py);
           d.bodyFacing = Math.atan2(o.pos.x - d.pos.x, o.pos.y - d.pos.y);
         }
+        d.facing = Math.atan2(o.pos.x - d.pos.x, o.pos.y - d.pos.y);
       }
-      d.facing = Math.atan2(o.pos.x - d.pos.x, o.pos.y - d.pos.y);
     }
 
     // Smoothly scoop & outlet the ball to checkCarrier (newDef[0] for Check-Up, newOff[0] otherwise)
@@ -1148,6 +1190,10 @@ export class Game3DEngine {
     shotType?: 'jumpshot' | 'pullup' | 'layup' | 'floater' | 'dunk'
   ): void {
     const resolvedType = shotType ?? this.classifyShotType(shooter, shooter.vel, false);
+    const rimYaw = this.getRimYaw(shooter);
+    shooter.facing = rimYaw;
+    shooter.bodyFacing = rimYaw;
+    shooter.leanAngle = 0;
 
     const topLayupZ = getStandingReachFt(shooter.roster.biometrics.heightInches) - 0.55 + shooter.jumpZ;
     const pocketRefZ = 3.2 + shooter.jumpZ;
@@ -1188,9 +1234,13 @@ export class Game3DEngine {
       shooter.pos.y >= BACKBOARD_Y + 0.8;
 
     if (resolvedType === 'dunk' && shouldMake) {
-      // Ferocious straight-down slam cleanly through the center of the rim cylinder!
-      start.x = HOOP_X + (start.x - HOOP_X) * 0.12;
-      start.y = HOOP_Y + (start.y - HOOP_Y) * 0.12;
+      // Ferocious straight-down slam cleanly inside the inner rim cylinder (<= 0.10 ft radial offset << 0.27 ft clearance)!
+      const dRimX = start.x - HOOP_X;
+      const dRimY = start.y - HOOP_Y;
+      const dRim = Math.hypot(dRimX, dRimY);
+      const dunkOffset = Math.min(0.10, dRim * 0.06);
+      start.x = dRim > 0.01 ? HOOP_X + (dRimX / dRim) * dunkOffset : HOOP_X;
+      start.y = dRim > 0.01 ? HOOP_Y + (dRimY / dRim) * dunkOffset : HOOP_Y;
       start.z = RIM_Z + 0.55;
       vel = {
         x: (HOOP_X - start.x) * 4.5,
@@ -1517,6 +1567,7 @@ export class Game3DEngine {
       if (input.iconPassSlot !== null && off[input.iconPassSlot] && off[input.iconPassSlot].id !== pg.id) {
         pg.moveType = 'pass';
         this.checkState = 'none';
+        if (this.activeCallout?.text.startsWith('CHECK BALL')) this.activeCallout = null;
         this.initiatePass(pg, off[input.iconPassSlot]);
         return;
       }
@@ -1541,6 +1592,7 @@ export class Game3DEngine {
         if (best) {
           pg.moveType = 'pass';
           this.checkState = 'none';
+          if (this.activeCallout?.text.startsWith('CHECK BALL')) this.activeCallout = null;
           this.initiatePass(pg, best);
           return;
         }
@@ -1618,6 +1670,7 @@ export class Game3DEngine {
         if (bestMate) {
           pg.moveType = 'pass';
           this.checkState = 'none';
+          if (this.activeCallout?.text.startsWith('CHECK BALL')) this.activeCallout = null;
           this.initiatePass(pg, bestMate);
         }
       }
@@ -1818,7 +1871,7 @@ export class Game3DEngine {
         active.moveType === 'spin_move' ||
         active.moveType === 'stepback');
 
-    const rimYaw = Math.atan2(HOOP_X - active.pos.x, HOOP_Y - active.pos.y);
+    const rimYaw = this.getRimYaw(active);
     active.facing = rimYaw;
 
     const wrapDiff = (a: number, b: number) => {
@@ -1919,6 +1972,15 @@ export class Game3DEngine {
       }
     };
 
+    const inShotFollowThrough =
+      active.followThroughTimer > 0 ||
+      (active.jumpZ > 0.05 &&
+        (active.moveType === 'jumpshot' ||
+          active.moveType === 'pullup' ||
+          active.moveType === 'layup' ||
+          active.moveType === 'floater' ||
+          active.moveType === 'dunk'));
+
     if (inRootMove) {
       const t = clamp(1 - active.moveTimer / active.moveDuration, 0, 1);
       let vx = 0;
@@ -1987,7 +2049,7 @@ export class Game3DEngine {
           ? rimYaw
           : active.bodyFacing + wrapDiff(moveYaw, active.bodyFacing) * (1 - Math.exp(-10 * dt));
       active.leanAngle = clamp(wrapDiff(moveYaw, active.bodyFacing) * 0.4, -0.35, 0.35);
-    } else if (!this.shotMeter.active && mag > 0.06) {
+    } else if (!this.shotMeter.active && !inShotFollowThrough && mag > 0.06) {
       const nx = input.moveX / Math.max(1, mag);
       const ny = input.moveY / Math.max(1, mag);
       const prevMag = Math.hypot(this.prevMoveDir.x, this.prevMoveDir.y);
@@ -2051,7 +2113,10 @@ export class Game3DEngine {
         active.vel.x *= drag;
         active.vel.y *= drag;
         const nextX = clamp(active.pos.x + active.vel.x * dt, 2.0, COURT_WIDTH - 2.0);
-        const minFinishY = Math.abs(nextX - HOOP_X) < 4.5 ? BACKBOARD_Y + 0.65 : 2.8;
+        let minFinishY = Math.abs(nextX - HOOP_X) < 4.5 ? BACKBOARD_Y + 0.65 : 2.8;
+        if (Math.abs(nextX - HOOP_X) < 3.0 && active.pos.y >= HOOP_Y + 0.35) {
+          minFinishY = Math.max(minFinishY, HOOP_Y + 0.35);
+        }
         active.pos.x = nextX;
         active.pos.y = clamp(active.pos.y + active.vel.y * dt, minFinishY, COURT_LENGTH - 1.8);
       } else {
@@ -2066,13 +2131,14 @@ export class Game3DEngine {
       }
       active.stamina = Math.min(100, active.stamina + dt * 6);
       active.sizeupPhase += dt * 3.1;
-      active.bodyFacing += wrapDiff(rimYaw, active.bodyFacing) * (1 - Math.exp(-10 * dt));
+      const faceRate = inShotFollowThrough ? 20 : 10;
+      active.bodyFacing += wrapDiff(rimYaw, active.bodyFacing) * (1 - Math.exp(-faceRate * dt));
       active.leanAngle *= 0.82;
       this.wasSprinting = false;
     }
 
     // 2. Signature Root-Motion Ball-Handler Move Buttons
-    if (holder?.id === active.id && !this.shotMeter.active) {
+    if (holder?.id === active.id && !this.shotMeter.active && !inShotFollowThrough) {
       if (input.hesiPressed) {
         triggerHesi();
       }
@@ -2229,7 +2295,7 @@ export class Game3DEngine {
         active.pos.x = nextX;
         active.pos.y = clamp(active.pos.y + active.vel.y * dt, minDriveY, COURT_LENGTH - 1.8);
         advanceStrideByDistance(active, prevX, prevY);
-        active.bodyFacing += wrapDiff(rimYaw, active.bodyFacing) * (1 - Math.exp(-14 * dt));
+        active.bodyFacing += wrapDiff(rimYaw, active.bodyFacing) * (1 - Math.exp(-24 * dt));
       }
 
       if (
@@ -2472,7 +2538,10 @@ export class Game3DEngine {
         m.pos.x = clamp(m.pos.x + m.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
         m.pos.y = clamp(m.pos.y + m.vel.y * dt, 4.2, COURT_LENGTH - 1.8);
         advanceStrideByDistance(m, prevX, prevY);
-        m.bodyFacing = Math.atan2(holder.pos.x - m.pos.x, holder.pos.y - m.pos.y);
+        m.bodyFacing =
+          this.ball.flightType === 'shot'
+            ? this.getRimYaw(m)
+            : Math.atan2(holder.pos.x - m.pos.x, holder.pos.y - m.pos.y);
         if (wantsScreen) m.moveType = 'screen';
         else if (wantsCut) m.moveType = 'cut';
         else if (m.moveTimer <= 0 && m.moveType === 'screen') m.moveType = 'idle';
@@ -2555,8 +2624,16 @@ export class Game3DEngine {
       activeDef.pos.y = clamp(activeDef.pos.y + activeDef.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
       advanceStrideByDistance(activeDef, prevX, prevY);
     }
-    activeDef.facing = Math.atan2(holder.pos.x - activeDef.pos.x, holder.pos.y - activeDef.pos.y);
-    activeDef.bodyFacing = activeDef.facing;
+    if (this.ball.flightType === 'shot') {
+      activeDef.facing = this.getRimYaw(activeDef);
+      activeDef.bodyFacing =
+        mag > 0.06 && Math.hypot(activeDef.vel.x, activeDef.vel.y) > 1.2
+          ? Math.atan2(activeDef.vel.x, activeDef.vel.y)
+          : activeDef.facing;
+    } else {
+      activeDef.facing = Math.atan2(holder.pos.x - activeDef.pos.x, holder.pos.y - activeDef.pos.y);
+      activeDef.bodyFacing = activeDef.facing;
+    }
 
     // Block / vertical contest leap!
     if ((input.blockPressed || input.shootJustPressed) && activeDef.jumpZ === 0) {
@@ -2652,8 +2729,15 @@ export class Game3DEngine {
         d.pos.y = clamp(d.pos.y + d.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
         advanceStrideByDistance(d, prevX, prevY);
       }
-      d.facing = Math.atan2(targetOff.pos.x - d.pos.x, targetOff.pos.y - d.pos.y);
-      d.bodyFacing = d.facing;
+      if (this.ball.flightType === 'shot') {
+        d.facing = this.getRimYaw(d);
+        if (Math.hypot(d.vel.x, d.vel.y) < 1.2) {
+          d.bodyFacing = d.facing;
+        }
+      } else {
+        d.facing = Math.atan2(targetOff.pos.x - d.pos.x, targetOff.pos.y - d.pos.y);
+        d.bodyFacing = d.facing;
+      }
     }
     this.stepAIShotContests(def, activeDef.id);
 
@@ -2772,27 +2856,82 @@ export class Game3DEngine {
           this.aiDecisionTimer = 0.8 + this.rand() * 0.5;
         }
       }
+    } else {
+      const shooters =
+        this.shooterAtRelease &&
+        this.shooterAtRelease.id !== holder.id &&
+        off.some((p) => p.id === this.shooterAtRelease?.id)
+          ? [holder, this.shooterAtRelease]
+          : [holder];
+      for (const s of shooters) {
+        if (s.jumpZ > 0.05) {
+          const drag = Math.exp(-1.8 * dt);
+          s.vel.x *= drag;
+          s.vel.y *= drag;
+          const nextX = clamp(s.pos.x + s.vel.x * dt, 2.0, COURT_WIDTH - 2.0);
+          const minY = Math.abs(nextX - HOOP_X) < 4.5 ? BACKBOARD_Y + 0.65 : 2.5;
+          s.pos.x = nextX;
+          s.pos.y = clamp(s.pos.y + s.vel.y * dt, minY, COURT_LENGTH - 1.8);
+        } else {
+          stepPlayerVelocity(s, 0, 0, 0, dt);
+          const prevX = s.pos.x;
+          const prevY = s.pos.y;
+          const nextX = clamp(s.pos.x + s.vel.x * dt, 2.0, COURT_WIDTH - 2.0);
+          const minY = Math.abs(nextX - HOOP_X) < 4.5 ? BACKBOARD_Y + 0.65 : 2.5;
+          s.pos.x = nextX;
+          s.pos.y = clamp(s.pos.y + s.vel.y * dt, minY, COURT_LENGTH - 1.8);
+          advanceStrideByDistance(s, prevX, prevY);
+        }
+        if (this.ball.flightType === 'shot' || s.followThroughTimer > 0) {
+          const rYaw = this.getRimYaw(s);
+          s.facing = rYaw;
+          s.bodyFacing = rYaw;
+          s.leanAngle *= 0.8;
+        }
+      }
     }
   }
 
   private stepLooseRebound(dt: number, input: HumanInput3D): void {
     const active = this.findPlayer(this.controlledPlayerId) ?? this.homeTeam[0];
     const mag = Math.hypot(input.moveX, input.moveY);
-    if (mag > 0.06) {
-      const sp = 12.2;
-      stepPlayerVelocity(active, input.moveX / Math.max(1, mag), input.moveY / Math.max(1, mag), sp, dt);
-      const prevX = active.pos.x;
-      const prevY = active.pos.y;
-      active.pos.x = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
-      active.pos.y = clamp(active.pos.y + active.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
-      advanceStrideByDistance(active, prevX, prevY);
-    } else {
+    const ballDx = this.ball.pos.x - active.pos.x;
+    const ballDy = this.ball.pos.y - active.pos.y;
+    const ballYaw = Math.hypot(ballDx, ballDy) > 0.4 ? Math.atan2(ballDx, ballDy) : this.getRimYaw(active);
+    if (active.followThroughTimer > 0) {
       stepPlayerVelocity(active, 0, 0, 0, dt);
       const prevX = active.pos.x;
       const prevY = active.pos.y;
-      active.pos.x = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
-      active.pos.y = clamp(active.pos.y + active.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
+      const nextX = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+      const minY = Math.abs(nextX - HOOP_X) < 4.5 ? BACKBOARD_Y + 0.65 : 2.0;
+      active.pos.x = nextX;
+      active.pos.y = clamp(active.pos.y + active.vel.y * dt, minY, COURT_LENGTH - 1.8);
       advanceStrideByDistance(active, prevX, prevY);
+      const rYaw = this.getRimYaw(active);
+      active.facing = rYaw;
+      active.bodyFacing = rYaw;
+    } else {
+      if (mag > 0.06) {
+        const sp = 12.2;
+        stepPlayerVelocity(active, input.moveX / Math.max(1, mag), input.moveY / Math.max(1, mag), sp, dt);
+        const prevX = active.pos.x;
+        const prevY = active.pos.y;
+        active.pos.x = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+        active.pos.y = clamp(active.pos.y + active.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(active, prevX, prevY);
+      } else {
+        stepPlayerVelocity(active, 0, 0, 0, dt);
+        const prevX = active.pos.x;
+        const prevY = active.pos.y;
+        active.pos.x = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+        active.pos.y = clamp(active.pos.y + active.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(active, prevX, prevY);
+      }
+      active.facing = ballYaw;
+      active.bodyFacing =
+        mag > 0.06 && Math.hypot(active.vel.x, active.vel.y) > 1.2
+          ? Math.atan2(active.vel.x, active.vel.y)
+          : ballYaw;
     }
     if ((input.reboundPressed || input.blockPressed || input.shootJustPressed) && active.jumpZ === 0) {
       active.jumpVel = 12.5;
@@ -2845,7 +2984,13 @@ export class Game3DEngine {
           p.pos.y = clamp(p.pos.y + p.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
           advanceStrideByDistance(p, prevX, prevY);
         }
-        p.facing = Math.atan2(this.ball.pos.x - p.pos.x, this.ball.pos.y - p.pos.y);
+        p.facing =
+          p.followThroughTimer > 0
+            ? this.getRimYaw(p)
+            : Math.atan2(this.ball.pos.x - p.pos.x, this.ball.pos.y - p.pos.y);
+        if (p.followThroughTimer > 0 || d <= 2.2) {
+          p.bodyFacing = p.facing;
+        }
 
         if (
           airborneAI < 2 &&
@@ -2869,7 +3014,10 @@ export class Game3DEngine {
         p.pos.x = clamp(p.pos.x + p.vel.x * dt, 1.8, COURT_WIDTH - 1.8);
         p.pos.y = clamp(p.pos.y + p.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
         advanceStrideByDistance(p, prevX, prevY);
-        p.facing = Math.atan2(this.ball.pos.x - p.pos.x, this.ball.pos.y - p.pos.y);
+        p.facing =
+          p.followThroughTimer > 0
+            ? this.getRimYaw(p)
+            : Math.atan2(this.ball.pos.x - p.pos.x, this.ball.pos.y - p.pos.y);
         p.bodyFacing = p.facing;
       }
     }
@@ -2959,8 +3107,15 @@ export class Game3DEngine {
         d.pos.y = clamp(d.pos.y + d.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
         advanceStrideByDistance(d, prevX, prevY);
       }
-      d.facing = Math.atan2(targetOff.pos.x - d.pos.x, targetOff.pos.y - d.pos.y);
-      d.bodyFacing = d.facing;
+      if (this.ball.flightType === 'shot') {
+        d.facing = this.getRimYaw(d);
+        if (Math.hypot(d.vel.x, d.vel.y) < 1.2) {
+          d.bodyFacing = d.facing;
+        }
+      } else {
+        d.facing = Math.atan2(targetOff.pos.x - d.pos.x, targetOff.pos.y - d.pos.y);
+        d.bodyFacing = d.facing;
+      }
     }
 
     // Physical AI body-up / hack fouls on hard drives (Kevin & Omar knock players over!)

@@ -453,12 +453,19 @@ export function App() {
   const handleLoadPreset = (preset: SavedLineupPreset) => {
     setStartingFiveIds([...preset.playerIds]);
     setHomeTeamName(preset.name);
-    setHomeShort(preset.id.startsWith('preset_cp_') || preset.id === 'preset_mos_bombers' ? 'PARK' : 'CU');
+    setHomeShort(
+      preset.id.startsWith('preset_cp_') ||
+        preset.id === 'preset_mos_bombers' ||
+        preset.id === 'preset_park_bruisers'
+        ? 'PARK'
+        : 'CU'
+    );
     if (
       preset.id === 'preset_cp_syndicate' ||
       preset.id === 'preset_cp_bigs_shooters' ||
       preset.id === 'preset_cp_ogs_lockdown' ||
-      preset.id === 'preset_mos_bombers'
+      preset.id === 'preset_mos_bombers' ||
+      preset.id === 'preset_park_bruisers'
     ) {
       setVenueTheme('campbell_park');
     }
@@ -569,7 +576,11 @@ export function App() {
               {telemetry.controlledName}
             </span>
             {telemetry.controlledQuirkBadge && (
-              <span className="hidden shrink-0 rounded bg-purple-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-purple-200 md:inline">
+              <span
+                className={`${
+                  telemetry.checkState === 'await_pass_in' ? 'hidden sm:inline' : 'inline'
+                } shrink-0 rounded bg-purple-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-purple-200`}
+              >
                 {telemetry.controlledQuirkBadge}
               </span>
             )}
