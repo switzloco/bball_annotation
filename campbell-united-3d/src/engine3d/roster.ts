@@ -5,9 +5,25 @@
   OpponentSquad,
   PlayerAttributes,
   PlayerBiometrics,
+  PlayerQuirk,
   RosterPlayer,
   SavedLineupPreset,
 } from './types';
+
+export function getPlayerQuirk(roster: RosterPlayer): PlayerQuirk | undefined {
+  return roster.quirk;
+}
+
+export function isKnockdownEnforcer(roster: RosterPlayer): boolean {
+  const shortLower = roster.shortName.toLowerCase();
+  return Boolean(
+    roster.quirk?.knockdownFouls ||
+      roster.id.includes('pk_18_kevin') ||
+      roster.id.includes('pk_28_omar') ||
+      shortLower === 'kevin' ||
+      shortLower === 'omar'
+  );
+}
 
 export function formatHeightInches(inches: number): string {
   const clamped = Math.round(Math.max(60, Math.min(90, inches)));
@@ -107,6 +123,12 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
     defaultSlot: 'PF',
     squad: 'campbell_united',
     traits: 'Coast-to-coast drives, double-double glass control, playmaking hub & pull-up 3PT',
+    quirk: {
+      id: 'christian_elevator',
+      badge: '🚀 POCKET ELEVATOR',
+      summary: `6'2" playing like 6'8" — seals deep and explodes vertically`,
+      callout: 'ELEVATOR UP!',
+    },
     attributes: {
       ballHandle: 84,
       speed: 82,
@@ -156,6 +178,12 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
     defaultSlot: 'SG',
     squad: 'campbell_united',
     traits: 'Transition pull-up 3PT, deep right-wing range, slasher & weak-side shot blocker',
+    quirk: {
+      id: 'adam_weakside_swat',
+      badge: '🦅 WEAKSIDE SWAT',
+      summary: 'Lurks off-ball to pin layups & pull up in transition',
+      callout: 'GET THAT OUT!',
+    },
     attributes: {
       ballHandle: 78,
       speed: 84,
@@ -205,6 +233,12 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
     defaultSlot: 'PG',
     squad: 'campbell_united',
     traits: 'Ball-handling rhythm, hard drives into pull-ups, drive-and-kick & 46% film 3PT',
+    quirk: {
+      id: 'evan_orange_turbo',
+      badge: '🧡 ORANGE-SHOE TURBO',
+      summary: 'Bright orange kicks pushing the pace off every make or miss',
+      callout: 'PUSH THE PACE!',
+    },
     attributes: {
       ballHandle: 88,
       speed: 86,
@@ -254,6 +288,12 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
     defaultSlot: 'C',
     squad: 'campbell_united',
     traits: 'Physical screens, rim wall, elite rebounding & pick-and-pop 3PT stretch',
+    quirk: {
+      id: 'chris_brick_wall',
+      badge: '🧱 BRICK-WALL SCREEN',
+      summary: 'Sets screens that rattle fillings in the paint',
+      callout: 'BRICK WALL!',
+    },
     attributes: {
       ballHandle: 62,
       speed: 70,
@@ -401,6 +441,12 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
     defaultSlot: 'SF',
     squad: 'campbell_united',
     traits: '82% 3PT shot-diet spacer, deep-range floor stretcher & swing passer',
+    quirk: {
+      id: 'nick_parking_lot',
+      badge: '🅿️ PARKING LOT RANGE',
+      summary: 'Spots up 4 feet behind the arc just to stretch the zone',
+      callout: 'FROM CAMPBELL AVE!',
+    },
     attributes: {
       ballHandle: 76,
       speed: 78,
@@ -597,6 +643,12 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
     defaultSlot: 'PG',
     squad: 'campbell_united',
     traits: 'High-volume deep pull-up 3PT launcher (franchise record 10× 3PM in a game)',
+    quirk: {
+      id: 'eugene_heat_check',
+      badge: '☄️ 41-PT HEAT CHECK',
+      summary: 'One make means the next pull-up is coming from 30 feet',
+      callout: 'HEAT CHECK!!',
+    },
     attributes: {
       ballHandle: 87,
       speed: 85,
@@ -746,6 +798,12 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
     defaultSlot: 'SF',
     squad: 'campbell_park',
     traits: 'Perimeter catch-and-shoot 3s, transition ball-push & weak-side blocks',
+    quirk: {
+      id: 'mo_s_two_stride',
+      badge: '⚡ 2-STRIDE BREAK',
+      summary: 'Grabs the rebound and is already at the arc in two strides',
+      callout: 'COAST TO COAST!',
+    },
     attributes: {
       ballHandle: 82,
       speed: 86,
@@ -781,6 +839,12 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
     defaultSlot: 'SG',
     squad: 'campbell_park',
     traits: 'Treats Saturday runs like Game 7; physical wing defense, glass battles & spot-up 3s',
+    quirk: {
+      id: 'mo_atef_game7',
+      badge: '🔥 GAME 7 MO',
+      summary: 'Treats 3–2 at Campbell Park like NBA Finals Game 7',
+      callout: 'GAME 7 DEFENSE!',
+    },
     attributes: {
       ballHandle: 74,
       speed: 80,
@@ -816,6 +880,12 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
     defaultSlot: 'SG',
     squad: 'campbell_park',
     traits: 'Spot-up wing 3s, steady ball movement & zero patience for smoked layups',
+    quirk: {
+      id: 'robin_no_smoked',
+      badge: '😤 NO SMOKED LAYUPS',
+      summary: 'Audibly groans whenever anyone misses inside 6 feet',
+      callout: 'NO SMOKED LAYUPS!',
+    },
     attributes: {
       ballHandle: 77,
       speed: 78,
@@ -851,6 +921,12 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
     defaultSlot: 'PG',
     squad: 'campbell_park',
     traits: 'Lefty pull-up & catch-and-shoot 3s from deep range; primary perimeter handler',
+    quirk: {
+      id: 'josh_green_light',
+      badge: '🎯 GREEN-LIGHT LEFTY',
+      summary: `Never met a 28-footer he didn't think was wide open`,
+      callout: `SHOOTER'S TOUCH!`,
+    },
     attributes: {
       ballHandle: 83,
       speed: 78,
@@ -886,6 +962,12 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
     defaultSlot: 'SG',
     squad: 'campbell_park',
     traits: 'Crafty baseline drives, reverse layups & locks up post-up attempts',
+    quirk: {
+      id: 'donnie_goggles',
+      badge: '🕶️ GOGGLES ENGLISH',
+      summary: 'Prescription-goggles baseline spin & reverse glass wizard',
+      callout: 'SHADES & GLASS!',
+    },
     attributes: {
       ballHandle: 84,
       speed: 82,
@@ -922,6 +1004,12 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
     defaultSlot: 'PF',
     squad: 'campbell_park',
     traits: 'High-motor offensive rebounder, second-chance putbacks & transition rim runs',
+    quirk: {
+      id: 'spider_pogo',
+      badge: '🕷️ POGO PUTBACK',
+      summary: 'Teleports above the rim for second-chance boards',
+      callout: 'MY BOARD!!',
+    },
     attributes: {
       ballHandle: 68,
       speed: 84,
@@ -953,10 +1041,17 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
     name: 'Kevin',
     shortName: 'Kevin',
     jersey: '18',
-    role: 'Lockdown Perimeter Defender',
+    role: 'Super-Strong Lockdown Enforcer',
     defaultSlot: 'SG',
     squad: 'campbell_park',
-    traits: 'On-ball perimeter pressure, transition stops & Campbell run organizer',
+    traits: 'Super-strong on-ball stopper; physical bumps & hard fouls send ball-handlers flying',
+    quirk: {
+      id: 'kevin_truck_stick',
+      badge: '💪 TRUCK STICK',
+      summary: 'Super strong — when Kevin fouls people, they hit the deck!',
+      callout: 'KEVIN LOCKS!',
+      knockdownFouls: true,
+    },
     attributes: {
       ballHandle: 76,
       speed: 85,
@@ -966,13 +1061,13 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
       deepRange: 69,
       passing: 75,
       perimeterDef: 89,
-      interiorDef: 72,
-      rebounding: 70,
+      interiorDef: 82,
+      rebounding: 76,
     },
     biometrics: {
       heightInches: 72,
       heightLabel: `6'0"`,
-      buildType: 'athletic',
+      buildType: 'power',
       dominantHand: 'R',
       skinTone: '#663d26',
       hairColor: '#14110f',
@@ -981,7 +1076,49 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
       shoeColor: '#334155',
       accessoryTag: 'none',
     },
-    careerStats: { ...parkStats(), highlightBadge: 'On-Ball Stopper' },
+    careerStats: { ...parkStats(), highlightBadge: '💪 Super-Strong Enforcer' },
+  },
+  {
+    id: 'pk_28_omar',
+    name: 'Omar',
+    shortName: 'Omar',
+    jersey: '28',
+    role: 'Bulldozer Forward / Enforcer',
+    defaultSlot: 'PF',
+    squad: 'campbell_park',
+    traits: 'Heavyweight paint & wing bulldozer (36-PT scorer vs CU); bone-rattling fouls knock people flat',
+    quirk: {
+      id: 'omar_bulldozer',
+      badge: '🚜 BULLDOZER',
+      summary: 'Heavyweight bruiser — knocks ball-handlers flat on contact fouls!',
+      callout: 'OMAR SMASH!',
+      knockdownFouls: true,
+    },
+    attributes: {
+      ballHandle: 77,
+      speed: 78,
+      driveFinish: 90,
+      midPullUp: 80,
+      threePoint: 82,
+      deepRange: 78,
+      passing: 74,
+      perimeterDef: 84,
+      interiorDef: 88,
+      rebounding: 89,
+    },
+    biometrics: {
+      heightInches: 75,
+      heightLabel: `6'3"`,
+      buildType: 'power',
+      dominantHand: 'R',
+      skinTone: '#c89269',
+      hairColor: '#1a1614',
+      hairStyle: 'short',
+      beardStyle: 'full',
+      shoeColor: '#166534',
+      accessoryTag: 'none',
+    },
+    careerStats: { ...parkStats(), ppg: 30.0, rpg: 10.5, highlightBadge: '🚜 Bulldozer Enforcer' },
   },
   {
     id: 'pk_34_damien',
@@ -1167,6 +1304,12 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
     defaultSlot: 'SG',
     squad: 'campbell_park',
     traits: 'Campbell Park vet; patient pace, pivots & elbow midrange pull-up',
+    quirk: {
+      id: 'vacarl_unc_middy',
+      badge: '🕰️ UNC MIDDY',
+      summary: 'Old-school pivots & automatic 15-foot elbow jumper',
+      callout: 'UNC BUCKET!',
+    },
     attributes: {
       ballHandle: 82,
       speed: 74,
@@ -1237,6 +1380,12 @@ export const CAMPBELL_UNITED_BASE_ROSTER: RosterPlayer[] = [
     defaultSlot: 'PF',
     squad: 'campbell_park',
     traits: 'Left-hand off-glass runners driving left & right-wing spot-up jumpers',
+    quirk: {
+      id: 'pastor_will_bank',
+      badge: '🙏 SUNDAY BANK',
+      summary: 'Bullies left and banks high runners off the square',
+      callout: 'BANK IS OPEN!',
+    },
     attributes: {
       ballHandle: 74,
       speed: 73,
@@ -1520,6 +1669,13 @@ export const BUILT_IN_LINEUP_PRESETS: SavedLineupPreset[] = [
     playerIds: ['pk_15_josh', 'cu_8_eugene', 'pk_2_mo', 'pk_22_mohammed', 'pk_13_kenny'],
     isBuiltIn: true,
   },
+  {
+    id: 'preset_park_bruisers',
+    name: 'Park Bruisers (Kevin & Omar)',
+    badge: '💥',
+    playerIds: ['pk_15_josh', 'pk_18_kevin', 'pk_22_mohammed', 'pk_28_omar', 'pk_34_damien'],
+    isBuiltIn: true,
+  },
 ];
 
 function slotDefaultHeight(slot: RosterPlayer['defaultSlot']): { inches: number; build: BuildType } {
@@ -1606,6 +1762,7 @@ function cloneAsOpponent(sourceId: string, prefix: string): RosterPlayer {
   return {
     ...src,
     id: `${prefix}_${src.id}`,
+    quirk: src.quirk ? { ...src.quirk } : undefined,
     attributes: { ...src.attributes },
     biometrics: { ...src.biometrics },
     careerStats: { ...src.careerStats },
@@ -1662,14 +1819,14 @@ export const OPPONENT_SQUADS: Record<DefenseScheme, OpponentSquad> = {
     id: 'zone_23',
     name: 'Treez',
     shortName: 'TRZ',
-    description: '2-3 Zone protects the paint and dares deep wing/top-of-key 3-point bombing.',
+    description: '2-3 Zone anchored by #28 Omar — protects the paint and knocks down drivers.',
     primaryColor: '#166534',
     accentColor: '#86efac',
     players: [
       makeDefender('opp_z1', 'TRZ Top L', '2', 'PG', 76, 66, 79, 64, '#ecc09c', '#f8fafc'),
       makeDefender('opp_z2', 'TRZ Top R', '6', 'SG', 76, 66, 79, 64, '#c38b63', '#4ade80', 'L'),
       makeDefender('opp_z3', 'TRZ Low L', '15', 'SF', 70, 81, 72, 77, '#a77452', '#cbd5e1'),
-      makeDefender('opp_z4', 'TRZ Low R', '25', 'PF', 70, 81, 72, 77, '#e2b591', '#0f172a'),
+      cloneAsOpponent('pk_28_omar', 'opp_z'),
       makeDefender('opp_z5', 'TRZ Middle', '41', 'C', 62, 89, 66, 87, '#8f5d3f', '#e2e8f0'),
     ],
   },
@@ -1723,6 +1880,7 @@ export const OPPONENT_SQUADS: Record<DefenseScheme, OpponentSquad> = {
 export function cloneRoster(roster: RosterPlayer[]): RosterPlayer[] {
   return roster.map((p) => ({
     ...p,
+    quirk: p.quirk ? { ...p.quirk } : undefined,
     attributes: { ...p.attributes },
     biometrics: { ...p.biometrics },
     careerStats: { ...p.careerStats },

@@ -143,6 +143,7 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
       lineup: CAMPBELL_UNITED_BASE_ROSTER.slice(0, 5),
       venueTheme: 'campbell_park',
     });
+    engine.skipCheckBall();
     const pg = engine.homeTeam[0];
     const startX = pg.pos.x;
     const startY = pg.pos.y;
@@ -174,6 +175,7 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
       lineup: CAMPBELL_UNITED_BASE_ROSTER.slice(0, 5),
       venueTheme: 'campbell_park',
     });
+    engine.skipCheckBall();
     const pg = engine.homeTeam[0];
     pg.pos = { x: 29.0, y: 14.5 };
     pg.vel = { x: -2.0, y: -9.5 };
@@ -203,6 +205,7 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
       'idle', 'drive', 'hesi', 'crossover', 'between_legs', 'behind_back', 'in_and_out',
       'eurostep', 'spin_move', 'stepback', 'screen', 'cut', 'pullup', 'jumpshot',
       'layup', 'floater', 'dunk', 'pass', 'contest', 'steal', 'rebound', 'frozen',
+      'check_hold', 'fouled_stumble', 'knockdown',
     ];
 
     for (const player of [josh, donnie]) {
@@ -267,6 +270,7 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
 
     // 2. HESI hang phase -> explosive downhill blow-by burst
     engine.startPossession(true);
+    engine.skipCheckBall();
     engine.step(0.016, { ...EMPTY_INPUT_3D, hesiPressed: true });
     expect(pg.moveType).toBe('hesi');
     expect(engine.ball.ballMode).toBe('hesi_hang');
@@ -284,6 +288,7 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
 
     // 3. 4-move perimeter combo bag (crossover -> between_legs -> behind_back -> in_and_out)
     engine.startPossession(true);
+    engine.skipCheckBall();
     const seen: string[] = [];
     for (let k = 0; k < 4; k++) {
       engine.step(0.016, { ...EMPTY_INPUT_3D, crossoverPressed: true });
@@ -319,6 +324,7 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
       venueTheme: 'campbell_park',
     });
     engine.startPossession(true);
+    engine.skipCheckBall();
     const pg = engine.homeTeam[0];
     pg.pos = { x: 25, y: 29 };
     pg.vel = { x: 0, y: 0 };
@@ -381,6 +387,7 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
       lineup: [josh, ...CAMPBELL_UNITED_BASE_ROSTER.slice(0, 4)],
       venueTheme: 'campbell_park',
     });
+    engine.skipCheckBall();
     const pg = engine.homeTeam[0];
     pg.pos = { x: 28.5, y: 12.5 };
     pg.vel = { x: -3.5, y: -12.0 };
@@ -422,6 +429,8 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
     });
     engine.setSeed(13379);
     engine.startPossession(true);
+    engine.skipCheckBall();
+    engine.suppressAutoFoulsForDrill();
     const pg = engine.homeTeam[0];
     pg.pos = { x: 28.5, y: 12.0 };
     pg.vel = { x: -3.0, y: -12.0 };
@@ -495,6 +504,7 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
 
     // 1. User offense off-ball auto-motion (3.5s)
     engine.startPossession(true);
+    engine.skipCheckBall();
     const startUser = engine.homeTeam.map((p) => ({ x: p.pos.x, y: p.pos.y }));
     let maxStep = 0;
     for (let f = 0; f < 210; f++) {
@@ -516,6 +526,7 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
 
     // 2. CPU offense off-ball auto-motion (3.5s)
     engine.startPossession(false);
+    engine.skipCheckBall();
     const startCpu = engine.awayTeam.map((p) => ({ x: p.pos.x, y: p.pos.y }));
     for (let f = 0; f < 210; f++) {
       engine.step(1 / 60, EMPTY_INPUT_3D);
@@ -586,5 +597,154 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
     expect(sawRebReset).toBe(true);
     expect(engine.phase).toBe('user_offense');
     expect(maxStepReb).toBeLessThanOrEqual(1.0);
+  });
+});
+
+describe('T-0203: Check-up & pass-in, Kevin & Omar knockdowns, vocal oof/ah fouls, and nameplate pop', () => {
+  it('enforces pickup check-up and pass-in before allowing dribble or shot', () => {
+    const engine = new Game3DEngine({
+      lineup: CAMPBELL_UNITED_BASE_ROSTER.slice(0, 5),
+      venueTheme: 'campbell_park',
+      twoWayMode: true,
+    });
+    expect(engine.checkState).toBe('defender_check');
+    expect(engine.ball.holderId).toBe(engine.awayTeam[0].id);
+    expect(engine.shotClock).toBe(24);
+
+    // Step until defender checks toss to PG
+    for (let f = 0; f < 45 && engine.checkState === 'defender_check'; f++) {
+      engine.step(1 / 60, EMPTY_INPUT_3D);
+    }
+    expect(engine.checkState).toBe('await_pass_in');
+    expect(engine.ball.holderId).toBe(engine.homeTeam[0].id);
+    expect(engine.ball.ballMode).toBe('gather_pocket');
+
+    const startX = engine.homeTeam[0].pos.x;
+    const startY = engine.homeTeam[0].pos.y;
+    const startDribPhase = engine.homeTeam[0].dribblePhase;
+
+    // Attempting to dribble or shoot during check must be blocked with shot clock paused at 24
+    for (let f = 0; f < 18; f++) {
+      engine.step(1 / 60, {
+        ...EMPTY_INPUT_3D,
+        moveY: -1.0,
+        sprint: true,
+        shootHeld: true,
+        shootJustPressed: f === 0,
+      });
+    }
+    expect(engine.checkState).toBe('await_pass_in');
+    expect(engine.shotMeter.active).toBe(false);
+    expect(engine.shotClock).toBe(24);
+    expect(Math.hypot(engine.homeTeam[0].pos.x - startX, engine.homeTeam[0].pos.y - startY)).toBeLessThan(0.3);
+    expect(engine.homeTeam[0].dribblePhase).toBe(startDribPhase);
+
+    // Passing in unlocks live play!
+    engine.step(1 / 60, { ...EMPTY_INPUT_3D, passPressed: true });
+    expect(engine.checkState).toBe('none');
+    expect(engine.ball.flightType).toBe('pass');
+  });
+
+  it('knocks players flat onto their back when fouled by Kevin or Omar, and plays vocal oof/ah stumble on regular fouls', () => {
+    const kevin = CAMPBELL_UNITED_BASE_ROSTER.find((p) => p.id === 'pk_18_kevin')!;
+    const omar = CAMPBELL_UNITED_BASE_ROSTER.find((p) => p.id === 'pk_28_omar')!;
+    const donnie = CAMPBELL_UNITED_BASE_ROSTER.find((p) => p.id === 'pk_5_donnie')!;
+    const josh = CAMPBELL_UNITED_BASE_ROSTER.find((p) => p.id === 'pk_15_josh')!;
+
+    expect(kevin.biometrics.buildType).toBe('power');
+    expect(omar.biometrics.buildType).toBe('power');
+    expect(kevin.quirk?.knockdownFouls).toBe(true);
+    expect(omar.quirk?.knockdownFouls).toBe(true);
+
+    const engine = new Game3DEngine({
+      lineup: [josh, donnie, ...CAMPBELL_UNITED_BASE_ROSTER.slice(0, 3)],
+      venueTheme: 'campbell_park',
+    });
+    engine.skipCheckBall();
+    const victim = engine.homeTeam[0];
+
+    // Kevin knockdown
+    engine.awayTeam[0].roster = { ...kevin, id: 'opp_test_kevin' };
+    engine.commitFoul(engine.awayTeam[0], victim);
+    expect(victim.moveType).toBe('knockdown');
+    expect(engine.totalFouls).toBe(1);
+    let sounds = engine.drainSounds().map((s) => s.type);
+    expect(sounds).toContain('whistle');
+    expect(sounds).toContain('foul_knockdown');
+
+    // Verify mid-fall pose drops hips to court & pitches torso backward onto back
+    victim.moveDuration = 1.35;
+    victim.moveTimer = 1.35 * 0.5;
+    const fallPose = evaluateBasketballPose(victim, 1.0, false, false);
+    expect(fallPose.hipsOffset[1]).toBeLessThan(-2.0);
+    expect(fallPose.euler[0][0]).toBeLessThan(-1.1);
+
+    // Omar knockdown
+    engine.awayTeam[1].roster = { ...omar, id: 'opp_test_omar' };
+    engine.commitFoul(engine.awayTeam[1], victim);
+    expect(victim.moveType).toBe('knockdown');
+    sounds = engine.drainSounds().map((s) => s.type);
+    expect(sounds).toContain('whistle');
+    expect(sounds).toContain('foul_knockdown');
+    expect(engine.activeCallout?.text).toContain('OMAR');
+
+    // Regular non-enforcer foul -> stumble + vocal oof/ah
+    engine.awayTeam[2].roster = { ...donnie, id: 'opp_test_donnie' };
+    engine.commitFoul(engine.awayTeam[2], victim);
+    expect(victim.moveType).toBe('fouled_stumble');
+    sounds = engine.drainSounds().map((s) => s.type);
+    expect(sounds).toContain('whistle');
+    expect(sounds.some((t) => t === 'vocal_oof' || t === 'vocal_ah')).toBe(true);
+  });
+
+  it('scales ball-handler nameplate larger than compact off-ball nameplates', () => {
+    const fakeCtx = {
+      clearRect: () => {},
+      fillRect: () => {},
+      strokeRect: () => {},
+      strokeText: () => {},
+      measureText: () => ({ width: 100 }),
+      beginPath: () => {},
+      closePath: () => {},
+      roundRect: () => {},
+      fill: () => {},
+      stroke: () => {},
+      arc: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      fillText: () => {},
+      createRadialGradient: () => ({ addColorStop: () => {} }),
+      createLinearGradient: () => ({ addColorStop: () => {} }),
+      font: '',
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      globalAlpha: 1,
+      textAlign: 'center',
+      textBaseline: 'middle',
+    };
+    const origDoc = (globalThis as { document?: unknown }).document;
+    (globalThis as { document?: unknown }).document = {
+      createElement: () => ({
+        width: 256,
+        height: 56,
+        getContext: () => fakeCtx,
+      }),
+    };
+    try {
+      const josh = CAMPBELL_UNITED_BASE_ROSTER.find((p) => p.id === 'pk_15_josh')!;
+      const engine = new Game3DEngine({ lineup: [josh, ...CAMPBELL_UNITED_BASE_ROSTER.slice(0, 4)] });
+      const rig = new PlayerRig3D(josh, '#f8fafc', '#0d9488', true);
+      expect(rig.nameSprite).not.toBeNull();
+
+      rig.update(engine.homeTeam[0], false, false, false, true, 0.016, 0.5);
+      expect(rig.nameSprite!.scale.x).toBeCloseTo(3.25, 2);
+
+      rig.update(engine.homeTeam[0], true, true, false, true, 0.016, 0.5);
+      expect(rig.nameSprite!.scale.x).toBeGreaterThan(3.9);
+      rig.dispose();
+    } finally {
+      (globalThis as { document?: unknown }).document = origDoc;
+    }
   });
 });

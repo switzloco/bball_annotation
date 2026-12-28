@@ -568,6 +568,16 @@ export function App() {
             <span className="truncate font-display text-xs font-extrabold text-white sm:text-sm">
               {telemetry.controlledName}
             </span>
+            {telemetry.controlledQuirkBadge && (
+              <span className="hidden shrink-0 rounded bg-purple-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-purple-200 md:inline">
+                {telemetry.controlledQuirkBadge}
+              </span>
+            )}
+            {telemetry.checkState === 'await_pass_in' && telemetry.userHasBallTeam && (
+              <span className="shrink-0 animate-pulse rounded bg-emerald-500/25 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-300">
+                CHECK — PASS IN
+              </span>
+            )}
             <span
               className={`hidden rounded px-1 text-[8px] font-extrabold sm:inline ${
                 telemetry.userHasBallTeam
@@ -667,6 +677,7 @@ export function App() {
           crossHint={telemetry.crossHint}
           playActive={Boolean(telemetry.activePlayLabel)}
           hasOpenTarget={Boolean(telemetry.playTargetId)}
+          checkState={telemetry.checkState}
           onFirstInteract={() => courtAudio3D.unlock()}
         />
         )}
@@ -682,6 +693,12 @@ export function App() {
         <RosterPanel3D
           roster={roster}
           startingFiveIds={startingFiveIds}
+          presets={allPresets}
+          onSelectPreset={(preset) => {
+            setStartingFiveIds([...preset.playerIds]);
+            setHomeTeamName(preset.name);
+            setHomeShort(preset.badge.slice(0, 4).toUpperCase());
+          }}
           onAssignSlot={(slotIdx, playerId) => {
             setStartingFiveIds((prev) => {
               const next = [...prev];

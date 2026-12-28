@@ -122,6 +122,85 @@ export function evaluateBasketballPose(
     state.moveDuration > 0.01 ? clamp01(1 - state.moveTimer / state.moveDuration) : 0;
   const headLookYaw = Math.max(-0.68, Math.min(0.68, wrapAngle(state.facing - state.bodyFacing)));
 
+  // 0a. SUPER-STRONG ENFORCER KNOCKDOWN (Kevin / Omar foul -> blown flat onto back & push back up!)
+  if (state.moveType === 'knockdown') {
+    if (moveT < 0.36) {
+      const fall = smooth(moveT / 0.36);
+      pose.hipsOffset = [0, -2.52 * fall, -0.82 * fall];
+      setB(pose, BONE_IDX.hips, -1.42 * fall, domSign * 0.14 * fall, 0);
+      setB(pose, BONE_IDX.spine, -0.10 * fall, 0, 0);
+      setB(pose, BONE_IDX.chest, 0.12 * fall, 0, 0);
+      setB(pose, BONE_IDX.head, 0.50 * fall, headLookYaw * 0.35, 0);
+      setB(pose, BONE_IDX.thighL, -0.62 * fall, 0.14 * fall, outZ(1, 0.24 * fall));
+      setB(pose, BONE_IDX.shinL, 0.98 * fall, 0, 0);
+      setB(pose, BONE_IDX.footL, -0.22 * fall, 0, 0);
+      setB(pose, BONE_IDX.thighR, -0.52 * fall, -0.14 * fall, outZ(-1, 0.26 * fall));
+      setB(pose, BONE_IDX.shinR, 0.86 * fall, 0, 0);
+      setB(pose, BONE_IDX.footR, -0.20 * fall, 0, 0);
+      setB(pose, BONE_IDX.shoulderL, -1.10 * (1 - 0.55 * fall), 0, outZ(1, 0.95 * fall));
+      setB(pose, BONE_IDX.forearmL, -0.45, 0, 0);
+      setB(pose, BONE_IDX.shoulderR, -1.10 * (1 - 0.55 * fall), 0, outZ(-1, 0.95 * fall));
+      setB(pose, BONE_IDX.forearmR, -0.45, 0, 0);
+    } else if (moveT < 0.76) {
+      // Sprawled flat on back on the asphalt catching breath
+      pose.hipsOffset = [0, -2.52, -0.82];
+      setB(pose, BONE_IDX.hips, -1.44, 0, 0);
+      setB(pose, BONE_IDX.spine, -0.06, 0, 0);
+      setB(pose, BONE_IDX.chest, 0.10, 0, 0);
+      setB(pose, BONE_IDX.head, 0.54, headLookYaw * 0.2, 0);
+      setB(pose, BONE_IDX.thighL, -0.58, 0.16, outZ(1, 0.28));
+      setB(pose, BONE_IDX.shinL, 1.06, 0, 0);
+      setB(pose, BONE_IDX.footL, -0.22, 0, 0);
+      setB(pose, BONE_IDX.thighR, -0.42, -0.16, outZ(-1, 0.30));
+      setB(pose, BONE_IDX.shinR, 0.88, 0, 0);
+      setB(pose, BONE_IDX.footR, -0.20, 0, 0);
+      setB(pose, BONE_IDX.shoulderL, -0.48, 0, outZ(1, 1.05));
+      setB(pose, BONE_IDX.forearmL, -0.42, 0, 0);
+      setB(pose, BONE_IDX.shoulderR, -0.48, 0, outZ(-1, 1.05));
+      setB(pose, BONE_IDX.forearmR, -0.42, 0, 0);
+    } else {
+      // Pushing back up off the deck into ready stance
+      const up = smooth((moveT - 0.76) / 0.24);
+      pose.hipsOffset = [0, -2.52 + 2.0 * up, -0.82 * (1 - up)];
+      setB(pose, BONE_IDX.hips, -1.44 + 1.64 * up, 0, 0);
+      setB(pose, BONE_IDX.spine, -0.06 + 0.28 * up, 0, 0);
+      setB(pose, BONE_IDX.chest, 0.10 + 0.04 * up, 0, 0);
+      setB(pose, BONE_IDX.head, 0.54 - 0.84 * up, headLookYaw * 0.4, 0);
+      setB(pose, BONE_IDX.thighL, -0.58 - 0.08 * up, 0.16 * (1 - up), outZ(1, 0.28 - 0.10 * up));
+      setB(pose, BONE_IDX.shinL, 1.06, 0, 0);
+      setB(pose, BONE_IDX.footL, -0.26, 0, 0);
+      setB(pose, BONE_IDX.thighR, -0.42 - 0.18 * up, -0.16 * (1 - up), outZ(-1, 0.30 - 0.12 * up));
+      setB(pose, BONE_IDX.shinR, 0.88 + 0.12 * up, 0, 0);
+      setB(pose, BONE_IDX.footR, -0.26, 0, 0);
+      setB(pose, BONE_IDX.shoulderL, -0.48 - 0.34 * up, 0, outZ(1, 1.05 - 0.75 * up));
+      setB(pose, BONE_IDX.forearmL, -0.42 - 0.58 * up, 0, 0);
+      setB(pose, BONE_IDX.shoulderR, -0.48 - 0.34 * up, 0, outZ(-1, 1.05 - 0.75 * up));
+      setB(pose, BONE_IDX.forearmR, -0.42 - 0.58 * up, 0, 0);
+    }
+    return pose;
+  }
+
+  // 0b. REGULAR FOUL STUMBLE ("OOF!" / "AH!" recoil & ribs clutch)
+  if (state.moveType === 'fouled_stumble') {
+    const j = Math.sin(moveT * Math.PI);
+    pose.hipsOffset = [domSign * 0.20 * j, -0.52 - 0.18 * j, -0.24 * j];
+    setB(pose, BONE_IDX.hips, -0.22 * j, domSign * 0.24 * j, -domSign * 0.14 * j);
+    setB(pose, BONE_IDX.spine, 0.32 * j + 0.12, -domSign * 0.18 * j, 0);
+    setB(pose, BONE_IDX.chest, 0.14 * j, -domSign * 0.16 * j, 0);
+    setB(pose, BONE_IDX.head, 0.28 * j - 0.18, headLookYaw * 0.5, domSign * 0.16 * j);
+    setB(pose, BONE_IDX.thighL, -0.82, 0.18, outZ(1, 0.30));
+    setB(pose, BONE_IDX.shinL, 1.24, 0, 0);
+    setB(pose, BONE_IDX.footL, -0.32, 0, 0);
+    setB(pose, BONE_IDX.thighR, -0.44, -0.18, outZ(-1, 0.32));
+    setB(pose, BONE_IDX.shinR, 0.84, 0, 0);
+    setB(pose, BONE_IDX.footR, -0.26, 0, 0);
+    setB(pose, domSh, -0.78, 0, outZ(domSign, -0.22));
+    setB(pose, domFo, -1.42, 0, 0);
+    setB(pose, offSh, -0.68 - 0.28 * j, 0, outZ(-domSign, 0.85));
+    setB(pose, offFo, -0.45, 0, 0);
+    return pose;
+  }
+
   // 1. FROZEN / ANKLE-BREAKER STUMBLE
   if (state.moveType === 'frozen' || state.frozenTimer > 0) {
     const wob = Math.sin(simTime * 14);
@@ -595,6 +674,35 @@ export function evaluateBasketballPose(
     setB(pose, BONE_IDX.forearmL, -1.68, 0, 0);
     setB(pose, BONE_IDX.shoulderR, -0.82, 0, outZ(-1, -0.32));
     setB(pose, BONE_IDX.forearmR, -1.68, 0, 0);
+    return pose;
+  }
+
+  // 17b. PICKUP CHECK-UP / TRIPLE-THREAT HOLD (both hands grip ball, zero phantom dribble!)
+  if (state.moveType === 'check_hold') {
+    const scan = Math.sin(simTime * 2.3 + state.slotIndex);
+    pose.hipsOffset = [scan * 0.04, -0.48, 0];
+    setB(pose, BONE_IDX.hips, 0.18, scan * 0.08, 0);
+    setB(pose, BONE_IDX.spine, 0.20, 0, 0);
+    setB(pose, BONE_IDX.chest, 0.12, 0, 0);
+    setB(pose, BONE_IDX.head, -0.34, headLookYaw + scan * 0.16, 0);
+    setB(pose, BONE_IDX.thighL, -0.64, 0, outZ(1, 0.22));
+    setB(pose, BONE_IDX.shinL, 1.04, 0, 0);
+    setB(pose, BONE_IDX.footL, -0.30, 0, 0);
+    setB(pose, BONE_IDX.thighR, -0.50, 0, outZ(-1, 0.22));
+    setB(pose, BONE_IDX.shinR, 0.90, 0, 0);
+    setB(pose, BONE_IDX.footR, -0.26, 0, 0);
+    if (hasBall) {
+      setB(pose, BONE_IDX.shoulderL, -0.86, 0, outZ(1, -0.18));
+      setB(pose, BONE_IDX.forearmL, -1.24, 0, 0);
+      setB(pose, BONE_IDX.shoulderR, -0.86, 0, outZ(-1, -0.18));
+      setB(pose, BONE_IDX.forearmR, -1.24, 0, 0);
+    } else {
+      // Top defender hands ready to receive/check or contest pass-in
+      setB(pose, BONE_IDX.shoulderL, -0.78, 0, outZ(1, 0.42));
+      setB(pose, BONE_IDX.forearmL, -0.82, 0, 0);
+      setB(pose, BONE_IDX.shoulderR, -0.78, 0, outZ(-1, 0.42));
+      setB(pose, BONE_IDX.forearmR, -0.82, 0, 0);
+    }
     return pose;
   }
 

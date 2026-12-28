@@ -18,12 +18,13 @@ import {
   solveBallisticShot,
   stepBallPhysics3D,
 } from './physics3d';
-import { OPPONENT_SQUADS, computePlayerOvr } from './roster';
+import { OPPONENT_SQUADS, computePlayerOvr, getPlayerQuirk, isKnockdownEnforcer } from './roster';
 import { advanceStrideByDistance, stepPlayerVelocity } from './locomotion';
 import { computeAvoidanceSteer, resolvePlayerCollisions } from './collision';
 import type {
   Ball3DState,
   Callout3D,
+  CheckBallState,
   CourtPlayer3D,
   DefenseScheme,
   GameTelemetry3D,
@@ -112,6 +113,9 @@ export class Game3DEngine {
   defensiveBlocks = 0;
   defensiveSteals = 0;
   totalRebounds = 0;
+  totalFouls = 0;
+  checkState: CheckBallState = 'none';
+  requireCheckUp = true;
   targetScore = 11;
   winByTwo = true;
   winnerSide: 'home' | 'away' | null = null;
@@ -169,6 +173,16 @@ export class Game3DEngine {
   private postSealGraceMap = new Map<string, number>();
   private pendingHomeHasBall = true;
   private transitionElapsed = 0;
+  private checkTimer = 0;
+  private isCheckTossInFlight = false;
+  private checkPromptCooldown = 0;
+  private foulCooldown = 0;
+  private aiFoulCheckTimer = 0.55;
+  private foulReactionTimer = 0;
+  private pendingResetAfterFoul: { homeHasBall: boolean; duration: number } | null = null;
+  private autoFoulsSuppressed = false;
+  private lastShotShooterId: string | null = null;
+  private lastShotWasDeep = false;
 
   constructor(opts: {
     lineup: RosterPlayer[];
@@ -178,6 +192,7 @@ export class Game3DEngine {
     twoWayMode?: boolean;
     targetScore?: number;
     homeTeamName?: string;
+    requireCheckUp?: boolean;
   }) {
     this.venueTheme = opts.venueTheme ?? 'campbell_park';
     this.rulesMode = opts.rulesMode ?? 'park_1_2';
@@ -185,6 +200,7 @@ export class Game3DEngine {
     this.twoWayMode = opts.twoWayMode ?? true;
     this.targetScore = opts.targetScore ?? 11;
     this.homeTeamName = opts.homeTeamName ?? 'Campbell Park Crew';
+    this.requireCheckUp = opts.requireCheckUp ?? true;
 
     this.ball = this.createEmptyBall();
     this.shotMeter = this.createEmptyMeter();
@@ -216,6 +232,7 @@ export class Game3DEngine {
         reb: 0,
         stl: 0,
         blk: 0,
+        pf: 0,
       });
     }
     for (const p of this.awayTeam) {
@@ -233,6 +250,7 @@ export class Game3DEngine {
         reb: 0,
         stl: 0,
         blk: 0,
+        pf: 0,
       });
     }
   }
@@ -255,6 +273,7 @@ export class Game3DEngine {
         reb: 0,
         stl: 0,
         blk: 0,
+        pf: 0,
       };
       this.statsMap.set(p.id, st);
     }
@@ -403,6 +422,11 @@ export class Game3DEngine {
     this.defensiveBlocks = 0;
     this.defensiveSteals = 0;
     this.totalRebounds = 0;
+    this.totalFouls = 0;
+    this.foulCooldown = 0;
+    this.foulReactionTimer = 0;
+    this.pendingResetAfterFoul = null;
+    this.autoFoulsSuppressed = false;
     this.winnerSide = null;
     this.walkOffText = '';
     this.announcedGamePoint = false;
@@ -461,11 +485,37 @@ export class Game3DEngine {
     return this.getAllPlayers().find((p) => p.id === id) ?? null;
   }
 
+  /** Bypasses pickup check-up so mid-possession drills and targeted unit tests start live. */
+  skipCheckBall(): void {
+    const off = this.getOffensiveTeam();
+    const def = this.getDefensiveTeam();
+    this.checkState = 'none';
+    this.isCheckTossInFlight = false;
+    this.checkTimer = 0;
+    this.ball.holderId = off[0].id;
+    this.ball.inFlight = false;
+    this.ball.flightType = 'none';
+    this.ball.ballMode = 'dribble';
+    this.ball.pos = { x: off[0].pos.x, y: off[0].pos.y, z: 3.4 };
+    if (off[0].moveType === 'check_hold') off[0].moveType = 'idle';
+    if (def[0].moveType === 'check_hold') def[0].moveType = 'idle';
+  }
+
+  /** Suppresses random AI body-up fouls for scripted clean animation drills. */
+  suppressAutoFoulsForDrill(): void {
+    this.autoFoulsSuppressed = true;
+  }
+
   startPossession(homeHasBall: boolean): void {
     this.userHasBallTeam = this.twoWayMode ? homeHasBall : true;
     this.phase = this.userHasBallTeam ? 'user_offense' : 'user_defense';
     this.shotClock = 24;
     this.resetTimer = 0;
+    this.foulReactionTimer = 0;
+    this.pendingResetAfterFoul = null;
+    this.foulCooldown = 0;
+    this.aiFoulCheckTimer = 0.55;
+    this.autoFoulsSuppressed = false;
     this.aiShotDelay = 3.2 + this.rand() * 2.2;
     this.aiDecisionTimer = 1.0 + this.rand() * 0.7;
     this.passCountThisPossession = 0;
@@ -475,6 +525,8 @@ export class Game3DEngine {
     this.autoMoveCooldown = 0;
     this.aiMoveTimer = 1.2 + this.rand() * 0.9;
     this.shotMeter.active = false;
+    this.isCheckTossInFlight = false;
+    this.checkPromptCooldown = 0;
 
     if (this.computeIsGamePoint() && !this.announcedGamePoint) {
       this.announcedGamePoint = true;
@@ -513,7 +565,7 @@ export class Game3DEngine {
       const dx = HOOP_X - ox;
       const dy = HOOP_Y - oy;
       const len = Math.max(1, Math.hypot(dx, dy));
-      const guardGap = i === 0 ? 5.0 : 4.2;
+      const guardGap = i === 0 ? (this.requireCheckUp ? 4.6 : 5.0) : 4.2;
       def[i].pos = {
         x: clamp(ox + (dx / len) * guardGap, 3, COURT_WIDTH - 3),
         y: clamp(oy + (dy / len) * guardGap, 3, COURT_LENGTH - 3),
@@ -536,11 +588,32 @@ export class Game3DEngine {
     }
 
     const pg = off[0];
+    const topDef = def[0];
     this.ball = this.createEmptyBall();
-    this.ball.holderId = pg.id;
-    this.ball.pos = { x: pg.pos.x, y: pg.pos.y, z: 3.4 };
-    this.ball.ballMode = 'dribble';
-    this.controlledPlayerId = this.userHasBallTeam ? this.homeTeam[0].id : this.homeTeam[0].id;
+    if (this.requireCheckUp) {
+      this.checkState = 'defender_check';
+      this.checkTimer = 0.26;
+      this.ball.holderId = topDef.id;
+      this.ball.pos = { x: topDef.pos.x, y: topDef.pos.y, z: 3.6 };
+      this.ball.ballMode = 'gather_pocket';
+      topDef.moveType = 'check_hold';
+      pg.moveType = 'check_hold';
+      if (!this.announcedGamePoint) {
+        this.pushCallout(
+          'CHECK BALL!',
+          '#38bdf8',
+          { x: HOOP_X, y: 27.5, z: 7.6 },
+          this.userHasBallTeam ? 'Pass in to start play' : 'Defend the check'
+        );
+      }
+    } else {
+      this.checkState = 'none';
+      this.checkTimer = 0;
+      this.ball.holderId = pg.id;
+      this.ball.pos = { x: pg.pos.x, y: pg.pos.y, z: 3.4 };
+      this.ball.ballMode = 'dribble';
+    }
+    this.controlledPlayerId = this.homeTeam[0].id;
     this.shooterAtRelease = null;
     this.shotGlideTarget = null;
     this.euroBonusActive = false;
@@ -564,8 +637,8 @@ export class Game3DEngine {
   }
 
   /**
-   * Transitions smoothly into a live possession WITHOUT teleporting any player position.
-   * Used when the park clear/check jog completes after a make, rebound, steal, or violation.
+   * Transitions smoothly into a live or check-ball possession WITHOUT teleporting any player position.
+   * Used when the park clear/check jog completes after a make, rebound, steal, foul, or violation.
    */
   private beginLivePossessionFromCurrentPositions(homeHasBall: boolean): void {
     this.possession += 1;
@@ -583,6 +656,8 @@ export class Game3DEngine {
     this.autoMoveCooldown = 0;
     this.aiMoveTimer = 1.2 + this.rand() * 0.9;
     this.shotMeter.active = false;
+    this.isCheckTossInFlight = false;
+    this.checkPromptCooldown = 0;
 
     if (this.computeIsGamePoint() && !this.announcedGamePoint) {
       this.announcedGamePoint = true;
@@ -621,10 +696,28 @@ export class Game3DEngine {
     }
 
     const pg = off[0];
-    this.ball.holderId = pg.id;
+    const topDef = def[0];
     this.ball.inFlight = false;
     this.ball.flightType = 'none';
-    this.ball.ballMode = 'dribble';
+    if (this.requireCheckUp) {
+      this.checkState = 'defender_check';
+      this.checkTimer = 0.26;
+      this.ball.holderId = topDef.id;
+      this.ball.ballMode = 'gather_pocket';
+      topDef.moveType = 'check_hold';
+      pg.moveType = 'check_hold';
+      this.pushCallout(
+        'CHECK BALL!',
+        '#38bdf8',
+        { x: topDef.pos.x, y: topDef.pos.y, z: 7.6 },
+        this.userHasBallTeam ? 'Pass in to start play' : 'Defend the check'
+      );
+    } else {
+      this.checkState = 'none';
+      this.checkTimer = 0;
+      this.ball.holderId = pg.id;
+      this.ball.ballMode = 'dribble';
+    }
     this.controlledPlayerId = this.homeTeam[0].id;
     this.shooterAtRelease = null;
     this.shotGlideTarget = null;
@@ -665,90 +758,114 @@ export class Game3DEngine {
 
     const newOff = this.pendingHomeHasBall ? this.homeTeam : this.awayTeam;
     const newDef = this.pendingHomeHasBall ? this.awayTeam : this.homeTeam;
-    const pg = newOff[0];
+    const checkCarrier = this.requireCheckUp ? newDef[0] : newOff[0];
+    const ball2D = { x: this.ball.pos.x, y: this.ball.pos.y };
+    const freeBallGrabber =
+      this.ball.holderId === null && this.ball.flightType !== 'pass'
+        ? [...newDef, ...newOff].sort((a, b) => dist2D(a.pos, ball2D) - dist2D(b.pos, ball2D))[0]
+        : null;
 
-    // Smoothly jog all 10 players toward their upcoming clear/check positions (zero freeze/teleport!)
+    // Smoothly jog all 10 players toward their upcoming clear/check positions (zero freeze/teleport, no mid-air pull!)
     for (let i = 0; i < 5; i++) {
       const o = newOff[i];
-      const oTarget = OFFENSE_SPOTS[i];
-      const odx = oTarget.x - o.pos.x;
-      const ody = oTarget.y - o.pos.y;
-      const od = Math.hypot(odx, ody);
-      if (od > 0.75) {
-        const spd = od < 2.5 ? Math.max(2.6, 10.5 * (od / 2.5)) : 10.5;
-        stepPlayerVelocity(o, odx / od, ody / od, spd, dt, { accelScale: 1.25, turnPenalty: false });
-        const px = o.pos.x;
-        const py = o.pos.y;
+      if (o.jumpZ > 0.05) {
+        const drag = Math.exp(-2.0 * dt);
+        o.vel.x *= drag;
+        o.vel.y *= drag;
         o.pos.x = clamp(o.pos.x + o.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
         o.pos.y = clamp(o.pos.y + o.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
-        advanceStrideByDistance(o, px, py);
-        o.bodyFacing = Math.hypot(o.vel.x, o.vel.y) > 0.8 ? Math.atan2(o.vel.x, o.vel.y) : o.bodyFacing;
       } else {
-        stepPlayerVelocity(o, 0, 0, 0, dt);
-        const px = o.pos.x;
-        const py = o.pos.y;
-        o.pos.x = clamp(o.pos.x + o.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
-        o.pos.y = clamp(o.pos.y + o.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
-        advanceStrideByDistance(o, px, py);
-        o.bodyFacing = Math.atan2(HOOP_X - o.pos.x, HOOP_Y - o.pos.y);
+        const oTarget = freeBallGrabber?.id === o.id ? ball2D : OFFENSE_SPOTS[i];
+        const odx = oTarget.x - o.pos.x;
+        const ody = oTarget.y - o.pos.y;
+        const od = Math.hypot(odx, ody);
+        if (od > 0.75) {
+          const spd = od < 2.5 ? Math.max(2.6, 10.5 * (od / 2.5)) : 10.5;
+          stepPlayerVelocity(o, odx / od, ody / od, spd, dt, { accelScale: 1.25, turnPenalty: false });
+          const px = o.pos.x;
+          const py = o.pos.y;
+          o.pos.x = clamp(o.pos.x + o.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+          o.pos.y = clamp(o.pos.y + o.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+          advanceStrideByDistance(o, px, py);
+          o.bodyFacing = Math.hypot(o.vel.x, o.vel.y) > 0.8 ? Math.atan2(o.vel.x, o.vel.y) : o.bodyFacing;
+        } else {
+          stepPlayerVelocity(o, 0, 0, 0, dt);
+          const px = o.pos.x;
+          const py = o.pos.y;
+          o.pos.x = clamp(o.pos.x + o.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+          o.pos.y = clamp(o.pos.y + o.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+          advanceStrideByDistance(o, px, py);
+          o.bodyFacing = Math.atan2(HOOP_X - o.pos.x, HOOP_Y - o.pos.y);
+        }
       }
       o.facing = Math.atan2(HOOP_X - o.pos.x, HOOP_Y - o.pos.y);
 
       const d = newDef[i];
-      const dTarget = DEFENSE_HOME_SPOTS[i];
-      const ddx = dTarget.x - d.pos.x;
-      const ddy = dTarget.y - d.pos.y;
-      const dd = Math.hypot(ddx, ddy);
-      if (dd > 0.75) {
-        const spd = dd < 2.5 ? Math.max(2.6, 10.2 * (dd / 2.5)) : 10.2;
-        stepPlayerVelocity(d, ddx / dd, ddy / dd, spd, dt, { accelScale: 1.25, turnPenalty: false });
-        const px = d.pos.x;
-        const py = d.pos.y;
+      if (d.jumpZ > 0.05) {
+        const drag = Math.exp(-2.0 * dt);
+        d.vel.x *= drag;
+        d.vel.y *= drag;
         d.pos.x = clamp(d.pos.x + d.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
         d.pos.y = clamp(d.pos.y + d.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
-        advanceStrideByDistance(d, px, py);
-        d.bodyFacing = Math.hypot(d.vel.x, d.vel.y) > 0.8 ? Math.atan2(d.vel.x, d.vel.y) : d.bodyFacing;
       } else {
-        stepPlayerVelocity(d, 0, 0, 0, dt);
-        const px = d.pos.x;
-        const py = d.pos.y;
-        d.pos.x = clamp(d.pos.x + d.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
-        d.pos.y = clamp(d.pos.y + d.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
-        advanceStrideByDistance(d, px, py);
-        d.bodyFacing = Math.atan2(o.pos.x - d.pos.x, o.pos.y - d.pos.y);
+        const dBaseTarget =
+          i === 0 && this.requireCheckUp
+            ? { x: 25.0, y: 25.2 }
+            : DEFENSE_HOME_SPOTS[i];
+        const dTarget = freeBallGrabber?.id === d.id ? ball2D : dBaseTarget;
+        const ddx = dTarget.x - d.pos.x;
+        const ddy = dTarget.y - d.pos.y;
+        const dd = Math.hypot(ddx, ddy);
+        if (dd > 0.75) {
+          const spd = dd < 2.5 ? Math.max(2.6, 10.2 * (dd / 2.5)) : 10.2;
+          stepPlayerVelocity(d, ddx / dd, ddy / dd, spd, dt, { accelScale: 1.25, turnPenalty: false });
+          const px = d.pos.x;
+          const py = d.pos.y;
+          d.pos.x = clamp(d.pos.x + d.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+          d.pos.y = clamp(d.pos.y + d.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+          advanceStrideByDistance(d, px, py);
+          d.bodyFacing = Math.hypot(d.vel.x, d.vel.y) > 0.8 ? Math.atan2(d.vel.x, d.vel.y) : d.bodyFacing;
+        } else {
+          stepPlayerVelocity(d, 0, 0, 0, dt);
+          const px = d.pos.x;
+          const py = d.pos.y;
+          d.pos.x = clamp(d.pos.x + d.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+          d.pos.y = clamp(d.pos.y + d.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+          advanceStrideByDistance(d, px, py);
+          d.bodyFacing = Math.atan2(o.pos.x - d.pos.x, o.pos.y - d.pos.y);
+        }
       }
       d.facing = Math.atan2(o.pos.x - d.pos.x, o.pos.y - d.pos.y);
     }
 
-    // Smoothly secure & outlet the ball to the new PG instead of snapping across the court!
-    const ballFreeAfterMake =
+    // Smoothly scoop & outlet the ball to checkCarrier (newDef[0] for Check-Up, newOff[0] otherwise)
+    const ballFreeAfterDead =
       this.ball.holderId === null &&
-      this.transitionElapsed >= 0.35 &&
-      (this.ball.flightType !== 'pass');
-    if (ballFreeAfterMake) {
-      const ball2D = { x: this.ball.pos.x, y: this.ball.pos.y };
-      const grabber = [...newOff].sort((a, b) => dist2D(a.pos, ball2D) - dist2D(b.pos, ball2D))[0];
-      this.ball.holderId = grabber.id;
-      this.ball.inFlight = false;
-      this.ball.flightType = 'none';
-      if (grabber.id !== pg.id) {
-        this.initiatePass(grabber, pg);
+      this.transitionElapsed >= 0.30 &&
+      this.ball.flightType !== 'pass';
+    if (ballFreeAfterDead && freeBallGrabber) {
+      const dGrab = dist2D(freeBallGrabber.pos, ball2D);
+      if (dGrab <= 3.4 || this.transitionElapsed >= 0.78) {
+        this.ball.holderId = freeBallGrabber.id;
+        this.ball.inFlight = false;
+        this.ball.flightType = 'none';
+        if (freeBallGrabber.id !== checkCarrier.id) {
+          this.initiatePass(freeBallGrabber, checkCarrier);
+        }
       }
     } else if (
       !this.ball.inFlight &&
       this.ball.holderId !== null &&
-      this.ball.holderId !== pg.id &&
+      this.ball.holderId !== checkCarrier.id &&
       this.transitionElapsed >= 0.25
     ) {
       const holder = this.findPlayer(this.ball.holderId);
-      if (holder && newOff.some((p) => p.id === holder.id)) {
-        this.initiatePass(holder, pg);
-      } else {
-        const ball2D = { x: this.ball.pos.x, y: this.ball.pos.y };
-        const grabber = [...newOff].sort((a, b) => dist2D(a.pos, ball2D) - dist2D(b.pos, ball2D))[0];
-        this.ball.holderId = grabber.id;
-        if (grabber.id !== pg.id) {
-          this.initiatePass(grabber, pg);
+      if (holder) {
+        this.initiatePass(holder, checkCarrier);
+      } else if (freeBallGrabber) {
+        this.ball.holderId = freeBallGrabber.id;
+        if (freeBallGrabber.id !== checkCarrier.id) {
+          this.initiatePass(freeBallGrabber, checkCarrier);
         }
       }
     }
@@ -756,12 +873,12 @@ export class Game3DEngine {
     resolvePlayerCollisions(this.getAllPlayers(), this.ball.holderId, COURT_WIDTH, COURT_LENGTH);
     this.stepPhysicsAndNet(dt);
 
-    // If a pass happens to land during this transition tick, let normal handler logic run next tick.
-    const pgReady =
-      this.ball.holderId === pg.id &&
+    const carrierSpot = this.requireCheckUp ? { x: 25.0, y: 25.2 } : OFFENSE_SPOTS[0];
+    const carrierReady =
+      this.ball.holderId === checkCarrier.id &&
       !this.ball.inFlight &&
-      dist2D(pg.pos, OFFENSE_SPOTS[0]) < 3.5;
-    if (pgReady || (this.resetTimer <= 0 && !this.ball.inFlight) || this.resetTimer <= -0.35) {
+      dist2D(checkCarrier.pos, carrierSpot) < 3.6;
+    if (carrierReady || (this.resetTimer <= 0 && !this.ball.inFlight) || this.resetTimer <= -0.9) {
       this.beginLivePossessionFromCurrentPositions(this.pendingHomeHasBall);
     }
   }
@@ -1095,8 +1212,10 @@ export class Game3DEngine {
         y: (bankY - start.y) / tFly,
         z: (bankZ - start.z + 0.5 * GRAVITY_FT_S2 * tFly * tFly) / tFly,
       };
+      const quirk = getPlayerQuirk(shooter.roster);
+      const isGlassQuirk = shooter.roster.id.includes('pk_5_donnie') || shooter.roster.id.includes('pk_23_pastorwill');
       this.pushCallout(
-        isLefty ? 'GLASS • LEFTY!' : 'OFF THE GLASS!',
+        isGlassQuirk && quirk?.callout ? quirk.callout : isLefty ? 'GLASS • LEFTY!' : 'OFF THE GLASS!',
         '#38bdf8',
         { x: shooter.pos.x, y: shooter.pos.y, z: 8.6 }
       );
@@ -1159,6 +1278,8 @@ export class Game3DEngine {
     shooter.followThroughTimer = resolvedType === 'dunk' ? 0.55 : 0.68;
     shooter.gatherProgress = 1.0;
     this.shooterAtRelease = shooter;
+    this.lastShotShooterId = shooter.id;
+    this.lastShotWasDeep = evalInfo.isThree;
     this.currentShotId = ++this.shotSeq;
     this.shotReleasedAt = this.simTime;
     this.shotGlideTarget = null;
@@ -1172,12 +1293,322 @@ export class Game3DEngine {
 
     if (quality === 'green' && resolvedType !== 'dunk' && !useBankGlass) {
       this.soundQueue.push({ type: 'green', intensity: 1 });
+      const shooterQuirk = getPlayerQuirk(shooter.roster);
+      const greenTitle =
+        evalInfo.distanceFt >= 26.5 && shooterQuirk?.callout
+          ? shooterQuirk.callout
+          : evalInfo.isLogoThree
+            ? 'GREEN • LOGO!'
+            : evalInfo.isDeepThree
+              ? 'GREEN • DEEP!'
+              : 'GREEN!';
       this.pushCallout(
-        evalInfo.isLogoThree ? 'GREEN • LOGO!' : evalInfo.isDeepThree ? 'GREEN • DEEP!' : 'GREEN!',
+        greenTitle,
         '#4ade80',
         { x: shooter.pos.x, y: shooter.pos.y, z: 8.5 },
         `${evalInfo.distanceFt} ft`
       );
+    }
+  }
+
+  /**
+   * Calls a live pickup foul. Super-strong enforcers (#18 Kevin & #28 Omar) knock the
+   * victim flat onto their back; regular defenders trigger an "Oof!" / "Ah!" stumble.
+   * Offense retains possession and checks up at the top of the key.
+   */
+  commitFoul(fouler: CourtPlayer3D, victim: CourtPlayer3D): void {
+    this.totalFouls += 1;
+    const fst = this.ensureStat(fouler);
+    if (fst) fst.pf += 1;
+    this.foulCooldown = 2.4;
+    this.checkState = 'none';
+    this.isCheckTossInFlight = false;
+
+    // Wipe aborted shooting attempt if whistle beat the release
+    if (this.shotMeter.active) {
+      this.shotMeter.active = false;
+    } else if (
+      this.ball.flightType === 'shot' &&
+      !this.ball.shotResolved &&
+      this.simTime - this.shotReleasedAt <= 0.18 &&
+      this.lastShotShooterId === victim.id
+    ) {
+      const vst = this.ensureStat(victim);
+      if (vst && vst.fga > 0) {
+        vst.fga -= 1;
+        if (this.lastShotWasDeep && vst.deepFga > 0) vst.deepFga -= 1;
+      }
+      this.ball.shotResolved = true;
+    }
+
+    const dx = victim.pos.x - fouler.pos.x;
+    const dy = victim.pos.y - fouler.pos.y;
+    const len = Math.hypot(dx, dy);
+    const kx = len > 0.05 ? dx / len : 0;
+    const ky = len > 0.05 ? dy / len : 1;
+
+    const knockdown = isKnockdownEnforcer(fouler.roster);
+    if (knockdown) {
+      victim.moveType = 'knockdown';
+      victim.moveDuration = 1.35;
+      victim.moveTimer = 1.35;
+      victim.followThroughTimer = 0;
+      victim.gatherProgress = 0;
+      victim.jumpZ = 0;
+      victim.jumpVel = 0;
+      victim.vel = { x: kx * 9.2, y: ky * 9.2 };
+
+      fouler.moveType = 'screen';
+      fouler.moveDuration = 0.75;
+      fouler.moveTimer = 0.75;
+      fouler.vel = { x: 0, y: 0 };
+
+      this.ball.holderId = null;
+      this.ball.inFlight = true;
+      this.ball.flightType = 'loose';
+      this.ball.shotResolved = true;
+      this.ball.pos = { x: victim.pos.x, y: victim.pos.y, z: 3.4 };
+      this.ball.vel = { x: kx * 3.5, y: ky * 3.5, z: 3.2 };
+
+      this.soundQueue.push({ type: 'whistle', intensity: 1.0 });
+      this.soundQueue.push({ type: 'foul_knockdown', intensity: 1.0 });
+
+      const isOmar =
+        fouler.roster.shortName.toLowerCase().includes('omar') ||
+        fouler.roster.id.includes('omar');
+      this.pushCallout(
+        isOmar ? '🚜 BULLDOZED! FOUL ON OMAR!' : '💥 TIMBER! FOUL ON KEVIN!',
+        '#fb923c',
+        { x: victim.pos.x, y: victim.pos.y, z: 8.4 },
+        `#${victim.roster.jersey} ${victim.roster.shortName} hit the deck — Check ball top!`
+      );
+      this.lastOutcome = `${fouler.roster.shortName} TRUCKED ${victim.roster.shortName}! Foul — Check ball!`;
+      this.foulReactionTimer = 1.1;
+      this.pendingResetAfterFoul = { homeHasBall: this.userHasBallTeam, duration: 1.65 };
+    } else {
+      const vocal = this.rand() < 0.5 ? 'oof' : 'ah';
+      victim.moveType = 'fouled_stumble';
+      victim.moveDuration = 0.72;
+      victim.moveTimer = 0.72;
+      victim.followThroughTimer = 0;
+      victim.gatherProgress = 0;
+      victim.vel = { x: kx * 5.2, y: ky * 5.2 };
+
+      this.soundQueue.push({ type: 'whistle', intensity: 0.85 });
+      this.soundQueue.push({ type: vocal === 'oof' ? 'vocal_oof' : 'vocal_ah', intensity: 0.95 });
+
+      const excl = vocal === 'oof' ? 'OOF!' : 'AH!';
+      this.pushCallout(
+        `FOUL ON ${fouler.roster.shortName.toUpperCase()} — "${excl}"`,
+        '#fbbf24',
+        { x: victim.pos.x, y: victim.pos.y, z: 8.0 },
+        'Check ball at the top!'
+      );
+      this.lastOutcome = `Foul on ${fouler.roster.shortName} ("${excl}") — Check ball!`;
+      this.foulReactionTimer = 0.62;
+      this.pendingResetAfterFoul = { homeHasBall: this.userHasBallTeam, duration: 1.5 };
+    }
+  }
+
+  private stepFoulReaction(dt: number): void {
+    this.foulReactionTimer -= dt;
+    for (const p of this.getAllPlayers()) {
+      const decel = p.moveType === 'knockdown' ? 0.55 : 1.0;
+      stepPlayerVelocity(p, 0, 0, 0, dt, { decelScale: decel, turnPenalty: false });
+      const px = p.pos.x;
+      const py = p.pos.y;
+      p.pos.x = clamp(p.pos.x + p.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+      p.pos.y = clamp(p.pos.y + p.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+      if (p.moveType !== 'knockdown' && p.moveType !== 'fouled_stumble') {
+        advanceStrideByDistance(p, px, py);
+      }
+    }
+    resolvePlayerCollisions(this.getAllPlayers(), this.ball.holderId, COURT_WIDTH, COURT_LENGTH);
+    this.stepPhysicsAndNet(dt);
+
+    if (this.foulReactionTimer <= 0 && this.pendingResetAfterFoul) {
+      const pending = this.pendingResetAfterFoul;
+      this.pendingResetAfterFoul = null;
+      this.enterResetTransition(pending.homeHasBall, pending.duration);
+    }
+  }
+
+  private stepCheckBall(dt: number, input: HumanInput3D): void {
+    const off = this.getOffensiveTeam();
+    const def = this.getDefensiveTeam();
+    const pg = off[0];
+    const topDef = def[0];
+    this.shotClock = 24;
+
+    if (this.checkState === 'defender_check') {
+      for (const p of this.getAllPlayers()) {
+        stepPlayerVelocity(p, 0, 0, 0, dt, { turnPenalty: false });
+        p.pos.x = clamp(p.pos.x + p.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+        p.pos.y = clamp(p.pos.y + p.vel.y * dt, 2.2, COURT_LENGTH - 1.8);
+      }
+      pg.facing = Math.atan2(HOOP_X - pg.pos.x, HOOP_Y - pg.pos.y);
+      pg.bodyFacing = pg.facing;
+      topDef.facing = Math.atan2(pg.pos.x - topDef.pos.x, pg.pos.y - topDef.pos.y);
+      topDef.bodyFacing = topDef.facing;
+
+      if (!this.isCheckTossInFlight) {
+        pg.moveType = 'check_hold';
+        topDef.moveType = 'check_hold';
+        this.ball.ballMode = 'gather_pocket';
+        this.checkTimer -= dt;
+        if (this.checkTimer <= 0) {
+          this.isCheckTossInFlight = true;
+          this.ball.holderId = null;
+          this.ball.inFlight = true;
+          this.ball.flightType = 'pass';
+          this.ball.passerId = topDef.id;
+          this.ball.targetId = pg.id;
+          this.ball.passStartPos = { x: topDef.pos.x, y: topDef.pos.y, z: 3.8 };
+          this.ball.passTargetPos = { x: pg.pos.x, y: pg.pos.y, z: 3.8 };
+          this.ball.passTime = 0;
+          this.ball.passDuration = 0.22;
+          topDef.moveType = 'pass';
+          topDef.moveDuration = 0.24;
+          topDef.moveTimer = 0.24;
+          this.soundQueue.push({ type: 'pass', intensity: 0.7 });
+        }
+      }
+      return;
+    }
+
+    // await_pass_in: offense holds triple-threat at top of key and MUST pass in (no dribble-in/shot!)
+    stepPlayerVelocity(pg, 0, 0, 0, dt, { turnPenalty: false });
+    pg.moveType = 'check_hold';
+    this.ball.ballMode = 'gather_pocket';
+    pg.facing = Math.atan2(HOOP_X - pg.pos.x, HOOP_Y - pg.pos.y);
+    pg.bodyFacing = pg.facing;
+
+    if (this.phase === 'user_offense') {
+      this.controlledPlayerId = pg.id;
+      if (input.callPlayPressed) {
+        this.startOffBallAction(
+          this.offBallAction.type === 'post_away' && this.offBallAction.elapsed < 2.2
+            ? 'pindown_flare'
+            : 'post_away',
+          off,
+          pg,
+          true
+        );
+      }
+      if (input.callScreenPressed) {
+        this.startOffBallAction('ball_screen', off, pg, true);
+      }
+      this.stepOffBallOffense(off, def, pg, dt, true);
+      this.stepAIDefenders(def, off, dt);
+
+      const mag = Math.hypot(input.moveX, input.moveY);
+      if (input.iconPassSlot !== null && off[input.iconPassSlot] && off[input.iconPassSlot].id !== pg.id) {
+        pg.moveType = 'pass';
+        this.checkState = 'none';
+        this.initiatePass(pg, off[input.iconPassSlot]);
+        return;
+      }
+      if (input.passPressed) {
+        const others = off.filter((p) => p.id !== pg.id);
+        let best = others[0];
+        let bestScore = -999;
+        for (const m of others) {
+          const d = dist2D(pg.pos, m.pos);
+          const dirBonus =
+            mag > 0.2
+              ? ((m.pos.x - pg.pos.x) * input.moveX + (m.pos.y - pg.pos.y) * input.moveY) / Math.max(1, d) * 6
+              : 0;
+          const ev = this.evaluateShot(m, def);
+          const playBonus = m.id === this.playTargetId && ev.contestPct < 45 ? 9.0 : 0;
+          const score = ev.makeProb * 10 + dirBonus + playBonus - d * 0.08;
+          if (score > bestScore) {
+            bestScore = score;
+            best = m;
+          }
+        }
+        if (best) {
+          pg.moveType = 'pass';
+          this.checkState = 'none';
+          this.initiatePass(pg, best);
+          return;
+        }
+      }
+
+      if (
+        this.checkPromptCooldown <= 0 &&
+        (input.shootJustPressed ||
+          input.hesiPressed ||
+          input.crossoverPressed ||
+          input.stepbackPressed ||
+          mag > 0.55)
+      ) {
+        this.checkPromptCooldown = 1.1;
+        this.pushCallout(
+          'CHECK BALL — PASS IN!',
+          '#fbbf24',
+          { x: pg.pos.x, y: pg.pos.y, z: 7.8 },
+          'Tap PASS or tap a teammate (no dribble-in)'
+        );
+      }
+    } else {
+      // CPU offense awaits check pass-in while user defender can move/switch
+      if (!this.controlledPlayerId || !this.controlledPlayerId.startsWith('home_')) {
+        this.controlledPlayerId = def[0].id;
+      }
+      if (input.switchDefPressed) {
+        let best = def[0];
+        let bestD = 999;
+        for (const p of def) {
+          const dd = dist2D(p.pos, pg.pos);
+          if (dd < bestD) {
+            bestD = dd;
+            best = p;
+          }
+        }
+        this.controlledPlayerId = best.id;
+      }
+      const activeDef = this.findPlayer(this.controlledPlayerId) ?? def[0];
+      const dMag = Math.hypot(input.moveX, input.moveY);
+      if (dMag > 0.06) {
+        const sp = (11.4 + (activeDef.roster.attributes.speed - 65) * 0.14) * (input.sprint ? 1.24 : 1.0);
+        stepPlayerVelocity(activeDef, input.moveX / Math.max(1, dMag), input.moveY / Math.max(1, dMag), sp, dt, {
+          sprinting: input.sprint,
+          turnPenalty: true,
+        });
+        const px = activeDef.pos.x;
+        const py = activeDef.pos.y;
+        activeDef.pos.x = clamp(activeDef.pos.x + activeDef.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+        activeDef.pos.y = clamp(activeDef.pos.y + activeDef.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
+        advanceStrideByDistance(activeDef, px, py);
+      } else {
+        stepPlayerVelocity(activeDef, 0, 0, 0, dt);
+      }
+      activeDef.facing = Math.atan2(pg.pos.x - activeDef.pos.x, pg.pos.y - activeDef.pos.y);
+      activeDef.bodyFacing = activeDef.facing;
+
+      for (const d of def) {
+        if (d.id === activeDef.id) continue;
+        const targetOff = off[d.assignmentIdx] ?? off[0];
+        stepPlayerVelocity(d, 0, 0, 0, dt);
+        d.facing = Math.atan2(targetOff.pos.x - d.pos.x, targetOff.pos.y - d.pos.y);
+        d.bodyFacing = d.facing;
+      }
+      this.stepOffBallOffense(off, def, pg, dt, false);
+
+      this.checkTimer -= dt;
+      if (this.checkTimer <= 0) {
+        const others = off.filter((p) => p.id !== pg.id);
+        const bestMate = [...others].sort((a, b) => {
+          const minA = Math.min(...def.map((d) => dist2D(a.pos, d.pos)));
+          const minB = Math.min(...def.map((d) => dist2D(b.pos, d.pos)));
+          return this.evaluateShot(b, def).makeProb * 4 + minB - (this.evaluateShot(a, def).makeProb * 4 + minA);
+        })[0];
+        if (bestMate) {
+          pg.moveType = 'pass';
+          this.checkState = 'none';
+          this.initiatePass(pg, bestMate);
+        }
+      }
     }
   }
 
@@ -1223,6 +1654,8 @@ export class Game3DEngine {
     if (this.assistTimer > 0) this.assistTimer = Math.max(0, this.assistTimer - dt);
     if (this.autoMoveCooldown > 0) this.autoMoveCooldown = Math.max(0, this.autoMoveCooldown - dt);
     if (this.loosePickupCooldown > 0) this.loosePickupCooldown = Math.max(0, this.loosePickupCooldown - dt);
+    if (this.checkPromptCooldown > 0) this.checkPromptCooldown = Math.max(0, this.checkPromptCooldown - dt);
+    if (this.foulCooldown > 0) this.foulCooldown = Math.max(0, this.foulCooldown - dt);
     for (const [id, rem] of this.postSealGraceMap.entries()) {
       const next = rem - dt;
       if (next <= 0) this.postSealGraceMap.delete(id);
@@ -1272,9 +1705,26 @@ export class Game3DEngine {
       if (p.stealCooldown > 0) p.stealCooldown = Math.max(0, p.stealCooldown - dt);
     }
 
-    // Smooth clear/check jog transition between baskets / stops (zero freeze/teleport!)
+    // Dead-ball foul reaction beat (knockdown fall or oof/ah stumble before players jog back!)
+    if (this.foulReactionTimer > 0) {
+      this.stepFoulReaction(dt);
+      return;
+    }
+
+    // Smooth clear/check jog transition between baskets / stops / fouls (zero freeze/teleport!)
     if (this.phase === 'resetting') {
       this.stepResetTransition(dt);
+      return;
+    }
+
+    // Authentic pickup check-up & pass-in (shot clock paused at 24.0 until ball passed in!)
+    if (
+      this.checkState !== 'none' &&
+      (this.phase === 'user_offense' || this.phase === 'user_defense')
+    ) {
+      this.stepCheckBall(dt, input);
+      resolvePlayerCollisions(this.getAllPlayers(), this.ball.holderId, COURT_WIDTH, COURT_LENGTH);
+      this.stepPhysicsAndNet(dt);
       return;
     }
 
@@ -1308,8 +1758,24 @@ export class Game3DEngine {
         this.ball.holderId,
         COURT_WIDTH,
         COURT_LENGTH,
-        () => {
+        (handler, defender) => {
           this.soundQueue.push({ type: 'squeak', intensity: 0.6 });
+          if (
+            !this.autoFoulsSuppressed &&
+            this.checkState === 'none' &&
+            this.foulCooldown <= 0 &&
+            this.foulReactionTimer <= 0 &&
+            this.phase === 'user_offense' &&
+            handler.team === 'offense' &&
+            defender.team === 'defense'
+          ) {
+            const pFoul = isKnockdownEnforcer(defender.roster) ? 0.52 : 0.14;
+            if (this.rand() < pFoul) {
+              this.commitFoul(defender, handler);
+            } else {
+              this.foulCooldown = 0.35;
+            }
+          }
         }
       );
     }
@@ -1549,8 +2015,10 @@ export class Game3DEngine {
         });
         const prevX = active.pos.x;
         const prevY = active.pos.y;
-        active.pos.x = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
-        active.pos.y = clamp(active.pos.y + active.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
+        const nextX = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+        const minDriveY = Math.abs(nextX - HOOP_X) < 4.5 ? BACKBOARD_Y + 0.65 : 2.0;
+        active.pos.x = nextX;
+        active.pos.y = clamp(active.pos.y + active.vel.y * dt, minDriveY, COURT_LENGTH - 1.8);
         advanceStrideByDistance(active, prevX, prevY);
         if (!input.sprint) active.stamina = Math.max(15, active.stamina - dt * 1.5);
         if (input.sprint && active.moveType === 'idle') active.moveType = 'drive';
@@ -1744,8 +2212,10 @@ export class Game3DEngine {
         stepPlayerVelocity(active, 0, 0, 0, dt);
         const prevX = active.pos.x;
         const prevY = active.pos.y;
-        active.pos.x = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
-        active.pos.y = clamp(active.pos.y + active.vel.y * dt, 2.0, COURT_LENGTH - 1.8);
+        const nextX = clamp(active.pos.x + active.vel.x * dt, 1.5, COURT_WIDTH - 1.5);
+        const minDriveY = Math.abs(nextX - HOOP_X) < 4.5 ? BACKBOARD_Y + 0.65 : 2.0;
+        active.pos.x = nextX;
+        active.pos.y = clamp(active.pos.y + active.vel.y * dt, minDriveY, COURT_LENGTH - 1.8);
         advanceStrideByDistance(active, prevX, prevY);
         active.bodyFacing += wrapDiff(rimYaw, active.bodyFacing) * (1 - Math.exp(-14 * dt));
       }
@@ -2078,13 +2548,27 @@ export class Game3DEngine {
 
     // Block / vertical contest leap!
     if ((input.blockPressed || input.shootJustPressed) && activeDef.jumpZ === 0) {
+      const distToHolder = dist2D(activeDef.pos, holder.pos);
+      const holderSpeed = Math.hypot(holder.vel.x, holder.vel.y);
+      if (
+        this.foulCooldown <= 0 &&
+        !this.ball.inFlight &&
+        distToHolder < 2.35 &&
+        (holderSpeed > 6.5 || holder.moveType === 'layup' || holder.moveType === 'dunk' || holder.moveType === 'jumpshot')
+      ) {
+        const crashChance = isKnockdownEnforcer(activeDef.roster) ? 0.48 : 0.24;
+        if (this.rand() < crashChance) {
+          this.commitFoul(activeDef, holder);
+          return;
+        }
+      }
       activeDef.jumpVel = 12.0 + (activeDef.roster.attributes.interiorDef - 65) * 0.07;
       activeDef.moveType = 'contest';
       activeDef.moveTimer = 0.65;
       this.soundQueue.push({ type: 'squeak', intensity: 0.7 });
     }
 
-    // Steal swipe!
+    // Steal swipe (with real reach-in foul risk — Kevin & Omar send drivers flying!)
     if (input.stealPressed && activeDef.stealCooldown <= 0 && !this.ball.inFlight) {
       activeDef.stealCooldown = 0.9;
       activeDef.moveType = 'steal';
@@ -2097,13 +2581,25 @@ export class Game3DEngine {
           const ds = this.ensureStat(activeDef);
           if (ds) ds.stl += 1;
           this.soundQueue.push({ type: 'steal', intensity: 1 });
+          const isMoAtef = activeDef.roster.id.includes('pk_22_mohammed');
           this.lastOutcome = `${activeDef.roster.shortName} RIPPED THE BALL!`;
-          this.pushCallout('STEAL!', '#22d3ee', { x: activeDef.pos.x, y: activeDef.pos.y, z: 8 });
+          this.pushCallout(
+            isMoAtef ? 'MO ATEF: "GAME 7!!"' : 'STEAL!',
+            '#22d3ee',
+            { x: activeDef.pos.x, y: activeDef.pos.y, z: 8 }
+          );
           this.ball.holderId = activeDef.id;
           this.ball.inFlight = false;
           this.ball.flightType = 'none';
           this.enterResetTransition(activeDef.id.startsWith('home_') || !this.twoWayMode, 1.65);
           return;
+        }
+        if (this.foulCooldown <= 0 && d < 3.6) {
+          const foulProb = isKnockdownEnforcer(activeDef.roster) ? 0.55 : d < 2.5 ? 0.42 : 0.28;
+          if (this.rand() < foulProb) {
+            this.commitFoul(activeDef, holder);
+            return;
+          }
         }
       }
       this.soundQueue.push({ type: 'pass', intensity: 0.45 });
@@ -2386,8 +2882,15 @@ export class Game3DEngine {
         const ws = this.ensureStat(winner);
         if (ws) ws.reb += 1;
         const homeWon = winner.id.startsWith('home_');
-        this.lastOutcome = `${winner.roster.shortName} Board!`;
-        this.pushCallout('BOARD!', homeWon ? '#38bdf8' : '#fbbf24', { x: winner.pos.x, y: winner.pos.y, z: 8 });
+        const isSpider = winner.roster.id.includes('pk_10_spider');
+        this.lastOutcome = isSpider
+          ? `${winner.roster.shortName} SNATCHED IT!`
+          : `${winner.roster.shortName} Board!`;
+        this.pushCallout(
+          isSpider ? '🕷️ SPIDER ON THE GLASS!' : 'BOARD!',
+          homeWon ? '#38bdf8' : '#fbbf24',
+          { x: winner.pos.x, y: winner.pos.y, z: 8 }
+        );
         this.ball.holderId = winner.id;
         this.ball.inFlight = false;
         this.ball.flightType = 'none';
@@ -2447,6 +2950,39 @@ export class Game3DEngine {
       d.facing = Math.atan2(targetOff.pos.x - d.pos.x, targetOff.pos.y - d.pos.y);
       d.bodyFacing = d.facing;
     }
+
+    // Physical AI body-up / hack fouls on hard drives (Kevin & Omar knock players over!)
+    if (!this.autoFoulsSuppressed && this.foulCooldown <= 0 && !this.ball.inFlight && this.ball.holderId) {
+      this.aiFoulCheckTimer -= dt;
+      if (this.aiFoulCheckTimer <= 0) {
+        this.aiFoulCheckTimer = 0.22;
+        const holder = this.findPlayer(this.ball.holderId);
+        if (holder && holder.team === 'offense') {
+          const hSpeed = Math.hypot(holder.vel.x, holder.vel.y);
+          const hRimDist = Math.hypot(holder.pos.x - HOOP_X, holder.pos.y - HOOP_Y);
+          const activeDriveOrGather =
+            (hSpeed > 6.2 && hRimDist < 24.0) ||
+            this.shotMeter.active ||
+            holder.moveType === 'crossover' ||
+            holder.moveType === 'hesi' ||
+            holder.moveType === 'eurostep' ||
+            holder.moveType === 'spin_move';
+          if (activeDriveOrGather) {
+            const closeDef = def
+              .filter((d) => d.frozenTimer <= 0 && dist2D(d.pos, holder.pos) <= 2.65)
+              .sort((a, b) => dist2D(a.pos, holder.pos) - dist2D(b.pos, holder.pos))[0];
+            if (closeDef) {
+              const pFoul = isKnockdownEnforcer(closeDef.roster) ? 0.38 : 0.12;
+              if (this.rand() < pFoul) {
+                this.commitFoul(closeDef, holder);
+                return;
+              }
+            }
+          }
+        }
+      }
+    }
+
     this.stepAIShotContests(def, null);
   }
 
@@ -2577,6 +3113,12 @@ export class Game3DEngine {
           this.ball.ballMode = 'in_and_out';
           this.ball.crossProgress = mt;
           this.ball.pos.z = 2.6 + Math.abs(mt - 0.5) * 1.4;
+        } else if (this.checkState !== 'none' || h.moveType === 'check_hold') {
+          // Stationary check-up hold: keep ball gripped cleanly at chest/hip with zero phantom dribble!
+          this.ball.ballMode = 'gather_pocket';
+          this.ball.pos.x = h.pos.x + Math.sin(h.bodyFacing) * 0.78;
+          this.ball.pos.y = h.pos.y + Math.cos(h.bodyFacing) * 0.78;
+          this.ball.pos.z = 3.6 + h.jumpZ;
         } else if (isGather) {
           this.ball.ballMode = 'gather_pocket';
           this.ball.pos.x = h.pos.x + Math.sin(h.bodyFacing) * 0.85;
@@ -2610,21 +3152,36 @@ export class Game3DEngine {
       this.ball.pos.y = this.ball.passStartPos.y + (ty - this.ball.passStartPos.y) * t;
       this.ball.pos.z = this.ball.passStartPos.z + (tz - this.ball.passStartPos.z) * t + Math.sin(t * Math.PI) * 1.4;
       if (t >= 1 && targetP) {
-        this.ball.holderId = targetP.id;
-        this.ball.inFlight = false;
-        this.ball.flightType = 'none';
-        targetP.catchAndShootTimer = 1.6;
-        this.assistTimer = 4.5;
-        if (targetP.id === this.playTargetId) {
-          this.offBallAction.type = 'none';
-          this.playTargetId = null;
-          this.offBallCooldown = 1.4;
+        if (this.isCheckTossInFlight) {
+          // Defender check toss received by PG -> await pass-in (no dribbling or shooting yet!)
+          this.isCheckTossInFlight = false;
+          this.checkState = 'await_pass_in';
+          this.checkTimer = 0.36;
+          this.ball.holderId = targetP.id;
+          this.ball.inFlight = false;
+          this.ball.flightType = 'none';
+          this.ball.ballMode = 'gather_pocket';
+          targetP.moveType = 'check_hold';
+          targetP.catchAndShootTimer = 0;
+          this.assistTimer = 0;
+          this.soundQueue.push({ type: 'bounce', intensity: 0.45 });
+        } else {
+          this.ball.holderId = targetP.id;
+          this.ball.inFlight = false;
+          this.ball.flightType = 'none';
+          targetP.catchAndShootTimer = 1.6;
+          this.assistTimer = 4.5;
+          if (targetP.id === this.playTargetId) {
+            this.offBallAction.type = 'none';
+            this.playTargetId = null;
+            this.offBallCooldown = 1.4;
+          }
+          // CRITICAL: Only move user control on user-team passes; never hijack control on CPU passes!
+          if (targetP.id.startsWith('home_')) {
+            this.controlledPlayerId = targetP.id;
+          }
+          this.soundQueue.push({ type: 'bounce', intensity: 0.5 });
         }
-        // CRITICAL: Only move user control on user-team passes; never hijack control on CPU passes!
-        if (targetP.id.startsWith('home_')) {
-          this.controlledPlayerId = targetP.id;
-        }
-        this.soundQueue.push({ type: 'bounce', intensity: 0.5 });
       }
     } else if (this.ball.inFlight) {
       // Check live 3D vertical shot block inside real ascending release window!
@@ -2646,7 +3203,12 @@ export class Game3DEngine {
         this.ball.shotResolved = true;
         this.soundQueue.push({ type: 'block', intensity: 1 });
         this.lastOutcome = `${blocker.roster.shortName} BLOCKED IT!`;
-        this.pushCallout('SWAT!', '#38bdf8', { x: blocker.pos.x, y: blocker.pos.y, z: 9.0 });
+        const bMoAtef = blocker.roster.id.includes('pk_22_mohammed');
+        this.pushCallout(
+          bMoAtef ? 'MO ATEF: "GAME 7!!"' : 'SWAT!',
+          '#38bdf8',
+          { x: blocker.pos.x, y: blocker.pos.y, z: 9.0 }
+        );
         this.phase = 'loose_rebound';
       }
 
@@ -2738,6 +3300,18 @@ export class Game3DEngine {
         this.phase = 'loose_rebound';
         if (this.shooterAtRelease) this.shooterAtRelease.hotStreak = 0;
         this.lastOutcome = 'Miss off the iron — Crash the glass!';
+        if (this.ball.shotDistanceFt <= 6.5 && this.shooterAtRelease) {
+          const sameTeam = this.shooterAtRelease.id.startsWith('home_') ? this.homeTeam : this.awayTeam;
+          const robin = sameTeam.find((p) => p.roster.id.includes('pk_11_robin'));
+          if (robin) {
+            this.pushCallout(
+              `ROBIN: "NO SMOKED LAYUPS!!"`,
+              '#fb7185',
+              { x: robin.pos.x, y: robin.pos.y, z: 7.8 },
+              `Missed from ${this.ball.shotDistanceFt} ft`
+            );
+          }
+        }
       } else if (
         this.ball.flightType === 'shot' &&
         !this.ball.shotResolved &&
@@ -2812,6 +3386,9 @@ export class Game3DEngine {
       defensiveBlocks: this.defensiveBlocks,
       defensiveSteals: this.defensiveSteals,
       totalRebounds: this.totalRebounds,
+      totalFouls: this.totalFouls,
+      checkState: this.checkState,
+      controlledQuirkBadge: getPlayerQuirk(active.roster)?.badge,
       targetScore: this.targetScore,
       isGamePoint: this.computeIsGamePoint(),
       winnerSide: this.winnerSide,

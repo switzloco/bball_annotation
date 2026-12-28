@@ -58,6 +58,7 @@ function StatTable({ stats, label, rulesMode }: { stats: PlayerMatchStat[]; labe
             <th className="py-1 text-right">AST</th>
             <th className="py-1 text-right">REB</th>
             <th className="py-1 text-right">D</th>
+            <th className="py-1 text-right">PF</th>
           </tr>
         </thead>
         <tbody>
@@ -73,6 +74,9 @@ function StatTable({ stats, label, rulesMode }: { stats: PlayerMatchStat[]; labe
               <td className="py-1 text-right text-emerald-300">{s.ast}</td>
               <td className="py-1 text-right text-slate-300">{s.reb}</td>
               <td className="py-1 text-right text-cyan-300">{s.stl + s.blk}</td>
+              <td className={`py-1 text-right ${s.pf > 0 ? 'font-bold text-orange-300' : 'text-slate-500'}`}>
+                {s.pf}
+              </td>
             </tr>
           ))}
         </tbody>

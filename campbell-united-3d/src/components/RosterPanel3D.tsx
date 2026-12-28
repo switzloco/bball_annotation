@@ -1,12 +1,21 @@
 import { useState } from 'react';
 import { Download, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { computePlayerOvr, formatHeightInches } from '../engine3d/roster';
-import type { BuildType, Handedness, PlayerAttributes, PlayerBiometrics, RosterPlayer } from '../engine3d/types';
+import type {
+  BuildType,
+  Handedness,
+  PlayerAttributes,
+  PlayerBiometrics,
+  RosterPlayer,
+  SavedLineupPreset,
+} from '../engine3d/types';
 import { PlayerAvatar } from './PlayerAvatar';
 
 interface RosterPanel3DProps {
   roster: RosterPlayer[];
   startingFiveIds: string[];
+  presets?: SavedLineupPreset[];
+  onSelectPreset?: (preset: SavedLineupPreset) => void;
   onAssignSlot: (slotIndex: number, playerId: string) => void;
   onUpdateAttribute: (playerId: string, key: keyof PlayerAttributes, val: number) => void;
   onUpdateBiometrics: (playerId: string, patch: Partial<PlayerBiometrics>) => void;
@@ -24,6 +33,8 @@ const SKIN_PRESETS = ['#f2c8a8', '#e8bc98', '#d2a179', '#b8825a', '#8f5d3f', '#6
 export function RosterPanel3D({
   roster,
   startingFiveIds,
+  presets = [],
+  onSelectPreset,
   onAssignSlot,
   onUpdateAttribute,
   onUpdateBiometrics,
@@ -78,6 +89,19 @@ export function RosterPanel3D({
               );
             })}
           </div>
+          {presets.length > 0 && onSelectPreset && (
+            <div className="mt-2 flex flex-wrap gap-1">
+              {presets.map((pr) => (
+                <button
+                  key={pr.id}
+                  onClick={() => onSelectPreset(pr)}
+                  className="rounded border border-slate-700 bg-slate-950/80 px-1.5 py-0.5 text-[9px] font-bold text-slate-200 hover:border-emerald-400 hover:text-emerald-200"
+                >
+                  {pr.badge} {pr.name}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-1">
@@ -121,6 +145,11 @@ export function RosterPanel3D({
                 <div className="flex items-center gap-1">
                   <span className="font-mono-num text-[10px] font-bold text-amber-300">#{p.jersey}</span>
                   <span className="truncate text-xs font-bold text-white">{p.name}</span>
+                  {p.quirk && (
+                    <span className="ml-auto shrink-0 rounded bg-purple-500/20 px-1 py-0.5 text-[8px] font-extrabold text-purple-200">
+                      {p.quirk.badge}
+                    </span>
+                  )}
                 </div>
                 <div className="truncate text-[10px] text-slate-400">
                   {p.biometrics.heightLabel} · {p.biometrics.dominantHand === 'L' ? 'Lefty' : p.biometrics.dominantHand === 'Ambi' ? 'Ambi' : 'Right'} · {p.role}
@@ -187,6 +216,16 @@ export function RosterPanel3D({
               )}
             </div>
           </div>
+
+          {/* Signature Quirk Callout Card */}
+          {selected.quirk && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-purple-400/40 bg-purple-950/35 px-3 py-2">
+              <span className="rounded bg-purple-500/30 px-2 py-0.5 text-[10px] font-extrabold text-purple-100">
+                {selected.quirk.badge}
+              </span>
+              <span className="text-xs text-purple-100/90">{selected.quirk.summary}</span>
+            </div>
+          )}
 
           {/* Assign to Starting 5 */}
           <div className="mt-3 flex flex-wrap items-center gap-1.5">

@@ -32,6 +32,16 @@ export type PossessionPhase =
   | 'resetting'
   | 'game_over';
 
+export type CheckBallState = 'none' | 'defender_check' | 'await_pass_in';
+
+export interface PlayerQuirk {
+  id: string;
+  badge: string;
+  summary: string;
+  callout?: string;
+  knockdownFouls?: boolean;
+}
+
 export interface PlayerMatchStat {
   playerId: string;
   shortName: string;
@@ -46,6 +56,7 @@ export interface PlayerMatchStat {
   reb: number;
   stl: number;
   blk: number;
+  pf: number;
 }
 
 export interface PlayerAttributes {
@@ -102,6 +113,7 @@ export interface RosterPlayer {
   traits: string;
   squad?: RosterSquadTag;
   isCustomPlayer?: boolean;
+  quirk?: PlayerQuirk;
   attributes: PlayerAttributes;
   biometrics: PlayerBiometrics;
   careerStats: PlayerCareerStats;
@@ -147,7 +159,10 @@ export type PlayerMoveType =
   | 'contest'
   | 'steal'
   | 'rebound'
-  | 'frozen';
+  | 'frozen'
+  | 'check_hold'
+  | 'fouled_stumble'
+  | 'knockdown';
 
 export interface CourtPlayer3D {
   id: string;
@@ -252,7 +267,11 @@ export interface SoundEvent3D {
     | 'steal'
     | 'green'
     | 'crossover'
-    | 'buzzer';
+    | 'buzzer'
+    | 'whistle'
+    | 'vocal_oof'
+    | 'vocal_ah'
+    | 'foul_knockdown';
   intensity?: number;
 }
 
@@ -322,6 +341,9 @@ export interface GameTelemetry3D {
   defensiveBlocks: number;
   defensiveSteals: number;
   totalRebounds: number;
+  totalFouls: number;
+  checkState: CheckBallState;
+  controlledQuirkBadge?: string;
   targetScore: number;
   isGamePoint: boolean;
   winnerSide: 'home' | 'away' | null;
