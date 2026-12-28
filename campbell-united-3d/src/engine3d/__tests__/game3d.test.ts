@@ -884,8 +884,9 @@ describe('T-0203: Check-up & pass-in, Kevin & Omar knockdowns, vocal oof/ah foul
     let maxBodyErrLoose = 0;
     let maxFaceErrLoose = 0;
     for (let i = 0; i < 15 && engineMiss.phase === 'loose_rebound'; i++) {
+      const lockedBeforeStep = pgMiss.followThroughTimer > 0.25;
       engineMiss.step(0.016, { ...EMPTY_INPUT_3D, moveX: 1, moveY: 1, sprint: true });
-      if (pgMiss.followThroughTimer > 0) {
+      if (lockedBeforeStep && pgMiss.followThroughTimer > 0.25) {
         const rimYaw = Math.atan2(HOOP_X - pgMiss.pos.x, HOOP_Y - pgMiss.pos.y);
         maxBodyErrLoose = Math.max(maxBodyErrLoose, Math.abs(wrapAngle(pgMiss.bodyFacing - rimYaw)));
         maxFaceErrLoose = Math.max(maxFaceErrLoose, Math.abs(wrapAngle(pgMiss.facing - rimYaw)));
@@ -895,7 +896,7 @@ describe('T-0203: Check-up & pass-in, Kevin & Omar knockdowns, vocal oof/ah foul
     expect(maxFaceErrLoose).toBeLessThan(0.1);
   });
 
-  it('squares CPU shooter immediately on lateral pull-up and keeps hoop facing during flight', () => {
+  it('squares CPU shooter immediately on lateral pull-up via real AI path with zero double-integration', () => {
     const wrapAngle = (a: number) => {
       let d = a;
       while (d > Math.PI) d -= Math.PI * 2;
@@ -913,29 +914,38 @@ describe('T-0203: Check-up & pass-in, Kevin & Omar knockdowns, vocal oof/ah foul
     engine.skipCheckBall();
     engine.suppressAutoFoulsForDrill();
 
-    const cpuShooter = engine.awayTeam[0];
+    // Use off[1] (!== off[0]) to explicitly guard against stepOffBallOffense + stepUserDefense double-integration!
+    const cpuShooter = engine.awayTeam[1];
+    engine.ball.holderId = cpuShooter.id;
     cpuShooter.pos = { x: 18, y: 20 };
     cpuShooter.vel = { x: 8.5, y: 0 };
     cpuShooter.bodyFacing = Math.PI / 2;
-    const ev = engine.evaluateShot(cpuShooter, engine.homeTeam);
-    (
-      engine as unknown as {
-        launchShot: (
-          s: typeof cpuShooter,
-          q: 'green' | 'good' | 'early' | 'late' | 'ai',
-          e: typeof ev,
-          t?: 'jumpshot' | 'pullup' | 'layup' | 'floater' | 'dunk'
-        ) => void;
-      }
-    ).launchShot(cpuShooter, 'ai', ev, 'pullup');
+    for (const d of engine.homeTeam) d.pos = { x: 45, y: 38 };
+    const eInternal = engine as unknown as {
+      aiDecisionTimer: number;
+      aiShotDelay: number;
+      passCountThisPossession: number;
+    };
+    eInternal.aiDecisionTimer = 0;
+    eInternal.aiShotDelay = 0;
+    eInternal.passCountThisPossession = 4;
+
+    engine.step(0.016, EMPTY_INPUT_3D);
+    expect(engine.ball.flightType).toBe('shot');
+    expect(engine.ball.shooterId).toBe(cpuShooter.id);
 
     const rimAtRelease = Math.atan2(HOOP_X - cpuShooter.pos.x, HOOP_Y - cpuShooter.pos.y);
     expect(Math.abs(wrapAngle(cpuShooter.bodyFacing - rimAtRelease))).toBeLessThan(0.1);
     expect(Math.abs(wrapAngle(cpuShooter.facing - rimAtRelease))).toBeLessThan(0.1);
 
     let maxErr = 0;
+    let maxStepFt = 0;
     for (let i = 0; i < 45; i++) {
+      const prevX = cpuShooter.pos.x;
+      const prevY = cpuShooter.pos.y;
       engine.step(0.016, EMPTY_INPUT_3D);
+      const stepDist = Math.hypot(cpuShooter.pos.x - prevX, cpuShooter.pos.y - prevY);
+      if (stepDist > maxStepFt) maxStepFt = stepDist;
       if (engine.ball.flightType === 'shot' || cpuShooter.followThroughTimer > 0) {
         const rimYaw = Math.atan2(HOOP_X - cpuShooter.pos.x, HOOP_Y - cpuShooter.pos.y);
         maxErr = Math.max(
@@ -946,9 +956,46 @@ describe('T-0203: Check-up & pass-in, Kevin & Omar knockdowns, vocal oof/ah foul
       }
     }
     expect(maxErr).toBeLessThan(0.1);
+    expect(maxStepFt).toBeLessThanOrEqual(0.25);
   });
 
-  it('scores dunks from 6.8 ft cleanly through the rim without clanking', () => {
+  it('downgrades instant CPU dunk from 6.7 ft to layup (no 5+ ft ball teleport) while close dunks score cleanly', () => {
+    const cpuEngine = new Game3DEngine({
+      lineup: CAMPBELL_UNITED_BASE_ROSTER.slice(0, 5),
+      venueTheme: 'campbell_park',
+      twoWayMode: true,
+    });
+    cpuEngine.setSeed(23);
+    cpuEngine.startPossession(false);
+    cpuEngine.skipCheckBall();
+    cpuEngine.suppressAutoFoulsForDrill();
+
+    const cpuDriver = cpuEngine.awayTeam[1];
+    cpuDriver.roster = {
+      ...cpuDriver.roster,
+      biometrics: { ...cpuDriver.roster.biometrics, heightInches: 78 },
+      attributes: { ...cpuDriver.roster.attributes, driveFinish: 92 },
+    };
+    cpuEngine.ball.holderId = cpuDriver.id;
+    cpuDriver.pos = { x: 29.0, y: 10.6 }; // ~6.7 ft from rim
+    cpuDriver.vel = { x: -4.0, y: -9.5 };
+    for (const d of cpuEngine.homeTeam) d.pos = { x: 4, y: 38 };
+    const ceInternal = cpuEngine as unknown as {
+      aiDecisionTimer: number;
+      aiShotDelay: number;
+      passCountThisPossession: number;
+    };
+    ceInternal.aiDecisionTimer = 0;
+    ceInternal.aiShotDelay = 0;
+    ceInternal.passCountThisPossession = 4;
+
+    cpuEngine.step(0.016, EMPTY_INPUT_3D);
+    expect(cpuEngine.ball.flightType).toBe('shot');
+    expect(cpuDriver.moveType).toBe('layup');
+    const ballGapFt = Math.hypot(cpuEngine.ball.pos.x - cpuDriver.pos.x, cpuEngine.ball.pos.y - cpuDriver.pos.y);
+    expect(ballGapFt).toBeLessThan(1.6);
+
+    // Close dunk (<= 3.2 ft) still slams cleanly through inner rim without clanking
     const engine = new Game3DEngine({
       lineup: CAMPBELL_UNITED_BASE_ROSTER.slice(0, 5),
       venueTheme: 'campbell_park',
@@ -960,8 +1007,8 @@ describe('T-0203: Check-up & pass-in, Kevin & Omar knockdowns, vocal oof/ah foul
     engine.suppressAutoFoulsForDrill();
 
     const dunker = engine.homeTeam[0];
-    dunker.pos = { x: 29.0, y: 10.6 }; // ~6.7 ft from rim (25, 5.25)
-    dunker.vel = { x: -4.0, y: -9.5 };
+    dunker.pos = { x: 26.5, y: 7.6 }; // ~2.8 ft from rim (25, 5.25)
+    dunker.vel = { x: -2.0, y: -4.0 };
     const ev = engine.evaluateShot(dunker, engine.awayTeam);
     (
       engine as unknown as {

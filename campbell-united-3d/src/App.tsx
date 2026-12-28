@@ -569,20 +569,21 @@ export function App() {
 
           <div className="flex min-w-0 flex-1 items-center justify-center gap-1 overflow-hidden">
             <PlayerAvatar player={controlledRoster} size={22} showHandBadge />
-            <span className="rounded bg-emerald-700/80 px-1 font-mono-num text-[9px] font-bold text-white">
+            <span className="shrink-0 rounded bg-emerald-700/80 px-1 font-mono-num text-[9px] font-bold text-white">
               #{telemetry.controlledJersey}
             </span>
-            <span className="truncate font-display text-xs font-extrabold text-white sm:text-sm">
+            <span className="min-w-[2.75rem] max-w-[7.5rem] truncate font-display text-xs font-extrabold text-white sm:max-w-none sm:text-sm">
               {telemetry.controlledName}
             </span>
-            {telemetry.controlledQuirkBadge && (
-              <span
-                className={`${
-                  telemetry.checkState === 'await_pass_in' ? 'hidden sm:inline' : 'inline'
-                } shrink-0 rounded bg-purple-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-purple-200`}
-              >
-                {telemetry.controlledQuirkBadge}
-              </span>
+            {telemetry.controlledQuirkBadge && telemetry.checkState !== 'await_pass_in' && (
+              <>
+                <span className="shrink-0 rounded bg-purple-500/20 px-1 py-0.5 text-[10px] leading-none md:hidden">
+                  {telemetry.controlledQuirkBadge.split(' ')[0]}
+                </span>
+                <span className="hidden max-w-[145px] truncate rounded bg-purple-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-purple-200 md:inline">
+                  {telemetry.controlledQuirkBadge}
+                </span>
+              </>
             )}
             {telemetry.checkState === 'await_pass_in' && telemetry.userHasBallTeam && (
               <span className="shrink-0 animate-pulse rounded bg-emerald-500/25 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-300">
