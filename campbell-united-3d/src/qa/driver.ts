@@ -12,6 +12,8 @@ export interface QaPlayerSample {
   z: number;
   mv: string;
   face: number;
+  look: number;
+  ft: number;
 }
 
 export interface QaSample {
@@ -105,6 +107,8 @@ export function sampleEngine(engine: Game3DEngine, frame: number): QaSample {
       z: r2(p.jumpZ),
       mv: p.moveType,
       face: r2(p.bodyFacing),
+      look: r2(p.facing),
+      ft: r2(p.followThroughTimer),
     })),
     minPlayerDistanceFt: r2(minD),
     score: [engine.offenseScore, engine.defenseScore],

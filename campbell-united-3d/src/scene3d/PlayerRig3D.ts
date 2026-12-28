@@ -733,7 +733,14 @@ export class PlayerRig3D {
       this.smoothedYaw = targetYaw;
       this.yawInitialized = true;
     } else {
-      const yawLerp = 1 - Math.exp(-14 * Math.max(0.001, dt));
+      const inShotPose =
+        state.followThroughTimer > 0 ||
+        state.moveType === 'jumpshot' ||
+        state.moveType === 'pullup' ||
+        state.moveType === 'layup' ||
+        state.moveType === 'floater' ||
+        state.moveType === 'dunk';
+      const yawLerp = 1 - Math.exp(-(inShotPose ? 26 : 14) * Math.max(0.001, dt));
       this.smoothedYaw += wrapAngle(targetYaw - this.smoothedYaw) * yawLerp;
     }
     this.body.rotation.y = this.smoothedYaw;

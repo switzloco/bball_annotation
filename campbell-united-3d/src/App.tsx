@@ -453,12 +453,19 @@ export function App() {
   const handleLoadPreset = (preset: SavedLineupPreset) => {
     setStartingFiveIds([...preset.playerIds]);
     setHomeTeamName(preset.name);
-    setHomeShort(preset.id.startsWith('preset_cp_') || preset.id === 'preset_mos_bombers' ? 'PARK' : 'CU');
+    setHomeShort(
+      preset.id.startsWith('preset_cp_') ||
+        preset.id === 'preset_mos_bombers' ||
+        preset.id === 'preset_park_bruisers'
+        ? 'PARK'
+        : 'CU'
+    );
     if (
       preset.id === 'preset_cp_syndicate' ||
       preset.id === 'preset_cp_bigs_shooters' ||
       preset.id === 'preset_cp_ogs_lockdown' ||
-      preset.id === 'preset_mos_bombers'
+      preset.id === 'preset_mos_bombers' ||
+      preset.id === 'preset_park_bruisers'
     ) {
       setVenueTheme('campbell_park');
     }
@@ -562,16 +569,21 @@ export function App() {
 
           <div className="flex min-w-0 flex-1 items-center justify-center gap-1 overflow-hidden">
             <PlayerAvatar player={controlledRoster} size={22} showHandBadge />
-            <span className="rounded bg-emerald-700/80 px-1 font-mono-num text-[9px] font-bold text-white">
+            <span className="shrink-0 rounded bg-emerald-700/80 px-1 font-mono-num text-[9px] font-bold text-white">
               #{telemetry.controlledJersey}
             </span>
-            <span className="truncate font-display text-xs font-extrabold text-white sm:text-sm">
+            <span className="min-w-[2.75rem] max-w-[7.5rem] truncate font-display text-xs font-extrabold text-white sm:max-w-none sm:text-sm">
               {telemetry.controlledName}
             </span>
-            {telemetry.controlledQuirkBadge && (
-              <span className="hidden shrink-0 rounded bg-purple-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-purple-200 md:inline">
-                {telemetry.controlledQuirkBadge}
-              </span>
+            {telemetry.controlledQuirkBadge && telemetry.checkState !== 'await_pass_in' && (
+              <>
+                <span className="shrink-0 rounded bg-purple-500/20 px-1 py-0.5 text-[10px] leading-none md:hidden">
+                  {telemetry.controlledQuirkBadge.split(' ')[0]}
+                </span>
+                <span className="hidden max-w-[145px] truncate rounded bg-purple-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-purple-200 md:inline">
+                  {telemetry.controlledQuirkBadge}
+                </span>
+              </>
             )}
             {telemetry.checkState === 'await_pass_in' && telemetry.userHasBallTeam && (
               <span className="shrink-0 animate-pulse rounded bg-emerald-500/25 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-300">
