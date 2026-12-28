@@ -162,7 +162,8 @@ export type PlayerMoveType =
   | 'frozen'
   | 'check_hold'
   | 'fouled_stumble'
-  | 'knockdown';
+  | 'knockdown'
+  | 'foul_shove';
 
 export interface CourtPlayer3D {
   id: string;

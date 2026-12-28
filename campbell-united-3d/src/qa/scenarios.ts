@@ -204,12 +204,13 @@ export const QA_SCENARIOS: QaScenario[] = [
   },
   {
     id: 'check_up_and_fouls',
-    description: 'Full pickup check-up toss, blocked dribble/shot until pass-in, then drive into Kevin/Omar knockdown foul.',
+    description: 'Full pickup check-up toss, blocked dribble/shot until pass-in, drive into Omar/Kevin knockdown foul with full get-up, reset jog, and second check pass-in.',
     expect:
       'Possession begins with a stationary check-up toss at the top of the key (no dribble-in) followed by a pass-in ' +
-      'to make play live. When the ball-handler drives into super-strong defender Kevin or Omar, a foul is called ' +
-      'and the fouled player physically falls backward onto the court before players jog back to check up again.',
-    durationSec: 6.0,
+      'to make play live. When the ball-handler drives into super-strong defender Omar or Kevin, the defender shoves him, ' +
+      'a foul is called, the fouled player falls backward onto the court and pushes back up cleanly, players jog back to ' +
+      'check up again, and play resumes cleanly after a second pass-in.',
+    durationSec: 7.0,
     venue: 'campbell_park',
     camera: 'broadcast_3d',
     userOffense: true,
@@ -224,11 +225,13 @@ export const QA_SCENARIOS: QaScenario[] = [
     },
     holds: [
       { from: 1.25, to: 3.4, input: { moveX: -0.78, moveY: -0.62, sprint: true } },
+      { from: 6.25, to: 6.95, input: { moveY: -0.85, sprint: true } },
     ],
     taps: [
       { t: 0.70, input: { shootJustPressed: true } },
       { t: 0.95, input: { iconPassSlot: 1 } },
       { t: 1.95, input: { crossoverPressed: true } },
+      { t: 6.0, input: { passPressed: true } },
     ],
   },
 ];

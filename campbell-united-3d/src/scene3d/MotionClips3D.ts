@@ -122,61 +122,82 @@ export function evaluateBasketballPose(
     state.moveDuration > 0.01 ? clamp01(1 - state.moveTimer / state.moveDuration) : 0;
   const headLookYaw = Math.max(-0.68, Math.min(0.68, wrapAngle(state.facing - state.bodyFacing)));
 
-  // 0a. SUPER-STRONG ENFORCER KNOCKDOWN (Kevin / Omar foul -> blown flat onto back & push back up!)
+  // 0a. SUPER-STRONG ENFORCER KNOCKDOWN (Kevin / Omar foul -> buckle, roll onto back & smooth get-up!)
   if (state.moveType === 'knockdown') {
-    if (moveT < 0.36) {
-      const fall = smooth(moveT / 0.36);
+    if (moveT < 0.34) {
+      const fall = smooth(moveT / 0.34);
       pose.hipsOffset = [0, -2.52 * fall, -0.82 * fall];
       setB(pose, BONE_IDX.hips, -1.42 * fall, domSign * 0.14 * fall, 0);
-      setB(pose, BONE_IDX.spine, -0.10 * fall, 0, 0);
-      setB(pose, BONE_IDX.chest, 0.12 * fall, 0, 0);
-      setB(pose, BONE_IDX.head, 0.50 * fall, headLookYaw * 0.35, 0);
-      setB(pose, BONE_IDX.thighL, -0.62 * fall, 0.14 * fall, outZ(1, 0.24 * fall));
-      setB(pose, BONE_IDX.shinL, 0.98 * fall, 0, 0);
-      setB(pose, BONE_IDX.footL, -0.22 * fall, 0, 0);
-      setB(pose, BONE_IDX.thighR, -0.52 * fall, -0.14 * fall, outZ(-1, 0.26 * fall));
-      setB(pose, BONE_IDX.shinR, 0.86 * fall, 0, 0);
+      setB(pose, BONE_IDX.spine, 0.24 * (1 - 0.5 * fall), 0, 0);
+      setB(pose, BONE_IDX.chest, 0.18, 0, 0);
+      setB(pose, BONE_IDX.head, 0.54 * fall, headLookYaw * 0.35, 0);
+      setB(pose, BONE_IDX.thighL, -0.78 * fall, 0.16 * fall, outZ(1, 0.24 * fall));
+      setB(pose, BONE_IDX.shinL, 1.22 * fall, 0, 0);
+      setB(pose, BONE_IDX.footL, -0.24 * fall, 0, 0);
+      setB(pose, BONE_IDX.thighR, -0.56 * fall, -0.14 * fall, outZ(-1, 0.26 * fall));
+      setB(pose, BONE_IDX.shinR, 0.96 * fall, 0, 0);
       setB(pose, BONE_IDX.footR, -0.20 * fall, 0, 0);
-      setB(pose, BONE_IDX.shoulderL, -1.10 * (1 - 0.55 * fall), 0, outZ(1, 0.95 * fall));
-      setB(pose, BONE_IDX.forearmL, -0.45, 0, 0);
-      setB(pose, BONE_IDX.shoulderR, -1.10 * (1 - 0.55 * fall), 0, outZ(-1, 0.95 * fall));
+      setB(pose, BONE_IDX.shoulderL, -1.25 + 0.7 * fall, 0, outZ(1, 0.95 * fall));
+      setB(pose, BONE_IDX.forearmL, -0.55, 0, 0);
+      setB(pose, BONE_IDX.shoulderR, -0.85 + 0.4 * fall, 0, outZ(-1, 1.05 * fall));
       setB(pose, BONE_IDX.forearmR, -0.45, 0, 0);
-    } else if (moveT < 0.76) {
-      // Sprawled flat on back on the asphalt catching breath
+    } else if (moveT < 0.64) {
+      // Sprawled on back on the asphalt catching breath
       pose.hipsOffset = [0, -2.52, -0.82];
       setB(pose, BONE_IDX.hips, -1.44, 0, 0);
-      setB(pose, BONE_IDX.spine, -0.06, 0, 0);
-      setB(pose, BONE_IDX.chest, 0.10, 0, 0);
-      setB(pose, BONE_IDX.head, 0.54, headLookYaw * 0.2, 0);
-      setB(pose, BONE_IDX.thighL, -0.58, 0.16, outZ(1, 0.28));
-      setB(pose, BONE_IDX.shinL, 1.06, 0, 0);
+      setB(pose, BONE_IDX.spine, 0.08, 0, 0);
+      setB(pose, BONE_IDX.chest, 0.14, 0, 0);
+      setB(pose, BONE_IDX.head, 0.56, headLookYaw * 0.2, 0);
+      setB(pose, BONE_IDX.thighL, -0.68, 0.18, outZ(1, 0.28));
+      setB(pose, BONE_IDX.shinL, 1.18, 0, 0);
       setB(pose, BONE_IDX.footL, -0.22, 0, 0);
-      setB(pose, BONE_IDX.thighR, -0.42, -0.16, outZ(-1, 0.30));
+      setB(pose, BONE_IDX.thighR, -0.44, -0.16, outZ(-1, 0.30));
       setB(pose, BONE_IDX.shinR, 0.88, 0, 0);
       setB(pose, BONE_IDX.footR, -0.20, 0, 0);
-      setB(pose, BONE_IDX.shoulderL, -0.48, 0, outZ(1, 1.05));
+      setB(pose, BONE_IDX.shoulderL, -0.55, 0, outZ(1, 0.98));
       setB(pose, BONE_IDX.forearmL, -0.42, 0, 0);
-      setB(pose, BONE_IDX.shoulderR, -0.48, 0, outZ(-1, 1.05));
-      setB(pose, BONE_IDX.forearmR, -0.42, 0, 0);
+      setB(pose, BONE_IDX.shoulderR, -0.45, 0, outZ(-1, 1.08));
+      setB(pose, BONE_IDX.forearmR, -0.38, 0, 0);
     } else {
-      // Pushing back up off the deck into ready stance
-      const up = smooth((moveT - 0.76) / 0.24);
-      pose.hipsOffset = [0, -2.52 + 2.0 * up, -0.82 * (1 - up)];
+      // Smooth sit-up -> plant hand -> rise back into ready athletic stance (36% = 0.52s)
+      const up = smooth((moveT - 0.64) / 0.36);
+      pose.hipsOffset = [0, -2.52 + 2.02 * up, -0.82 * (1 - up)];
       setB(pose, BONE_IDX.hips, -1.44 + 1.64 * up, 0, 0);
-      setB(pose, BONE_IDX.spine, -0.06 + 0.28 * up, 0, 0);
-      setB(pose, BONE_IDX.chest, 0.10 + 0.04 * up, 0, 0);
-      setB(pose, BONE_IDX.head, 0.54 - 0.84 * up, headLookYaw * 0.4, 0);
-      setB(pose, BONE_IDX.thighL, -0.58 - 0.08 * up, 0.16 * (1 - up), outZ(1, 0.28 - 0.10 * up));
-      setB(pose, BONE_IDX.shinL, 1.06, 0, 0);
+      setB(pose, BONE_IDX.spine, 0.08 + 0.18 * up, 0, 0);
+      setB(pose, BONE_IDX.chest, 0.14 - 0.02 * up, 0, 0);
+      setB(pose, BONE_IDX.head, 0.56 - 0.88 * up, headLookYaw * 0.4, 0);
+      setB(pose, BONE_IDX.thighL, -0.68 + 0.04 * up, 0.18 * (1 - up), outZ(1, 0.28 - 0.10 * up));
+      setB(pose, BONE_IDX.shinL, 1.18 - 0.12 * up, 0, 0);
       setB(pose, BONE_IDX.footL, -0.26, 0, 0);
-      setB(pose, BONE_IDX.thighR, -0.42 - 0.18 * up, -0.16 * (1 - up), outZ(-1, 0.30 - 0.12 * up));
+      setB(pose, BONE_IDX.thighR, -0.44 - 0.16 * up, -0.16 * (1 - up), outZ(-1, 0.30 - 0.12 * up));
       setB(pose, BONE_IDX.shinR, 0.88 + 0.12 * up, 0, 0);
       setB(pose, BONE_IDX.footR, -0.26, 0, 0);
-      setB(pose, BONE_IDX.shoulderL, -0.48 - 0.34 * up, 0, outZ(1, 1.05 - 0.75 * up));
+      setB(pose, BONE_IDX.shoulderL, -0.55 - 0.27 * up, 0, outZ(1, 0.98 - 0.68 * up));
       setB(pose, BONE_IDX.forearmL, -0.42 - 0.58 * up, 0, 0);
-      setB(pose, BONE_IDX.shoulderR, -0.48 - 0.34 * up, 0, outZ(-1, 1.05 - 0.75 * up));
-      setB(pose, BONE_IDX.forearmR, -0.42 - 0.58 * up, 0, 0);
+      setB(pose, BONE_IDX.shoulderR, -0.45 - 0.37 * up, 0, outZ(-1, 1.08 - 0.78 * up));
+      setB(pose, BONE_IDX.forearmR, -0.38 - 0.62 * up, 0, 0);
     }
+    return pose;
+  }
+
+  // 0a2. ENFORCER FOUL SHOVE (Kevin / Omar physical two-hand chest/forearm bump lunge)
+  if (state.moveType === 'foul_shove') {
+    const shove = Math.sin(moveT * Math.PI);
+    pose.hipsOffset = [0, -0.50, 0.26 * shove];
+    setB(pose, BONE_IDX.hips, 0.22, 0, 0);
+    setB(pose, BONE_IDX.spine, 0.30 * shove + 0.12, 0, 0);
+    setB(pose, BONE_IDX.chest, 0.14 * shove, 0, 0);
+    setB(pose, BONE_IDX.head, -0.38, headLookYaw * 0.4, 0);
+    setB(pose, BONE_IDX.thighL, -0.82 * shove - 0.32, 0.08, outZ(1, 0.28));
+    setB(pose, BONE_IDX.shinL, 1.12 * shove + 0.42, 0, 0);
+    setB(pose, BONE_IDX.footL, -0.30, 0, 0);
+    setB(pose, BONE_IDX.thighR, 0.28 * shove - 0.28, -0.08, outZ(-1, 0.28));
+    setB(pose, BONE_IDX.shinR, 0.56 * shove + 0.40, 0, 0);
+    setB(pose, BONE_IDX.footR, 0.18 * shove, 0, 0);
+    setB(pose, BONE_IDX.shoulderL, -1.45 * shove - 0.38, 0, outZ(1, 0.12));
+    setB(pose, BONE_IDX.forearmL, -0.25 - 0.75 * (1 - shove), 0, 0);
+    setB(pose, BONE_IDX.shoulderR, -1.45 * shove - 0.38, 0, outZ(-1, 0.12));
+    setB(pose, BONE_IDX.forearmR, -0.25 - 0.75 * (1 - shove), 0, 0);
     return pose;
   }
 

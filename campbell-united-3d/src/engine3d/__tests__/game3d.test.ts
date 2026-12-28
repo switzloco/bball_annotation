@@ -205,7 +205,7 @@ describe('GPU-skinned athlete rig & root-motion basketball moves', () => {
       'idle', 'drive', 'hesi', 'crossover', 'between_legs', 'behind_back', 'in_and_out',
       'eurostep', 'spin_move', 'stepback', 'screen', 'cut', 'pullup', 'jumpshot',
       'layup', 'floater', 'dunk', 'pass', 'contest', 'steal', 'rebound', 'frozen',
-      'check_hold', 'fouled_stumble', 'knockdown',
+      'check_hold', 'fouled_stumble', 'knockdown', 'foul_shove',
     ];
 
     for (const player of [josh, donnie]) {
